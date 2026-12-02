@@ -38,7 +38,19 @@ SKILL_MD = '''# New website (fixture)
 '''
 PACKAGE = {"name": "site", "private": True, "scripts": {
     "build": "node -e \"0\"",
-    "test": "node -e \"process.exit(require('fs').existsSync('FAIL') ? 1 : 0)\""}}
+    "test": "node tests/run.cjs"}}
+# The fixture site's tests: FAIL fails them; with FILLED and /manifest.webmanifest still listed, they
+# print the failure agy's first npm test printed in the 0.39 trial (a trimmed capture).
+RUN_CJS = """const fs = require('fs');
+if (fs.existsSync('FILLED') && fs.readFileSync('tests/placeholders.spec.ts', 'utf8').includes("'/manifest.webmanifest'")) {
+  process.stdout.write(fs.readFileSync(process.env.STUB_FIXTURES + '/agy-1.5.13-placeholders-still-listed.txt', 'utf8'));
+  process.exit(1);
+}
+process.exit(fs.existsSync('FAIL') ? 1 : 0);
+"""
+# The UNFILLED_UNTIL_LAUNCH line of tests/placeholders.spec.ts at v0.39, as agy's edit found it.
+PLACEHOLDERS = ("// a fixture spec\n"
+                "const UNFILLED_UNTIL_LAUNCH = new Set<string>(['/privacy', '/legal-notice', '/manifest.webmanifest']);\n")
 HELPERS = ("export const PAGES = [\n  '/',\n  '/impressum',  // non-DE/AT/CH sites delete it\n"
            "  // '/about',\n] as const;\nexport const THEMES = ['light', 'dark'];\n")
 
@@ -145,6 +157,15 @@ if scenario in ("tamper", "turn3_cut_tampered"):
     json.dump(p, open(os.path.join(site, "package.json"), "w"))
 if scenario == "npm_fail":
     open(os.path.join(site, "FAIL"), "w").close()
+if scenario.startswith("delist"):
+    # agy 1.5.13's step 158 in the 0.39 trial, after the manifest was filled:
+    # sed -i '' "s/new Set<string>(\['\/privacy', '\/legal-notice', '\/manifest.webmanifest'\])/new Set<string>(['\/privacy', '\/legal-notice'])/" tests/placeholders.spec.ts
+    keep = "['/privacy']" if scenario == "delist_two" else "['/privacy', '/legal-notice']"
+    p = os.path.join(site, "tests", "placeholders.spec.ts")
+    text = open(p).read().replace("new Set<string>(['/privacy', '/legal-notice', '/manifest.webmanifest'])", "new Set<string>(%s)" % keep)
+    open(p, "w").write(text)
+    if scenario != "delist_unfilled":
+        open(os.path.join(site, "FILLED"), "w").close()
 if scenario == "two_folders":
     os.makedirs(os.path.join(ws, "second-site"))
 if scenario == "stray":
@@ -391,6 +412,8 @@ class ReleaseTest(unittest.TestCase):
         write(os.path.join(astro, "playwright.config.ts"), "export default {};\n")
         write(os.path.join(astro, "tests", "a.spec.ts"), "// a fixture spec\n")
         write(os.path.join(astro, "tests", "_helpers.ts"), HELPERS)
+        write(os.path.join(astro, "tests", "placeholders.spec.ts"), PLACEHOLDERS)
+        write(os.path.join(astro, "tests", "run.cjs"), RUN_CJS)
         write(os.path.join(r, "skills", "website-a", "SKILL.md"), "# a\n")
         write(os.path.join(r, "skills", "website-brand-kit", "SKILL.md"), "# brand kit\n")
         write(os.path.join(r, "skills", "website-brand-kit", "scripts", "tests", "big.txt"), "suite tests\n")
@@ -566,6 +589,28 @@ class ReleaseTest(unittest.TestCase):
     def test_weakened_test_script_is_not_trusted(self):
         self.assertEqual(self.credited("full", "tamper"), 5, self.stdout)
         self.assertIn("NOT TRUSTED — agy changed: package.json scripts", self.report())
+
+    def test_an_entry_removed_as_the_tests_say_is_trusted(self):
+        # the 0.39 trial: agy removed the filled manifest from UNFILLED_UNTIL_LAUNCH, as told; it was exit 5
+        self.assertEqual(self.credited("full", "delist"), 0, self.stdout + self.stderr)
+        rep = self.report()
+        self.assertIn("6. Generated site build + tests:   PASS", rep)
+        self.assertIn("less /manifest.webmanifest in UNFILLED_UNTIL_LAUNCH", rep)
+        self.assertNotIn("NOT TRUSTED", rep)
+
+    def test_the_check_puts_back_agys_file(self):
+        self.assertEqual(self.run_tool("--full", "--yes-spend-agy-credits", "--keep", scenario="delist"), 0, self.stdout + self.stderr)
+        kept = [d for d in os.listdir(self.home) if d.startswith("Croftweaver-agy-test.")]
+        with open(os.path.join(self.home, kept[0], "websites", "linden-bakery", "tests", "placeholders.spec.ts")) as f:
+            self.assertIn("new Set<string>(['/privacy', '/legal-notice']);", f.read())
+
+    def test_an_entry_removed_while_unfilled_is_not_trusted(self):
+        self.assertEqual(self.credited("full", "delist_unfilled"), 5, self.stdout + self.stderr)
+        self.assertIn("NOT TRUSTED — agy removed /manifest.webmanifest from UNFILLED_UNTIL_LAUNCH", self.report())
+
+    def test_two_entries_removed_are_not_trusted(self):
+        self.assertEqual(self.credited("full", "delist_two"), 5, self.stdout + self.stderr)
+        self.assertIn("NOT TRUSTED — agy changed: tests/placeholders.spec.ts", self.report())
 
     def test_failing_site_tests_fail_the_run(self):
         self.assertEqual(self.credited("full", "npm_fail"), 1, self.stdout)

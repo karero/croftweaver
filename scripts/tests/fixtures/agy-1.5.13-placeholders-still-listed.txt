@@ -1,0 +1,25 @@
+  1) [chromium] › tests/placeholders.spec.ts:710:3 › placeholders — no leftover in /manifest.webmanifest 
+
+    Error: /manifest.webmanifest has nothing left to fill but is still listed in UNFILLED_UNTIL_LAUNCH. Delete its entry in tests/placeholders.spec.ts so it stays checked from now on.
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      269 |     test.info().annotations.push({ type: 'warning', description: warn });
+      270 |   }
+    > 271 |   expect(fail === null, fail ?? '').toBe(true);
+          |                                     ^
+      272 | }
+      273 |
+      274 | // The rules and the verdicts, pinned by example. An edit that stops catching one of
+        at judge (/W/websites/linden-bakery/tests/placeholders.spec.ts:271:37)
+        at /W/websites/linden-bakery/tests/placeholders.spec.ts:724:5
+
+    Error Context: test-results/placeholders-placeholders--292db-ver-in-manifest-webmanifest-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/placeholders.spec.ts:710:3 › placeholders — no leftover in /manifest.webmanifest 
+  2 skipped
+  104 passed (7.0s)
