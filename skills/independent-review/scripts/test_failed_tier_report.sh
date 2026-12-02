@@ -115,12 +115,14 @@ case "$1" in
           echo "Error: could not connect to ollama app, is it running?" >&2; exit 1
         fi
         printf 'NAME                ID      SIZE    MODIFIED\n%s    abc123  -       1 day ago\n' "$STUB_TAG"; exit 0 ;;
-  ps)   # the window of the model that ran: a real capture, its model and CONTEXT swapped in. The
-        # name keeps the capture's 16 columns, so names here stay under 16 characters.
+  ps)   # the window of the model that ran: a real capture, its model and CONTEXT swapped in. A name
+        # longer than the capture's 16-column NAME field widens the header too, as ollama does.
         : >"$STUB_MARKS/ollama-ps"; [ "${STUB_PS:-}" = none ] && { head -n 1 "$STUB_FIXTURES/ollama-0.40.19_2026-12-02_ps.txt"; exit 0; }
         n="$(cat "$STUB_MARKS/ollama-model" 2>/dev/null)"; [ "${STUB_PS:-}" = latest ] && n="$n:latest"
         awk -v m="$n" -v c="${STUB_CTX:-32768}" \
-          'NR == 2 { $0 = sprintf("%-16s", m) substr($0, 17); sub(/32768/, c) } 1' "$STUB_FIXTURES/ollama-0.40.19_2026-12-02_ps.txt"; exit 0 ;;
+          'BEGIN { w = length(m) + 4; if (w < 16) w = 16 }
+           NR == 1 { $0 = sprintf("%-" w "s", "NAME") substr($0, 17) }
+           NR == 2 { $0 = sprintf("%-" w "s", m) substr($0, 17); sub(/32768/, c) } 1' "$STUB_FIXTURES/ollama-0.40.19_2026-12-02_ps.txt"; exit 0 ;;
   run)  shift
         if [ "$1" = --help ]; then   # STUB_OLDCLI: 1 = too old to know --hidethinking; failhelp =
                                       # help fails; longword = the flag only inside a longer word
@@ -484,7 +486,7 @@ check "locallatest: ps listing the model as name:latest gives its window" has lo
 run localnocount OLLAMA_MODEL=stub-local STUB_PTOKENS=none bash "$SCRIPT" "$T/change.diff" --base none --local-only
 check "localnocount: no token count is a failure, not a pass" has localnocount.out "ollama-local FAILED (ollama reported no prompt token count, so a cut prompt cannot be ruled out)"
 run localnops OLLAMA_MODEL=stub-local STUB_PS=none bash "$SCRIPT" "$T/change.diff" --base none --local-only
-check "localnops: a model ps does not list is a failure" has localnops.out "ollama-local FAILED (ollama reported no window for stub-local, so a cut prompt cannot be ruled out)"
+check "localnops: a model ps does not list is a failure, with the likely causes" has localnops.out "ollama-local FAILED (ollama reported no window for stub-local, so a cut prompt cannot be ruled out: the model may have been unloaded before the check (OLLAMA_KEEP_ALIVE=0, or another model loaded)"
 check "pair: a cloud model is not asked for its token count" [ ! -e "$T/pair.marks/ollama-verbose" ]
 check "pair: nor its window" [ ! -e "$T/pair.marks/ollama-ps" ]
 
