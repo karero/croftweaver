@@ -498,6 +498,7 @@ def check_scaffold(websites, release, since):
     return not problems, detail + ("; " + "; ".join(problems) if problems else ""), site, deviations
 
 
+FILLED_SAYS = " has nothing left to fill but is still listed in UNFILLED_UNTIL_LAUNCH."  # tests/placeholders.spec.ts's words
 UNFILLED = re.compile(r"^const UNFILLED_UNTIL_LAUNCH = new Set<string>\(\[([^\]\n]*)\]\);$", re.M)
 
 
@@ -539,7 +540,9 @@ def check_untouched(site, release):
         p, t = os.path.join(site, "tests", x), os.path.join(tpl, "tests", x)
         if os.path.isfile(p) and sha256(p) != sha256(t):
             if x == "placeholders.spec.ts":
-                gone = delisted(open(p, encoding="utf-8", newline="").read(), open(t, encoding="utf-8", newline="").read())
+                # surrogateescape: agy's bytes need not be UTF-8, and any odd byte must count as a change
+                read = lambda f: open(f, "rb").read().decode("utf-8", "surrogateescape")
+                gone = delisted(read(p), read(t))
             if not (x == "placeholders.spec.ts" and gone):
                 changes.append("tests/" + x)
     try:
@@ -549,6 +552,8 @@ def check_untouched(site, release):
             changes.append("tests/_helpers.ts outside PAGES")
     except OSError:
         changes.append("tests/_helpers.ts missing")
+    if gone and changes:
+        changes.append("tests/placeholders.spec.ts (%s removed from UNFILLED_UNTIL_LAUNCH)" % gone)
     return changes, gone
 
 
@@ -564,8 +569,7 @@ def still_listed_says_filled(site, release, staging, entry):
     finally:
         with open(mine, "wb") as f:
             f.write(kept)
-    said = "%s has nothing left to fill but is still listed in UNFILLED_UNTIL_LAUNCH." % entry
-    return rc is not None and said in open(log, errors="replace").read()
+    return rc is not None and "Error: " + entry + FILLED_SAYS in open(log, errors="replace").read()
 
 
 def first_npm_test(tools):
@@ -774,9 +778,13 @@ def run(args, agy, level, why, version, deny, global_note, release_src, digest, 
                 lines.append("6. Generated site build + tests:   NOT TRUSTED — agy changed: %s" % "; ".join(changed))
             else:
                 ok_n, d_n, tail = npm_runs(site, staging)
-                if gone and not still_listed_says_filled(site, release, staging, gone):
+                if gone and not (ok_n and still_listed_says_filled(site, release, staging, gone)):
                     code = 5
-                    lines.append("6. Generated site build + tests:   NOT TRUSTED — agy removed %s from UNFILLED_UNTIL_LAUNCH in tests/placeholders.spec.ts, and the template's test, run with it still listed, did not say it has nothing left to fill (the site's own run: %s)" % (gone, d_n))
+                    lines.append("6. Generated site build + tests:   NOT TRUSTED — agy removed %s from UNFILLED_UNTIL_LAUNCH in tests/placeholders.spec.ts, and %s"
+                                 % (gone, "the template's test, run with it still listed, did not say it has nothing left to fill (the site's own run: %s)" % d_n
+                                    if ok_n else "the site's own run failed (%s), so the template's test was not run to confirm the removal" % d_n))
+                    if tail:
+                        lines += ["   | " + t for t in tail.strip().splitlines()[-8:]]
                 else:
                     less = " (less %s in UNFILLED_UNTIL_LAUNCH, which the template's test, run with it still listed, says has nothing left to fill)" % gone if gone else ""
                     lines.append("6. Generated site build + tests:   %s — %s; package.json scripts and dependencies, playwright.config.ts, tests/*.spec.ts%s and tests/_helpers.ts match the template (PAGES entries not checked)" % ("PASS" if ok_n else "FAIL", d_n, less))
