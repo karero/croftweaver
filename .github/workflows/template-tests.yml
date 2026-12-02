@@ -348,7 +348,8 @@ jobs:
           lv_check "a version that leaves out another of its set" unexpected "/ci-lv-de leaves out /ci-lv-fr|/ci-lv-fr leaves out /ci-lv-de" none
           # What seo.spec.ts already accepts there: every link is answered. The new spec is the guard.
           CI= npx playwright test tests/seo.spec.ts -g "twin-page hreflang" --reporter=line || { echo "::error::seo.spec.ts failed on a set whose links are all answered, so this case no longer shows the gap the new spec closes"; exit 1; }
-          # A page that leaves itself out of its list drops out of every set, so its headings were never compared.
+          # A page that leaves itself out of its list, when no other version lists it, was in no set and never
+          # compared (the extra h2 passed); now it fails on its list.
           reset; a_en2="$(lv_alts /ci-lv2-de /ci-lv2-de de)"; a_de2="$a_en2"; en2="$en2<h2>Extra</h2>"; write_pages
           lv_check "two pages that list only the same one version" unexpected "/ci-lv2 lists versions in other languages but leaves out itself" none "/ci-lv2-de lists versions"
           reset; a_en="$(lv_alts /ci-lv-de /ci-lv-de de /ci-lv-fr fr)"; a_de="$a_en"; a_fr="$a_en"; en="$en<h2>Extra</h2>"; write_pages
@@ -356,6 +357,7 @@ jobs:
           reset; a_en="$(lv_alts /ci-lv /ci-lv en /ci-lv-de de /ci-lv-fr fr /ci-lv-xx es)"; write_pages
           lv_check "an alternate that is no PAGES route" unexpected "/ci-lv-xx" none
           # No page names a set, but one names a page that does not exist, and one has an empty reason: red, not skipped.
+          # (The first also leaves /ci-lv out of its own list, which fails too; the case reads only the /ci-lv-xx line.)
           reset; a_en="$(lv_alts /ci-lv /ci-lv-xx es)"; a_de='[]'; a_fr='[]'; a_en2='[]'; a_de2='[]'; write_pages
           lv_check "a link to no page, with no set named" unexpected "/ci-lv-xx" none
           reset; en2='<h1>Second page</h1><p data-versions-exempt="">80 to 120 attendees</p>'; a_en='[]'; a_de='[]'; a_fr='[]'; a_en2='[]'; a_de2='[]'; write_pages
