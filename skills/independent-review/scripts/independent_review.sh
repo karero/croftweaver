@@ -1548,6 +1548,16 @@ ollama_cli() {
   # quoted value after a key-like name as a secret written into the file.
   if [ -n "$OLLAMA_KEY_VALUE" ]; then OLLAMA_API_KEY=$OLLAMA_KEY_VALUE ollama "$@"; else ollama "$@"; fi
 }
+# ollama cuts a prompt longer than the window a local model was loaded with, keeping its end, and
+# says so only in its own server log; so a local review whose prompt filled half the window or more
+# (the rest is the answer's room) does not count. $1: the prompt tokens read; $2: the window.
+ollama_window_ok() {
+  case "$1" in ''|*[!0123456789]*) WHY="ollama reported no prompt token count, so a cut prompt cannot be ruled out"; return 1 ;; esac
+  case "$2" in ''|*[!0123456789]*) WHY="ollama reported no window for $OLLAMA_MODEL, so a cut prompt cannot be ruled out"; return 1 ;; esac
+  [ $(( 10#$1 * 2 )) -lt $(( 10#$2 )) ] && return 0
+  WHY="the local model read $1 prompt tokens, half or more of its $2-token window, so ollama may have cut the prompt without a word: raise the model's context length in ollama, or send less"
+  return 1
+}
 # The CLI transport: `ollama run`, whose stdout carries terminal redraw codes that must be undone.
 # Leaves the clean review in ollama.filtered. Returns 3 (unavailable) or 1 (failed, WHY set).
 ollama_via_cli() {
@@ -1566,13 +1576,21 @@ ollama_via_cli() {
   # 400,040-byte prompt sent this way arriving byte for byte.
   printf '%s' "$SEND_TEXTONLY" >"$RAW_DIR/ollama.prompt" || { WHY="could not write the prompt file"; return 1; }
   seat_fits ollama-cli "$OLLAMA_MODEL" "$RAW_DIR/ollama.prompt" || return 1
-  local help
+  local help verbose=""
+  # A local model's run prints its prompt token count on stderr, for ollama_window_ok.
+  is_cloud_ollama_tag "$OLLAMA_MODEL" || verbose=--verbose
   if help="$(ollama_cli run --help 2>&1)" && grep -qE -- '(^|[[:space:]])--hidethinking([[:space:]]|$)' <<<"$help"; then
-    ollama_cli run --hidethinking "$OLLAMA_MODEL" >"$tmp" <"$RAW_DIR/ollama.prompt" 2>"$RAW_DIR/ollama.err"; rc=$?
+    ollama_cli run --hidethinking ${verbose:+"$verbose"} "$OLLAMA_MODEL" >"$tmp" <"$RAW_DIR/ollama.prompt" 2>"$RAW_DIR/ollama.err"; rc=$?
   else
-    ollama_cli run "$OLLAMA_MODEL" >"$tmp" <"$RAW_DIR/ollama.prompt" 2>"$RAW_DIR/ollama.err"; rc=$?
+    ollama_cli run ${verbose:+"$verbose"} "$OLLAMA_MODEL" >"$tmp" <"$RAW_DIR/ollama.prompt" 2>"$RAW_DIR/ollama.err"; rc=$?
   fi
   { [ $rc -eq 0 ] && [ -s "$tmp" ]; } || { why_cli $rc; return 1; }
+  # Before the reply is judged: a cut prompt is the cause to report. `ollama ps` lines its columns
+  # up under the header, so CONTEXT is read at the header's offset.
+  [ -z "$verbose" ] || ollama_window_ok \
+    "$(sed -n 's/^prompt eval count: *\([0-9][0-9]*\) token.*/\1/p' "$RAW_DIR/ollama.err" | tail -n 1)" \
+    "$(ollama_cli ps 2>/dev/null | awk -v m="$OLLAMA_MODEL" 'NR == 1 { c = index($0, "CONTEXT") }
+        NR > 1 && c && ($1 == m || $1 == m ":latest") { v = substr($0, c); sub(/[^0-9].*/, "", v); print v; exit }')" || return 1
   looks_like_review "$(cat "$tmp")" || { WHY="$NOT_A_REVIEW"; return 1; }
     # Plain ANSI-stripping is not enough: ollama's own word-wrap redraw ("cursor
   # back N" + "erase to end of line", emitted even when stdout is a file, not
@@ -1643,7 +1661,7 @@ ollama_via_api() {
     printf 'Error: could not reach %s (curl exit %s) — is the host allowed by the network policy?\n' "$url" "$rc" >>"$RAW_DIR/ollama.err"
     WHY="curl exit $rc"; return 1
   fi
-  perl "$PERL_DIR/ollama_stream.pl" "$resp" "$code" "$RAW_DIR/ollama.tokens" >"$RAW_DIR/ollama.out" 2>>"$RAW_DIR/ollama.err"; prc=$?
+  perl "$PERL_DIR/ollama_stream.pl" "$resp" "$code" "$RAW_DIR/ollama.tokens" "$RAW_DIR/ollama.ptokens" >"$RAW_DIR/ollama.out" 2>>"$RAW_DIR/ollama.err"; prc=$?
   # As in run_melious: the summary line names the failure, not just the status.
   case $prc in
     0) ;;
@@ -1656,6 +1674,8 @@ ollama_via_api() {
     *) WHY="HTTP $code"; return 1 ;;
   esac
   [ -s "$RAW_DIR/ollama.out" ] || { WHY="HTTP $code but no review text"; return 1; }
+  is_cloud_ollama_tag "$OLLAMA_MODEL" || ollama_window_ok "$(cat "$RAW_DIR/ollama.ptokens" 2>/dev/null)" \
+    "$(curl -sS --max-time 30 "$url/api/ps" 2>/dev/null | perl "$PERL_DIR/ollama_window.pl" "$model")" || return 1
   looks_like_review "$(cat "$RAW_DIR/ollama.out")" || { WHY="$NOT_A_REVIEW"; return 1; }
 }
 # FALLBACK for the ollama seat (2026-10-05): Melious, an OpenAI-compatible hosted API serving

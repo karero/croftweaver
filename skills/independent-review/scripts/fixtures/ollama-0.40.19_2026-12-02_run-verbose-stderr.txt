@@ -1,0 +1,10 @@
+[?2026h[?25l[1G[K[?25h[?2026l[?25l[2K[1G[?25h[?25l[?25h[?25l[?25h[?25l[?25h[?25l[?25h[?25l[?25h[?25l[?25h[?25l[?25h[?25l[?25h[?25l[?25htotal duration:       95.805084ms
+load duration:        619.584µs
+prompt eval count:    32 token(s)
+prompt eval cached:   31 token(s)
+prompt eval duration: 15.623ms
+prompt eval rate:     64.01 tokens/s
+eval count:           10 token(s)
+eval duration:        77.653ms
+eval rate:            128.78 tokens/s
+[?25l[?25h

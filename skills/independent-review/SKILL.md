@@ -123,7 +123,8 @@ Codex's effort for any run.
    Claude tag, and whatever a human pastes into are separate. Record the OK quoted verbatim; only a standing
    instruction written in the repo carries to a later session, which otherwise asks again. Content
    that must stay local: `--local-only` (local ollama only; the script refuses a cloud tag or a
-   non-loopback `OLLAMA_HOST`) plus the fresh-eyes pass, no paste — a DEGRADED verdict; say so.
+   non-loopback `OLLAMA_HOST`; a local review whose prompt filled half the model's window or more fails, as
+   ollama cuts a longer prompt without a word) plus the fresh-eyes pass, no paste — a DEGRADED verdict; say so.
 2. **Run the external half** (Normal and High; Light runs its one seat instead, and still runs the
    claims sweep below on a prose change). First read the
    gate's PR/MR comment for a round already running (`references/closeout.md`, "A round claim";
