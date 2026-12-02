@@ -115,9 +115,11 @@ case "$1" in
           echo "Error: could not connect to ollama app, is it running?" >&2; exit 1
         fi
         printf 'NAME                ID      SIZE    MODIFIED\n%s    abc123  -       1 day ago\n' "$STUB_TAG"; exit 0 ;;
-  ps)   # the window of the model that ran: a real capture, its model and CONTEXT swapped in
+  ps)   # the window of the model that ran: a real capture, its model and CONTEXT swapped in. The
+        # name keeps the capture's 16 columns, so names here stay under 16 characters.
         : >"$STUB_MARKS/ollama-ps"; [ "${STUB_PS:-}" = none ] && { head -n 1 "$STUB_FIXTURES/ollama-0.40.19_2026-12-02_ps.txt"; exit 0; }
-        awk -v m="$(cat "$STUB_MARKS/ollama-model" 2>/dev/null)" -v c="${STUB_CTX:-32768}" \
+        n="$(cat "$STUB_MARKS/ollama-model" 2>/dev/null)"; [ "${STUB_PS:-}" = latest ] && n="$n:latest"
+        awk -v m="$n" -v c="${STUB_CTX:-32768}" \
           'NR == 2 { $0 = sprintf("%-16s", m) substr($0, 17); sub(/32768/, c) } 1' "$STUB_FIXTURES/ollama-0.40.19_2026-12-02_ps.txt"; exit 0 ;;
   run)  shift
         if [ "$1" = --help ]; then   # STUB_OLDCLI: 1 = too old to know --hidethinking; failhelp =
@@ -213,13 +215,18 @@ while [ $# -gt 0 ]; do
   case "$1" in
     -o) out="$2"; shift ;;
     --data-binary) body="${2#@}"; shift ;;
-    -H) case "$2" in @-) cat >"$STUB_MARKS/curl-hdr"; : >"$STUB_MARKS/curl-hdr-stdin" ;; @*) cp "${2#@}" "$STUB_MARKS/curl-hdr" 2>/dev/null ;; esac; shift ;;
+    -H) case "$2" in @-) cat >"$STUB_MARKS/curl-hdr.new" ;; @*) cp "${2#@}" "$STUB_MARKS/curl-hdr" 2>/dev/null ;; esac; shift ;;
     -w|--max-time) shift ;;
     http*) url="$1" ;;
   esac
   shift
 done
 printf '%s\n' "$ARGV0" >"$STUB_MARKS/curl-argv-any"
+# A header read on stdin is kept per call: the /api/ps call's apart, so it never replaces the chat call's.
+if [ -e "$STUB_MARKS/curl-hdr.new" ]; then
+  case "$url" in */api/ps) mv "$STUB_MARKS/curl-hdr.new" "$STUB_MARKS/curl-ps-hdr" ;;
+    *) mv "$STUB_MARKS/curl-hdr.new" "$STUB_MARKS/curl-hdr"; : >"$STUB_MARKS/curl-hdr-stdin" ;; esac
+fi
 # Is the key in the run's raw folder while the call is in flight (an interrupt here would leave
 # it)? Only there: the stub's own capture of the header (curl-hdr, above) is the test's record.
 if [ -n "${STUB_KEY:-}" ] && grep -rqF -- "$STUB_KEY" "$REVIEW_RAW_DIR" 2>/dev/null; then : >"$STUB_MARKS/key-on-disk"; fi
@@ -329,7 +336,8 @@ case "$url" in
 esac
 case "$url" in */api/ps)   # the window of a loaded local model: a real capture, the model and window swapped in
   : >"$STUB_MARKS/curl-ps"; [ "${STUB_PS:-}" = none ] && { printf '%s\n' '{"models":[]}'; exit 0; }
-  sed "s/qwen2\.5:0\.5b/${OLLAMA_MODEL:-}/g; s/\"context_length\":32768/\"context_length\":${STUB_CTX:-32768}/" \
+  n="${OLLAMA_MODEL:-}"; [ "${STUB_PS:-}" = latest ] && n="$n:latest"
+  sed "s/qwen2\.5:0\.5b/$n/g; s/\"context_length\":32768/\"context_length\":${STUB_CTX:-32768}/" \
     "$STUB_FIXTURES/ollama-0.40.19_2026-12-02_api-ps.json"; exit 0 ;;
 esac
 printf '%s\n' "$url" >"$STUB_MARKS/curl-url"
@@ -338,7 +346,8 @@ case "${API_STUB:-ok}" in
   ok)    printf '%s\n' '{"message":{"role":"assistant","content":"- BUG: api "},"done":false}' \
            '{"message":{"role":"assistant","content":"finding one\n- NIT: two"},"done":false}' \
            >"$out"
-         printf '{"message":{"role":"assistant","content":""},"done":true,"prompt_eval_count":%s,"eval_count":250}\n' "${STUB_PTOKENS:-500}" >>"$out"
+         if [ "${STUB_PTOKENS:-}" = none ]; then printf '%s\n' '{"message":{"role":"assistant","content":""},"done":true,"eval_count":250}' >>"$out"
+         else printf '{"message":{"role":"assistant","content":""},"done":true,"prompt_eval_count":%s,"eval_count":250}\n' "${STUB_PTOKENS:-500}" >>"$out"; fi
          printf 200 ;;
   429)   printf '%s\n' '{"error":"you have reached your weekly usage limit"}' >"$out"; printf 429 ;;
   trunc) printf '%s\n' '{"message":{"role":"assistant","content":"- BUG: cut off"},"done":false}' >"$out"; printf 200 ;;
@@ -469,7 +478,9 @@ check "localunder: one token under half counts" has localunder.out "reviewers: o
 run localsmall OLLAMA_MODEL=stub-local STUB_CTX=4096 STUB_PTOKENS=2050 bash "$SCRIPT" "$T/change.diff" --base none --local-only
 check "localsmall: a 4096 window cut to 2050 (real counts) does not count" has localsmall.out "ollama-local FAILED (the local model read 2050 prompt tokens, half or more of its 4096-token window"
 run localwhole OLLAMA_MODEL=stub-local STUB_PTOKENS=18439 bash "$SCRIPT" "$T/change.diff" --base none --local-only
-check "localwhole: a prompt read whole but over half the window fails too, and says what to do" has localwhole.out "raise the model's context length in ollama (OLLAMA_CONTEXT_LENGTH) above 36878 tokens, or send a smaller change"
+check "localwhole: a prompt read whole but over half the window fails too, and says what to do" has localwhole.out "set OLLAMA_CONTEXT_LENGTH above 36878 where the ollama server starts and restart it, or send a smaller change"
+run locallatest OLLAMA_MODEL=stub-local STUB_PS=latest bash "$SCRIPT" "$T/change.diff" --base none --local-only
+check "locallatest: ps listing the model as name:latest gives its window" has locallatest.out "reviewers: ollama-local OK"
 run localnocount OLLAMA_MODEL=stub-local STUB_PTOKENS=none bash "$SCRIPT" "$T/change.diff" --base none --local-only
 check "localnocount: no token count is a failure, not a pass" has localnocount.out "ollama-local FAILED (ollama reported no prompt token count, so a cut prompt cannot be ruled out)"
 run localnops OLLAMA_MODEL=stub-local STUB_PS=none bash "$SCRIPT" "$T/change.diff" --base none --local-only
@@ -1249,7 +1260,15 @@ check "apilocalnops: a model /api/ps does not list is a failure" has apilocalnop
 run apirealcut PATH="$NOCLI" OLLAMA_MODEL=qwen2.5:0.5b OLLAMA_HOST=127.0.0.1:11434 API_STUB=realcut bash "$SCRIPT" "$T/change.diff" --base none --local-only
 check "apirealcut: the real cut reply is named as a cut" has apirealcut.out "ollama-local FAILED (the local model read 16386 prompt tokens, half or more of its 32768-token window, so ollama may have cut the prompt without a word"
 run apirealhalf PATH="$NOCLI" OLLAMA_MODEL=qwen2.5:0.5b OLLAMA_HOST=127.0.0.1:11434 API_STUB=realhalf bash "$SCRIPT" "$T/change.diff" --base none --local-only
-check "apirealhalf: a real whole prompt over half the window fails, saying what to do" has apirealhalf.out "the local model read 18439 prompt tokens, half or more of its 32768-token window, so ollama may have cut the prompt without a word, or left too little room for the review: raise the model's context length in ollama (OLLAMA_CONTEXT_LENGTH) above 36878 tokens, or send a smaller change"
+check "apirealhalf: a real whole prompt over half the window fails, saying what to do" has apirealhalf.out "the local model read 18439 prompt tokens, half or more of its 32768-token window, so ollama may have cut the prompt without a word, or left too little room for the review: set OLLAMA_CONTEXT_LENGTH above 36878 where the ollama server starts and restart it, or send a smaller change"
+run apilocallatest PATH="$NOCLI" OLLAMA_MODEL=stub-local OLLAMA_HOST=127.0.0.1:11434 STUB_PS=latest bash "$SCRIPT" "$T/change.diff" --base none --local-only
+check "apilocallatest: /api/ps listing the model as name:latest gives its window" has apilocallatest.out "reviewers: ollama-local OK"
+# A raw folder reused from a run whose count passed: a reply without a count must still fail.
+mkdir -p "$T/apistale.raw"; echo 100 >"$T/apistale.raw/ollama.ptokens"
+run apistale PATH="$NOCLI" OLLAMA_MODEL=stub-local OLLAMA_HOST=127.0.0.1:11434 STUB_PTOKENS=none bash "$SCRIPT" "$T/change.diff" --base none --local-only
+check "apistale: an old count is not reused" has apistale.out "ollama-local FAILED (ollama reported no prompt token count"
+run apikeyps PATH="$NOCLI" OLLAMA_MODEL=stub-local OLLAMA_HOST=127.0.0.1:11434 OLLAMA_API_KEY=stub-ps-key bash "$SCRIPT" "$T/change.diff" --base none --local-only
+check "apikeyps: /api/ps gets the key /api/chat gets, on stdin" grep -qxF "Authorization: Bearer stub-ps-key" "$T/apikeyps.marks/curl-ps-hdr"
 run apilocalok PATH="$NOCLI" OLLAMA_MODEL=stub-local OLLAMA_HOST=127.0.0.1:11434 bash "$SCRIPT" "$T/change.diff" --base none --local-only
 check "apilocalok: a prompt well inside the window counts" has apilocalok.out "reviewers: ollama-local OK"
 
@@ -1950,6 +1969,8 @@ if [ -n "$REAL_CURL" ] && command -v python3 >/dev/null 2>&1 && python3 -c 'impo
 import http.server, sys
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):                         # the ollama API's /api/ps: the window of the model that ran
+        with open(sys.argv[2], "a") as f:
+            f.write("get-auth=%s\n" % self.headers.get("Authorization"))
         self.send_response(200); self.end_headers()
         self.wfile.write(b'{"models":[{"name":"stub-local","model":"stub-local","context_length":32768}]}')
     def do_POST(self):
@@ -1999,6 +2020,7 @@ PY
     check "mrealnokey: ...and sends no Authorization at all" grep -qxF "auth=None" "$T/echo.log"
     check "oreal: real curl, ollama API: the stdin header arrives" grep -qxF "auth=Bearer real-ollama-key" "$T/echo.log"
     check "oreal: ...and the review is read" has oreal.out "- BUG: real curl ollama"
+    check "oreal: ...and /api/ps gets the same header" grep -qxF "get-auth=Bearer real-ollama-key" "$T/echo.log"
   fi
   kill "$echo_pid" 2>/dev/null; wait "$echo_pid" 2>/dev/null
 

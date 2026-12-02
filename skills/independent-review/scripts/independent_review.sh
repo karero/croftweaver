@@ -1214,7 +1214,7 @@ chmod 700 "$RAW_DIR" || { printf 'cannot make RAW_DIR private: %s\n' "$RAW_DIR" 
 # clerk. Cleared once, centrally: a tier can be skipped INSIDE its function or at
 # the dispatcher (the Antigravity opt-in, --first-success), and a per-function rm
 # misses the latter. Checked: stale files surviving silently would defeat the point.
-rm -f -- "$RAW_DIR"/codex.{out,err,section,status,prompt} "$RAW_DIR"/agy.{out,err,section,status} "$RAW_DIR"/ollama.{out,err,section,status,tokens,req,resp,hdr,filtered,prompt} \
+rm -f -- "$RAW_DIR"/codex.{out,err,section,status,prompt} "$RAW_DIR"/agy.{out,err,section,status} "$RAW_DIR"/ollama.{out,err,section,status,tokens,ptokens,req,resp,hdr,filtered,prompt} \
   "$RAW_DIR"/melious.{out,err,section,status,tokens,req,resp,hdr,full,full.part,prompt} \
   || { printf 'cannot clear stale tier files in RAW_DIR: %s\n' "$RAW_DIR" >&2; exit 2; }
 # ollama.hdr and melious.hdr are cleared with the stale files above: earlier versions wrote the API
@@ -1548,14 +1548,14 @@ ollama_cli() {
   # quoted value after a key-like name as a secret written into the file.
   if [ -n "$OLLAMA_KEY_VALUE" ]; then OLLAMA_API_KEY=$OLLAMA_KEY_VALUE ollama "$@"; else ollama "$@"; fi
 }
-# ollama cuts a prompt longer than the window a local model was loaded with, keeping its end, and
-# says so only in its own server log; so a local review whose prompt filled half the window or more
-# (the rest is the answer's room) does not count. $1: the prompt tokens read; $2: the window.
+# ollama (0.40.19, measured) cuts a prompt longer than the window a local model was loaded with to half
+# of it, keeping the end by its log, and says so only there; so a local review whose prompt filled half
+# the window or more (the rest is the answer's room) does not count. $1: prompt tokens read; $2: window.
 ollama_window_ok() {
   case "$1" in ''|*[!0123456789]*) WHY="ollama reported no prompt token count, so a cut prompt cannot be ruled out"; return 1 ;; esac
-  case "$2" in ''|*[!0123456789]*) WHY="ollama reported no window for $OLLAMA_MODEL, so a cut prompt cannot be ruled out"; return 1 ;; esac
+  case "$2" in ''|*[!0123456789]*) WHY="ollama reported no window for $OLLAMA_MODEL, so a cut prompt cannot be ruled out: the model may have been unloaded before the check (OLLAMA_KEEP_ALIVE=0, or another model loaded), or this ollama lists no window (0.40.19 does)"; return 1 ;; esac
   [ $(( 10#$1 * 2 )) -lt $(( 10#$2 )) ] && return 0
-  WHY="the local model read $1 prompt tokens, half or more of its $2-token window, so ollama may have cut the prompt without a word, or left too little room for the review: raise the model's context length in ollama (OLLAMA_CONTEXT_LENGTH) above $(( 10#$1 * 2 )) tokens, or send a smaller change"
+  WHY="the local model read $1 prompt tokens, half or more of its $2-token window, so ollama may have cut the prompt without a word, or left too little room for the review: set OLLAMA_CONTEXT_LENGTH above $(( 10#$1 * 2 )) where the ollama server starts and restart it, or send a smaller change"
   return 1
 }
 # The CLI transport: `ollama run`, whose stdout carries terminal redraw codes that must be undone.
@@ -1590,7 +1590,7 @@ ollama_via_cli() {
   [ -z "$verbose" ] || ollama_window_ok \
     "$(sed -n 's/^prompt eval count: *\([0-9][0-9]*\) token.*/\1/p' "$RAW_DIR/ollama.err" | tail -n 1)" \
     "$(ollama_cli ps 2>/dev/null | awk -v m="$OLLAMA_MODEL" 'NR == 1 { c = index($0, "CONTEXT") }
-        NR > 1 && c && ($1 == m || $1 == m ":latest") { v = substr($0, c); sub(/[^0-9].*/, "", v); print v; exit }')" || return 1
+        NR > 1 && c && !f && ($1 == m || $1 == m ":latest") { v = substr($0, c); sub(/[^0-9].*/, "", v); print v; f = 1 }')" || return 1
   looks_like_review "$(cat "$tmp")" || { WHY="$NOT_A_REVIEW"; return 1; }
     # Plain ANSI-stripping is not enough: ollama's own word-wrap redraw ("cursor
   # back N" + "erase to end of line", emitted even when stdout is a file, not
@@ -1675,7 +1675,8 @@ ollama_via_api() {
   esac
   [ -s "$RAW_DIR/ollama.out" ] || { WHY="HTTP $code but no review text"; return 1; }
   is_cloud_ollama_tag "$OLLAMA_MODEL" || ollama_window_ok "$(cat "$RAW_DIR/ollama.ptokens" 2>/dev/null)" \
-    "$(curl -sS --max-time 30 "$url/api/ps" 2>/dev/null | perl "$PERL_DIR/ollama_window.pl" "$model")" || return 1
+    "$(if [ -n "$OLLAMA_KEY_VALUE" ]; then printf 'Authorization: Bearer %s\n' "$OLLAMA_KEY_VALUE"; fi \
+      | curl -sS --max-time 30 -H @- "$url/api/ps" 2>/dev/null | perl "$PERL_DIR/ollama_window.pl" "$model")" || return 1
   looks_like_review "$(cat "$RAW_DIR/ollama.out")" || { WHY="$NOT_A_REVIEW"; return 1; }
 }
 # FALLBACK for the ollama seat (2026-10-05): Melious, an OpenAI-compatible hosted API serving
