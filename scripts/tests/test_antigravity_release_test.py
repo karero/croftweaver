@@ -402,7 +402,6 @@ class Checks(unittest.TestCase):
         self.assertEqual(self.t.first_npm_test([self.cmd("ls")]), "agy ran no npm test")
 
 
-@unittest.skipUnless(HAVE_TOOLS, "needs git, node and npm")
 class TemplateContract(unittest.TestCase):
     """The tool matches the starter's placeholders spec by its words: they must still be there."""
 
@@ -420,6 +419,7 @@ class TemplateContract(unittest.TestCase):
         self.assertEqual(t.delisted(cut, text), "/manifest.webmanifest")
 
 
+@unittest.skipUnless(HAVE_TOOLS, "needs git, node and npm")
 class ReleaseTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
