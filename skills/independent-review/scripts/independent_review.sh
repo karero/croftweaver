@@ -1549,8 +1549,8 @@ ollama_cli() {
   if [ -n "$OLLAMA_KEY_VALUE" ]; then OLLAMA_API_KEY=$OLLAMA_KEY_VALUE ollama "$@"; else ollama "$@"; fi
 }
 # ollama (0.40.19, measured) cuts a prompt longer than the window a local model was loaded with to half
-# of it, keeping the end by its log, and says so only there; so a local review whose prompt filled half
-# the window or more (the rest is the answer's room) does not count. $1: prompt tokens read; $2: window.
+# of it, and says so only in its server log; so a local review whose prompt filled half the window or
+# more (the rest is the answer's room) does not count. $1: prompt tokens read; $2: window.
 ollama_window_ok() {
   case "$1" in ''|*[!0123456789]*) WHY="ollama reported no prompt token count, so a cut prompt cannot be ruled out"; return 1 ;; esac
   case "$2" in ''|*[!0123456789]*) WHY="ollama reported no window for $OLLAMA_MODEL, so a cut prompt cannot be ruled out: the model may have been unloaded before the check (OLLAMA_KEEP_ALIVE=0, or another model loaded), or this ollama lists no window (0.40.19 does)"; return 1 ;; esac
