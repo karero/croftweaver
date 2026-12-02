@@ -1555,7 +1555,7 @@ ollama_window_ok() {
   case "$1" in ''|*[!0123456789]*) WHY="ollama reported no prompt token count, so a cut prompt cannot be ruled out"; return 1 ;; esac
   case "$2" in ''|*[!0123456789]*) WHY="ollama reported no window for $OLLAMA_MODEL, so a cut prompt cannot be ruled out"; return 1 ;; esac
   [ $(( 10#$1 * 2 )) -lt $(( 10#$2 )) ] && return 0
-  WHY="the local model read $1 prompt tokens, half or more of its $2-token window, so ollama may have cut the prompt without a word: raise the model's context length in ollama, or send less"
+  WHY="the local model read $1 prompt tokens, half or more of its $2-token window, so ollama may have cut the prompt without a word, or left too little room for the review: raise the model's context length in ollama (OLLAMA_CONTEXT_LENGTH) above $(( 10#$1 * 2 )) tokens, or send a smaller change"
   return 1
 }
 # The CLI transport: `ollama run`, whose stdout carries terminal redraw codes that must be undone.

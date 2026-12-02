@@ -355,6 +355,8 @@ case "${API_STUB:-ok}" in
          i=0; while [ $i -lt 429 ]; do printf '%s\n' '{"message":{"role":"assistant","content":"x"},"done":false}'; i=$((i+1)); done >"$out"
          printf 200 ;;
   down)  echo "curl: (56) CONNECT tunnel failed, response 403" >&2; exit 56 ;;
+  realcut)  cp "$STUB_FIXTURES/ollama-0.40.19_2026-12-02_api-chat-cut-prompt.ndjson" "$out"; printf 200 ;;   # real replies
+  realhalf) cp "$STUB_FIXTURES/ollama-0.40.19_2026-12-02_api-chat-over-half.ndjson" "$out"; printf 200 ;;
 esac
 EOF
 chmod +x "$T/bin/codex" "$T/bin/ollama" "$T/bin/agy" "$T/bin/curl"
@@ -466,6 +468,8 @@ run localunder OLLAMA_MODEL=stub-local STUB_PTOKENS=16383 bash "$SCRIPT" "$T/cha
 check "localunder: one token under half counts" has localunder.out "reviewers: ollama-local OK"
 run localsmall OLLAMA_MODEL=stub-local STUB_CTX=4096 STUB_PTOKENS=2050 bash "$SCRIPT" "$T/change.diff" --base none --local-only
 check "localsmall: a 4096 window cut to 2050 (real counts) does not count" has localsmall.out "ollama-local FAILED (the local model read 2050 prompt tokens, half or more of its 4096-token window"
+run localwhole OLLAMA_MODEL=stub-local STUB_PTOKENS=18439 bash "$SCRIPT" "$T/change.diff" --base none --local-only
+check "localwhole: a prompt read whole but over half the window fails too, and says what to do" has localwhole.out "raise the model's context length in ollama (OLLAMA_CONTEXT_LENGTH) above 36878 tokens, or send a smaller change"
 run localnocount OLLAMA_MODEL=stub-local STUB_PTOKENS=none bash "$SCRIPT" "$T/change.diff" --base none --local-only
 check "localnocount: no token count is a failure, not a pass" has localnocount.out "ollama-local FAILED (ollama reported no prompt token count, so a cut prompt cannot be ruled out)"
 run localnops OLLAMA_MODEL=stub-local STUB_PS=none bash "$SCRIPT" "$T/change.diff" --base none --local-only
@@ -1239,6 +1243,13 @@ run apilocalcut PATH="$NOCLI" OLLAMA_MODEL=stub-local OLLAMA_HOST=127.0.0.1:1143
 check "apilocalcut: over the API too, a cut review does not count" has apilocalcut.out "ollama-local FAILED (the local model read 16386 prompt tokens, half or more of its 32768-token window"
 run apilocalnops PATH="$NOCLI" OLLAMA_MODEL=stub-local OLLAMA_HOST=127.0.0.1:11434 STUB_PS=none bash "$SCRIPT" "$T/change.diff" --base none --local-only
 check "apilocalnops: a model /api/ps does not list is a failure" has apilocalnops.out "ollama-local FAILED (ollama reported no window for stub-local"
+# Ollama's real replies (0.40.19, 2026-12-02), the window its real /api/ps gave: a 57,539-token prompt
+# cut to 16,386 (its answer, "OK", is no review, so the cut must be what the summary names), and an
+# 18,439-token prompt read whole, over half the window.
+run apirealcut PATH="$NOCLI" OLLAMA_MODEL=qwen2.5:0.5b OLLAMA_HOST=127.0.0.1:11434 API_STUB=realcut bash "$SCRIPT" "$T/change.diff" --base none --local-only
+check "apirealcut: the real cut reply is named as a cut" has apirealcut.out "ollama-local FAILED (the local model read 16386 prompt tokens, half or more of its 32768-token window, so ollama may have cut the prompt without a word"
+run apirealhalf PATH="$NOCLI" OLLAMA_MODEL=qwen2.5:0.5b OLLAMA_HOST=127.0.0.1:11434 API_STUB=realhalf bash "$SCRIPT" "$T/change.diff" --base none --local-only
+check "apirealhalf: a real whole prompt over half the window fails, saying what to do" has apirealhalf.out "the local model read 18439 prompt tokens, half or more of its 32768-token window, so ollama may have cut the prompt without a word, or left too little room for the review: raise the model's context length in ollama (OLLAMA_CONTEXT_LENGTH) above 36878 tokens, or send a smaller change"
 run apilocalok PATH="$NOCLI" OLLAMA_MODEL=stub-local OLLAMA_HOST=127.0.0.1:11434 bash "$SCRIPT" "$T/change.diff" --base none --local-only
 check "apilocalok: a prompt well inside the window counts" has apilocalok.out "reviewers: ollama-local OK"
 
