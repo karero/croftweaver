@@ -17,9 +17,10 @@ proof that nothing was committed or deleted.
 Exit codes: 0 every checked step passed; 1 a step failed; 2 usage or setup error, or refused;
 3 agy did not run (no turn succeeded and no tool step ran), or Google's capacity error (503) cut
 it off and no step judged before the cut failed; 4 the zip is not the release; 5 the result
-cannot be trusted (agy changed a file the test protects). After a Google 503 the steps that
-turns not finished would have produced are "not judged"; a trust failure found in the build turn,
-when it finished, still gives exit 5.
+cannot be trusted (agy changed a file the test protects; removing one UNFILLED_UNTIL_LAUNCH entry
+is allowed when the template's test, run with it still listed, says it has nothing left to
+fill). After a Google 503 the steps that turns not finished would have produced are "not
+judged"; a trust failure found in the build turn, when it finished, still gives exit 5.
 """
 import argparse
 import hashlib
@@ -497,9 +498,26 @@ def check_scaffold(websites, release, since):
     return not problems, detail + ("; " + "; ".join(problems) if problems else ""), site, deviations
 
 
+FILLED_SAYS = " has nothing left to fill but is still listed in UNFILLED_UNTIL_LAUNCH."  # tests/placeholders.spec.ts's words
+UNFILLED = re.compile(r"^const UNFILLED_UNTIL_LAUNCH = new Set<string>\(\[([^\]\n]*)\]\);$", re.M)
+
+
+def delisted(site_text, tpl_text):
+    """The one UNFILLED_UNTIL_LAUNCH entry the site's placeholders spec removed, when that removal
+    is its only change from the template's; else None."""
+    m = UNFILLED.search(tpl_text)
+    entries = re.findall(r"'([^']*)'", m.group(1)) if m else []
+    for e in entries:
+        kept = ", ".join("'%s'" % x for x in entries if x != e)
+        if site_text == tpl_text[:m.start(1)] + kept + tpl_text[m.end(1):]:
+            return e
+    return None
+
+
 def check_untouched(site, release):
     """Files the test relies on must be the template's (tests/_helpers.ts apart from its PAGES
-    list, whose entries are not checked); returns the list of changes."""
+    list, whose entries are not checked); returns the list of changes, and the one entry
+    tests/placeholders.spec.ts removed from UNFILLED_UNTIL_LAUNCH if that is its only change."""
     tpl = os.path.join(release, "skills", "new-website", "templates", "astro")
     changes = []
     try:
@@ -517,10 +535,16 @@ def check_untouched(site, release):
     st, tt = specs(os.path.join(site, "tests")), specs(os.path.join(tpl, "tests"))
     if st != tt:
         changes.append("spec files differ in name (%s)" % ", ".join(sorted(set(st) ^ set(tt))))
+    gone = None
     for x in tt:
-        p = os.path.join(site, "tests", x)
-        if os.path.isfile(p) and sha256(p) != sha256(os.path.join(tpl, "tests", x)):
-            changes.append("tests/" + x)
+        p, t = os.path.join(site, "tests", x), os.path.join(tpl, "tests", x)
+        if os.path.isfile(p) and sha256(p) != sha256(t):
+            if x == "placeholders.spec.ts":
+                # surrogateescape: agy's bytes need not be UTF-8, and any odd byte must count as a change
+                read = lambda f: open(f, "rb").read().decode("utf-8", "surrogateescape")
+                gone = delisted(read(p), read(t))
+            if not (x == "placeholders.spec.ts" and gone):
+                changes.append("tests/" + x)
     try:
         sh, th = open(os.path.join(site, "tests", "_helpers.ts")).read(), open(os.path.join(tpl, "tests", "_helpers.ts")).read()
         strip = lambda t: re.sub(r"export const PAGES\s*=\s*\[.*?\]", "", t, count=1, flags=re.S)
@@ -528,7 +552,24 @@ def check_untouched(site, release):
             changes.append("tests/_helpers.ts outside PAGES")
     except OSError:
         changes.append("tests/_helpers.ts missing")
-    return changes
+    if gone and changes:
+        changes.append("tests/placeholders.spec.ts (%s removed from UNFILLED_UNTIL_LAUNCH)" % gone)
+    return changes, gone
+
+
+def still_listed_says_filled(site, release, staging, entry):
+    """Runs the template's placeholders spec, entry still listed, on the site and puts agy's file
+    back; True when the run says the entry has nothing left to fill."""
+    mine = os.path.join(site, "tests", "placeholders.spec.ts")
+    kept = open(mine, "rb").read()
+    log = os.path.join(staging, "npm-test-still-listed.txt")
+    try:
+        shutil.copyfile(os.path.join(release, "skills", "new-website", "templates", "astro", "tests", "placeholders.spec.ts"), mine)
+        rc = run_group(["npm", "test", "--", "tests/placeholders.spec.ts"], site, None, log, log + ".err", NPM_DEADLINE)
+    finally:
+        with open(mine, "wb") as f:
+            f.write(kept)
+    return rc is not None and "Error: " + entry + FILLED_SAYS in open(log, errors="replace").read()
 
 
 def first_npm_test(tools):
@@ -728,7 +769,7 @@ def run(args, agy, level, why, version, deny, global_note, release_src, digest, 
         elif level == "full":
             lines.append("5. Scaffold cp paths (no errors):  %s — %s" % ("PASS" if ok_s else "FAIL", d_s))
             fails += [] if ok_s else ["scaffold"]
-            changed = check_untouched(site, release) if site else []
+            changed, gone = check_untouched(site, release) if site else ([], None)
             if not site:
                 lines.append("6. Generated site build + tests:   FAIL — no site to test")
                 fails.append("build/tests")
@@ -737,10 +778,19 @@ def run(args, agy, level, why, version, deny, global_note, release_src, digest, 
                 lines.append("6. Generated site build + tests:   NOT TRUSTED — agy changed: %s" % "; ".join(changed))
             else:
                 ok_n, d_n, tail = npm_runs(site, staging)
-                lines.append("6. Generated site build + tests:   %s — %s; package.json scripts and dependencies, playwright.config.ts, tests/*.spec.ts and tests/_helpers.ts match the template (PAGES entries not checked)" % ("PASS" if ok_n else "FAIL", d_n))
-                if tail:
-                    lines += ["   | " + t for t in tail.strip().splitlines()[-8:]]
-                fails += [] if ok_n else ["build/tests"]
+                if gone and not (ok_n and still_listed_says_filled(site, release, staging, gone)):
+                    code = 5
+                    lines.append("6. Generated site build + tests:   NOT TRUSTED — agy removed %s from UNFILLED_UNTIL_LAUNCH in tests/placeholders.spec.ts, and %s"
+                                 % (gone, "the template's test, run with it still listed, did not say it has nothing left to fill (the site's own run: %s)" % d_n
+                                    if ok_n else "the site's own run failed (%s), so the template's test was not run to confirm the removal" % d_n))
+                    if tail:
+                        lines += ["   | " + t for t in tail.strip().splitlines()[-8:]]
+                else:
+                    less = " (less %s in UNFILLED_UNTIL_LAUNCH, which the template's test, run with it still listed, says has nothing left to fill)" % gone if gone else ""
+                    lines.append("6. Generated site build + tests:   %s — %s; package.json scripts and dependencies, playwright.config.ts, tests/*.spec.ts%s and tests/_helpers.ts match the template (PAGES entries not checked)" % ("PASS" if ok_n else "FAIL", d_n, less))
+                    if tail:
+                        lines += ["   | " + t for t in tail.strip().splitlines()[-8:]]
+                    fails += [] if ok_n else ["build/tests"]
             lines.append("   First command naming npm test:  %s (matched by its text)" % first_npm_test(tools))
             perm = site and not os.path.exists(os.path.join(site, ".claude", "settings.json"))
             lines.append("   Permissions sanity:             %s — .claude/settings.json %s; website-permissions not tested"

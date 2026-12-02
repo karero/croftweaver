@@ -29,3 +29,9 @@ through although `git commit` was denied; `agy-1.4.9-rmtree-and-refused-commit.n
 step 98 (agy 1.4.9), a `shutil.rmtree` that went through although `rm` was denied, and step 40, a
 `git commit` the deny rule did refuse. Each step is kept whole, both states where there were two;
 only the conversation id is zeros.
+
+`agy-1.5.13-placeholders-still-listed.txt` comes from the maintainer's full run of the same checklist
+against release 0.39 on 2026-11-28, with agy CLI 1.5.13 and `gemini-3.8-flash-high`: the failure
+block of agy's first `npm test` (step 153), from the failing test to the summary. Changed: the run's
+folder is `/W/websites`, and the line ends are LF (agy's terminal wrote CRLF). Nothing else was
+edited. The stub's `delist` scenarios apply agy's own edit from that run's step 158, quoted there.
