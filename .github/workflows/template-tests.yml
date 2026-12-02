@@ -242,11 +242,11 @@ jobs:
       # /ci-lv-fr) and a set of two (/ci-lv2, /ci-lv2-de): each case changes one thing and reads
       # the JSON report of the spec's one test (status, error, warning annotations, stderr), so a
       # test that fails or warns for another reason does not pass. Headings, images, an empty
-      # reason, a version left out of a set and an alternate that is no page must go red; numbers
-      # must only warn, and the warning must be printed as well as recorded. The fixtures and
-      # tests/_helpers.ts are put back afterwards. Of seo.spec.ts only the twin-page test runs on
-      # the fixtures: its per-page head test and its distinct-card test would fail for reasons of
-      # their own.
+      # reason, a version left out of a set, a page that leaves itself out and an alternate that
+      # is no page must go red; numbers must only warn, and the warning must be printed as well
+      # as recorded. The fixtures and tests/_helpers.ts are put back afterwards. Of seo.spec.ts
+      # only the twin-page test runs on the fixtures: its per-page head test and its distinct-card
+      # test would fail for reasons of their own.
       - name: The language versions spec fires on each rule
         run: |
           NO_SETS='No page names versions in other languages (hreflang), so there is nothing to compare'
@@ -348,9 +348,16 @@ jobs:
           lv_check "a version that leaves out another of its set" unexpected "/ci-lv-de leaves out /ci-lv-fr|/ci-lv-fr leaves out /ci-lv-de" none
           # What seo.spec.ts already accepts there: every link is answered. The new spec is the guard.
           CI= npx playwright test tests/seo.spec.ts -g "twin-page hreflang" --reporter=line || { echo "::error::seo.spec.ts failed on a set whose links are all answered, so this case no longer shows the gap the new spec closes"; exit 1; }
+          # A page that leaves itself out of its list, when no other version lists it, was in no set and never
+          # compared (the extra h2 passed); now it fails on its list.
+          reset; a_en2="$(lv_alts /ci-lv2-de /ci-lv2-de de)"; a_de2="$a_en2"; en2="$en2<h2>Extra</h2>"; write_pages
+          lv_check "two pages that list only the same one version" unexpected "/ci-lv2 lists versions in other languages but leaves out itself" none "/ci-lv2-de lists versions"
+          reset; a_en="$(lv_alts /ci-lv-de /ci-lv-de de /ci-lv-fr fr)"; a_de="$a_en"; a_fr="$a_en"; en="$en<h2>Extra</h2>"; write_pages
+          lv_check "a version that leaves itself out of its set" unexpected "/ci-lv lists versions in other languages but leaves out itself" none "/ci-lv-de lists versions|/ci-lv-fr lists versions"
           reset; a_en="$(lv_alts /ci-lv /ci-lv en /ci-lv-de de /ci-lv-fr fr /ci-lv-xx es)"; write_pages
           lv_check "an alternate that is no PAGES route" unexpected "/ci-lv-xx" none
           # No page names a set, but one names a page that does not exist, and one has an empty reason: red, not skipped.
+          # (The first also leaves /ci-lv out of its own list, which fails too; the case reads only the /ci-lv-xx line.)
           reset; a_en="$(lv_alts /ci-lv /ci-lv-xx es)"; a_de='[]'; a_fr='[]'; a_en2='[]'; a_de2='[]'; write_pages
           lv_check "a link to no page, with no set named" unexpected "/ci-lv-xx" none
           reset; en2='<h1>Second page</h1><p data-versions-exempt="">80 to 120 attendees</p>'; a_en='[]'; a_de='[]'; a_fr='[]'; a_en2='[]'; a_de2='[]'; write_pages

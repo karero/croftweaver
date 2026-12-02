@@ -4,8 +4,10 @@ import { SITE } from '../src/config';
 
 // A page in several languages keeps the same shape in every language. A page's language set is
 // the pages its hreflang links name (x-default apart); one test compares every set:
-//   • FAILS when the versions differ in heading count per level, in image count, or when one
-//     version of a set does not list the same versions as another.
+//   • FAILS when the versions differ in heading count per level, in image count, when one
+//     version of a set does not list the same versions as another, or a page that lists
+//     versions leaves itself out (unless another version lists it, it is in no set and is
+//     never compared).
 //   • WARNS, and passes, when numbers differ. A changed number is the usual quiet drift, but a
 //     number can also be wording ("zu 100 %" for "you own"), so the owner decides, in chat.
 // What it reads: the body without nav, header, footer, script, style, template, noscript and
@@ -68,6 +70,7 @@ test('language versions of a page stay in step', async ({ page }) => {
   // Every version of a set lists the same versions (Google: each lists itself and all others).
   const leftOut = new Set<string>();
   for (const [path, members] of listed) {
+    if (members.size && !members.has(key(path))) leftOut.add(`${path} lists versions in other languages but leaves out itself. Every version must list every version, itself included.`);
     for (const m of members) {
       const other = route.get(m);
       if (!other || other === path) continue;
