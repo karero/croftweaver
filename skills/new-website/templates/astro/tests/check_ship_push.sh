@@ -1443,18 +1443,39 @@ GATE
   # failure before && in a list does not stop the run and is not named, and one inside a ( … )
   # subshell is named only as that statement on newer bash, not at all on 3.2. Bash 3.2 (macOS) gives
   # the wrong line number inside a function.
-  rg_err=""
+  rg_err="" rg_seed="" rg_origin=""
+  # Twice a setup step stopped with what git prints when the seed's newest commit is missing, and
+  # what removed it is not known (BUGLOG). So after such a stop, show the repos' state and git's
+  # processes, each command allowed to fail, and keep the work folder for a look.
+  rg_diagnose() (
+    trap - ERR; set +eu
+    local r
+    for r in "$rg_seed" "$rg_origin"; do
+      [ -n "$r" ] || continue
+      echo "  --- $r: type of HEAD, main, fsck"
+      git -C "$r" cat-file -t HEAD 2>&1; git -C "$r" rev-parse main 2>&1; git -C "$r" fsck 2>&1
+    done
+    echo "  --- git processes running now"
+    ps -Ao pid,ppid,command | grep '[g]it '
+  )
   set -E
-  trap 'rg_err="line $LINENO: $BASH_COMMAND"' ERR
+  # The case's repos too: S and O are local to this function, and bash 5 (seen here) has dropped them by the
+  # time the EXIT trap runs.
+  trap 'rg_err="line $LINENO: $BASH_COMMAND"; rg_seed="${S:-}" rg_origin="${O:-}"' ERR
   trap 'for g in $groups; do kill -KILL -- "-$g" 2>/dev/null || true; done
     if [ "$rg_done" != 1 ]; then
       echo "✗ ship push gate, real git: stopped part-way, in or after case [$cname]; the cases after it did not run."
       if [ -n "$rg_err" ]; then
         echo "  Stopped at $rg_err"
         if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then echo "  (bash 3.2 gives the wrong line number here; go by the command.)"; fi
+        rg_diagnose
       fi
     fi
-    rm -rf "$work"' EXIT
+    if [ "$rg_done" != 1 ] && [ -n "$rg_err" ]; then
+      echo "  Kept for a look: $work (delete it when done)"
+    else
+      rm -rf "$work"
+    fi' EXIT
 
   # --- S2: a feature branch, an edit and an untracked folder; GitHub's main two ahead -------
   fixture s2; advance 2
