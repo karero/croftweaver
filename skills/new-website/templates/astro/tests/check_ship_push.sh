@@ -1455,10 +1455,10 @@ GATE
       echo "  --- $r: type of HEAD, main, fsck"
       git -C "$r" cat-file -t HEAD 2>&1; git -C "$r" rev-parse main 2>&1; git -C "$r" fsck 2>&1
     done
-    # Only this user's git programs: other programs' command lines can hold secrets, and CI logs
-    # are public.
+    # This user's git programs, without their arguments: a command line can hold a secret, and CI
+    # logs are public.
     echo "  --- this user's git processes running now"
-    ps -U "$(id -u)" -o pid,ppid,etime,command | awk 'NR == 1 || $4 ~ /(^|\/)git(-[a-z-]+)?$/'
+    ps -U "$(id -u)" -o pid,ppid,etime,comm | awk 'NR == 1 || $4 ~ /(^|\/)git(-[a-z-]+)?$/'
   )
   set -E
   # The case's repos too: S and O are local to this function, and bash 5 (seen here) has dropped them by the
@@ -1470,7 +1470,7 @@ GATE
       if [ -n "$rg_err" ]; then
         echo "  Stopped at $rg_err"
         if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then echo "  (bash 3.2 gives the wrong line number here; go by the command.)"; fi
-        rg_diagnose
+        rg_diagnose || true
       fi
     fi
     if [ "$rg_done" != 1 ] && [ -n "$rg_err" ]; then
