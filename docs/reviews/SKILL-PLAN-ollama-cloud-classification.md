@@ -22,7 +22,8 @@ when its name ends in `:cloud`, `:120b`, `:405b` or `:480b`. Its callers (lines 
 
 1. **A cloud model runs under `--local-only`.** ollama's library lists `gpt-oss:120b-cloud` and
    `gpt-oss:20b-cloud` (READ 5). Neither matches, so both count as local: under `--local-only` the
-   script runs them, and the change goes to ollama.com.
+   script runs them. Since the library lists them as cloud models, the change would go to ollama.com
+   (not run here: that would send a prompt from the maintainer's account).
 2. **A pulled model counts as cloud.** `gpt-oss:120b`, the setup guide's model for 96 GB+ machines
    (`setup-guide.md:223`), matches `:120b`: it is refused under `--local-only`, and outside it it counts
    as a cloud reviewer and skips the window check. Scenario 22 of `test_failed_tier_report.sh` pins both
@@ -38,13 +39,17 @@ when its name ends in `:cloud`, `:120b`, `:405b` or `:480b`. Its callers (lines 
    the name only, and it no longer claims to match ollama-review's `grep -v ':cloud$'`.
 2. **Routing follows the rule, with no code change of its own.** Line 1645 already asks the classifier.
    A `:cloud` name still goes to ollama.com with `:cloud` cut off. A `-cloud` name now goes there
-   unchanged (ollama.com answered `gpt-oss:120b-cloud`, READ 6). A size name now goes to `OLLAMA_HOST`,
-   where before it went to ollama.com.
+   unchanged (ollama.com answered `gpt-oss:120b-cloud`, READ 6, in a call without streaming; the
+   script streams, and a streamed call by that name was not tried: if ollama.com refused it, the seat
+   would fail with ollama.com's error, not pass). A size name now goes to `OLLAMA_HOST`, where before it
+   went to ollama.com.
 3. Auto-detect (line 613) is unchanged: it picks only `:cloud` names from `ollama list`, which the rule
    calls cloud.
 
 What `--local-only` promises after this: it refuses a model by its name. A cloud model under a name
-without either ending still runs (see the BUGLOG row). The docs say so in plain words.
+without either ending still runs (see the BUGLOG row). A local name not on the machine is downloaded
+first, as `ollama run` does for any such name today (READ 6); the download sends nothing of the change,
+but it is a network call, so the docs name it. The docs say all this in plain words.
 
 ## Tests
 
@@ -56,21 +61,25 @@ runtime, because `check_model_agnostic.sh` matches the common shapes.
   (`ollama-local NOT COUNTED`); over the API it goes to `OLLAMA_HOST`, with its name unchanged. Putting
   any one size ending back fails its cases.
 - A `*:*-cloud` name: under `--local-only`, refused with exit 2 and the cloud-tag message, with no
-  `ollama-ran` mark and no `curl-url` mark (nothing ran, nothing was sent). Outside it, labelled
+  `ollama-ran` mark and no `curl-argv-any` mark (the stub CLI never ran, and the stub curl was never
+  called, for any endpoint). Outside it, labelled
   `ollama-cloud` and counted; over the API it goes to `https://ollama.com/api/chat` with the name
   unchanged. Dropping the `-cloud` arm fails these.
 - `point-cloud` (no tag) and `localhost:5000/team/point-cloud` under `--local-only` run as local;
-  `data:point-cloud` is refused. Matching on the whole name instead of the last part fails the second.
+  `data:point-cloud` and `localhost:5000/team/data:point-cloud` are refused. Matching on the whole name
+  instead of the last part fails the second; splitting at the first `/` fails the fourth.
 - The existing `:cloud` cases (scenario 8, `api`) stay as they are.
 
 ## Docs
 
 - `SKILL.md:125` (what `--local-only` refuses): "a model whose name marks it as cloud (it ends in
   `:cloud`, or its tag ends in `-cloud`); the script goes by the name, not by what ollama knows of the
-  model".
+  model, and a model not on the machine is downloaded first".
 - `references/rationale.md:169-171`: the same, in its words.
 - The usage header (`independent_review.sh:190-194`): a `-cloud` tag goes to ollama.com as it is.
-- `references/setup-guide.md:323` (the no-CLI line): a tag ending `-cloud` works too, sent as it is.
+- `references/setup-guide.md:323` (the no-CLI line): a tag ending `-cloud` works too, sent as it is;
+  name it in `OLLAMA_MODEL`, since auto-detect finds only `:cloud` names. The RAM table
+  (`setup-guide.md:223`) lists local models, which never count for the gate; it stays.
   The auto-detect lines (`setup-guide.md:321`, `onboarding.md:145`) stay as they are: auto-detect still
   picks only `:cloud`.
 
@@ -83,15 +92,17 @@ runtime, because `check_model_agnostic.sh` matches the common shapes.
 - New row (deferred, the maintainer agreed to the small fix first on 2026-12-03): under `--local-only`,
   ask the local ollama about the model before it runs (`/api/tags`, where `remote_model` and
   `remote_host` mark a cloud model, READ 2, 6, 8), and refuse a remote or missing model. That needs
-  ollama's host and port rule (READ 7 and 8; today a bare `localhost` in `OLLAMA_HOST` goes to port 80
-  over the API) and the list of ollama versions it was tested on; the maintainer chose to refuse an
+  ollama's host and port rule (READ 7 and 8; today the script's API call turns a bare `localhost` in
+  `OLLAMA_HOST` into `http://localhost`, port 80, at `independent_review.sh:1648-1649`, where ollama's
+  own client reaches 11434) and the list of ollama versions it was tested on; the maintainer chose to refuse an
   untested version, on 2026-12-03, if this check is built. Not checked: `ollama create` from a cloud
   model under a plain name (`ollama cp` of one is refused, READ 6). The existing `/api/chat` and
   `/api/ps` calls to the local daemon pass no `--noproxy`, so a set `http_proxy` without a matching
   `NO_PROXY` may send the change through the proxy (not checked). Notes from the larger plan's last
   review that apply to that build: a refusal test asserts nothing ran and nothing was sent; a stub mode
   where `/api/tags` alone fails; continue only on the reader's "local" answer.
-- New row for the next release notes: `-cloud` models count as cloud, so `--local-only` refuses them and
+- New row for the next release notes: `-cloud` models count as cloud (name them in `OLLAMA_MODEL`;
+  auto-detect still finds only `:cloud`), so `--local-only` refuses them and
   over the HTTP API they go to ollama.com unchanged; a pulled `gpt-oss:120b` (or any `:405b`, `:480b`)
   counts as local, and over the API it goes to the local ollama, so a cloud session names the cloud model
   `…-cloud`; a local model whose tag ends in `-cloud` (`data:point-cloud`) is now taken for a cloud model.
