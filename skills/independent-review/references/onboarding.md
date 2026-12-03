@@ -97,7 +97,7 @@ what's installed," not "any one tool works":** per this skill's own
 Independence rule above, a reviewer only satisfies the gate if it's
 **cross-model relative to the CURRENT host**, not just "installed" — ollama
 LOCAL never satisfies it regardless of host (tier 5 — sanity pass only), but
-ollama CLOUD (a signed-in `:cloud`-tagged model) DOES count, same as
+ollama CLOUD (a signed-in `:cloud` model, or one whose tag ends `-cloud`) DOES count, same as
 Codex/Antigravity — it's tier 2, part of the standard default pair (see
 Reviewer stack above), not tier 5. Which cloud
 tool(s) count as cross-model depends on what's running this wizard: on a

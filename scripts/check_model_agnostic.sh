@@ -17,9 +17,7 @@ SKILL_DIR="skills/independent-review"
 # data: how much each seat may be sent, by model, as measured; a model with no line there gets
 # the default limit, so it names no default either. references/setup-guide.md is the
 # drift-prone helper that cites dated, concrete
-# local-model examples for the RAM table, and says so inline. The one known
-# tag-classification defect that exclusion hides is tracked as row B-TAGCLASS in
-# docs/reviews/OPEN-FINDINGS-independent-review.md. Files are discovered, not
+# local-model examples for the RAM table, and says so inline. Files are discovered, not
 # listed, and not filtered by extension, so a new reference, script, or helper of
 # any type is scanned by default instead of silently skipped (grep -I skips any
 # genuinely binary file).

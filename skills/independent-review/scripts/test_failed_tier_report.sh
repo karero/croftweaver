@@ -624,19 +624,55 @@ for m in "" stub-override; do
     grep -qxF -- "$want" "$T/$name.marks/codex-args"
 done
 
-# 22. KNOWN WRONG (B-TAGCLASS), deferred with the owner's sign-off of 2026-09-26: the size arms of
-# is_cloud_ollama_tag() call any "*:120b" tag cloud, even a model pulled and run locally, so it is
-# refused under --local-only and counted as a cloud reviewer outside it. These pin today's wrong
-# results through the real entry point, so whoever fixes the classifier changes them on purpose.
-BIG_TAG="stub-big"; BIG_TAG="${BIG_TAG}:120b"   # built at runtime, like STUB_TAG
-run bigtaglocal OLLAMA_MODEL="$BIG_TAG" bash "$SCRIPT" "$T/change.diff" --base none --local-only
-check "KNOWN WRONG (B-TAGCLASS): a local *:120b tag is refused under --local-only" has bigtaglocal.err "looks like a cloud tag"
-check "KNOWN WRONG (B-TAGCLASS): ...with exit 2, before any reviewer runs" \
-  sh -c '[ "$(cat "$1/bigtaglocal.rc")" = 2 ] && [ ! -e "$1/bigtaglocal.marks/ollama-ran" ]' _ "$T"
-run bigtag OLLAMA_MODEL="$BIG_TAG" bash "$SCRIPT" "$T/change.diff" --base none
-check "KNOWN WRONG (B-TAGCLASS): a local *:120b tag counts as a cloud reviewer" has bigtag.out "reviewers: codex OK, ollama-cloud OK"
-check "B-TAGCLASS guard: the tag that ran is the configured one, not the listed cloud model" \
-  grep -qxF -- "$BIG_TAG" "$T/bigtag.marks/ollama-model"
+# 22. Which models count as cloud goes by the name (B-TAGCLASS, narrowed 2026-12-03): the part after
+# the last "/" ends in ":cloud", or has a tag ending in "-cloud". A size tag is local: a pulled model
+# of that size runs under --local-only, is a sanity pass outside it, and over the API goes to
+# OLLAMA_HOST. These cases were KNOWN WRONG until then. Names are built at runtime, like STUB_TAG.
+NOCLI22="$T/bin2:/usr/bin:/bin"
+for size in 120b 405b 480b; do
+  m="stub-big"; m="${m}:$size"; n="big$size"
+  run "${n}lo" OLLAMA_MODEL="$m" bash "$SCRIPT" "$T/change.diff" --base none --local-only
+  check "$n: a size tag runs under --local-only, as local, with its window checked" \
+    sh -c '[ "$(cat "$1.rc")" = 0 ] && grep -qF "reviewers: ollama-local OK" "$1.out" && [ -e "$1.marks/ollama-ps" ]' _ "$T/${n}lo"
+  run "$n" OLLAMA_MODEL="$m" bash "$SCRIPT" "$T/change.diff" --base none
+  check "$n: outside --local-only it is a sanity pass, not a cloud reviewer" \
+    has "$n.out" "reviewers: codex OK, ollama-local NOT COUNTED (local model: sanity pass only)"
+  check "$n: the model that ran is the configured one" grep -qxF -- "$m" "$T/$n.marks/ollama-model"
+  run "${n}api" PATH="$NOCLI22" OLLAMA_MODEL="$m" OLLAMA_HOST=127.0.0.1:11434 bash "$SCRIPT" "$T/change.diff" --base none
+  check "$n: over the API it goes to OLLAMA_HOST, with its name unchanged, and its window is checked" \
+    sh -c 'grep -qxF "http://127.0.0.1:11434/api/chat" "$1/curl-url" && grep -qF "\"model\":\"$2\"" "$1/curl-body" && [ -e "$1/curl-ps" ]' _ "$T/${n}api.marks" "$m"
+done
+cm="stub-model"; cm="${cm}:120b-cloud"
+run dashcloudlo OLLAMA_MODEL="$cm" bash "$SCRIPT" "$T/change.diff" --base none --local-only
+check "dashcloud: a tag ending -cloud is refused under --local-only, exit 2, with nothing run (apicloudlo below: nothing sent)" \
+  sh -c '[ "$(cat "$1.rc")" = 2 ] && grep -qF "looks like a cloud tag" "$1.err" && [ ! -e "$1.marks/ollama-ran" ]' _ "$T/dashcloudlo"
+run dashcloud OLLAMA_MODEL="$cm" bash "$SCRIPT" "$T/change.diff" --base none
+check "dashcloud: outside it, a cloud reviewer that counts" has dashcloud.out "reviewers: codex OK, ollama-cloud OK"
+check "dashcloud: ...with no window check, as for :cloud" [ ! -e "$T/dashcloud.marks/ollama-ps" ]
+check "dashcloud: the model that ran is the configured one" grep -qxF -- "$cm" "$T/dashcloud.marks/ollama-model"
+run dashcloudapi PATH="$NOCLI22" OLLAMA_MODEL="$cm" bash "$SCRIPT" "$T/change.diff" --base none
+check "dashcloud: over the API it goes to ollama.com, with its name unchanged" \
+  sh -c 'grep -qxF "https://ollama.com/api/chat" "$1/curl-url" && grep -qF "\"model\":\"$2\"" "$1/curl-body"' _ "$T/dashcloudapi.marks" "$cm"
+check "dashcloud: ...and that run left the mark every curl call writes, so its absence below means no call" \
+  [ -e "$T/dashcloudapi.marks/curl-argv-any" ]
+# Over the API the refusal is what keeps the diff from being posted to ollama.com: no CLI on PATH.
+k=0
+for cn in "$cm" "$STUB_TAG"; do
+  k=$((k+1)); run "apicloudlo$k" PATH="$NOCLI22" OLLAMA_MODEL="$cn" bash "$SCRIPT" "$T/change.diff" --base none --local-only
+  check "apicloudlo$k: $cn over the API under --local-only is refused, exit 2, and curl was never called" \
+    sh -c '[ "$(cat "$1.rc")" = 2 ] && grep -qF "looks like a cloud tag" "$1.err" && [ ! -e "$1.marks/curl-argv-any" ]' _ "$T/apicloudlo$k"
+done
+n=0
+for pm in point-cloud localhost:5000/team/point-cloud; do
+  n=$((n+1)); run "ptc$n" OLLAMA_MODEL="$pm" bash "$SCRIPT" "$T/change.diff" --base none --local-only
+  check "ptc$n: $pm has no tag ending -cloud, so it runs under --local-only" \
+    sh -c '[ "$(cat "$1.rc")" = 0 ] && grep -qF "reviewers: ollama-local OK" "$1.out"' _ "$T/ptc$n"
+done
+for pm in data:point-cloud localhost:5000/team/data:point-cloud; do
+  n=$((n+1)); run "ptc$n" OLLAMA_MODEL="$pm" bash "$SCRIPT" "$T/change.diff" --base none --local-only
+  check "ptc$n: $pm has a tag ending -cloud, so it is refused under --local-only" \
+    sh -c '[ "$(cat "$1.rc")" = 2 ] && grep -qF "looks like a cloud tag" "$1.err" && [ ! -e "$1.marks/ollama-ran" ]' _ "$T/ptc$n"
+done
 
 # 23. Antigravity headless. With `--sandbox -p` and the MODE-line prompt, agy reached for a
 #     tool needing the "command" permission, headless mode auto-denied it, and the tier exited 0
