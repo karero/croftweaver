@@ -4,7 +4,7 @@ Living tracker. Every row is a review finding that is **not** closed. Close a ro
 refuting it (BUG), or by fixing, refuting, or recording an owner waiver (RISK/NIT) — then delete
 the row, with the disposition recorded in that round's trail.
 
-Last updated 2026-11-07: B-REFUSAL-TEXT gained the first-person anchor, which stops sentences about the code reading as refusals and lets refusals with another subject through, and every line is now checked alone as well as joined, with markers cut before the join. Before that 2026-10-22: R-MELIOUS-THINK's opening sentence no longer states a cause as fact, and the owner confirmed its close-when and withdrew the Flash acceptance. Before that, 2026-10-12: R-MELIOUS-THINK gained a measurement of the two models the seat's list allows: glm-5.3 read the tagged text in 3 runs of 3, glm-5.3-flash in 1 of 3. Before that, the same day: it gained a note, the seat now runs only the models on its list and neither is measured. Before that 2026-10-07: B-REFUSAL-TEXT gained the kimi-k3 pin. Before that 2026-10-06: R-MELIOUS-THINK was added, a measured Melious limitation and a fix
+Last updated 2026-12-03: B-TAGCLASS narrowed (the size tags are gone, a tag ending `-cloud` counts as cloud) and no longer deferred, since its KNOWN WRONG test went with the size arms. Before that 2026-11-07: B-REFUSAL-TEXT gained the first-person anchor, which stops sentences about the code reading as refusals and lets refusals with another subject through, and every line is now checked alone as well as joined, with markers cut before the join. Before that 2026-10-22: R-MELIOUS-THINK's opening sentence no longer states a cause as fact, and the owner confirmed its close-when and withdrew the Flash acceptance. Before that, 2026-10-12: R-MELIOUS-THINK gained a measurement of the two models the seat's list allows: glm-5.3 read the tagged text in 3 runs of 3, glm-5.3-flash in 1 of 3. Before that, the same day: it gained a note, the seat now runs only the models on its list and neither is measured. Before that 2026-10-07: B-REFUSAL-TEXT gained the kimi-k3 pin. Before that 2026-10-06: R-MELIOUS-THINK was added, a measured Melious limitation and a fix
 tried for it that did not work.
 Before that 2026-09-27: R-AGY-PROMPT's fix went in (agy gets its own prompt), row kept open until a live run. Before that 2026-09-26, five times: R-AGY-PROMPT was added, from the agy plan-mode fix; B-TAGCLASS signed off and pinned; SKILL.md point 5 now allows a signed-off deferral, so
 R-VERDICT-TEXT's BUG half moved to the BUG table as B-VERDICT-TEXT and B-TAGCLASS is marked
@@ -19,7 +19,7 @@ permission-table collapse. Reviewers to date: Codex `gpt-5.6-sol` and `gpt-6-ast
 ollama-cloud `glm-5.2` and `kimi-k2.7-code:cloud`, Kimi `kimi-k3:cloud`, host fresh-eyes passes
 (Claude Opus 5 and later), and a host-family Double-Knuth pass on the qualifier fix's PR.
 
-## Gate status: three open BUGs, all deferred under SKILL.md point 5 (B-TAGCLASS, B-REFUSAL-TEXT, B-VERDICT-TEXT)
+## Gate status: three open BUGs; B-REFUSAL-TEXT and B-VERDICT-TEXT deferred under SKILL.md point 5, B-TAGCLASS open and not deferred since 2026-12-03
 
 Every BUG raised up to the Kimi round was closed; the three above came later. **For those Kimi-round
 fixes, no reviewer has seen the applied result.**
@@ -33,8 +33,9 @@ the change did not introduce: every wrong input its row quotes goes wrong at the
 here carries a dated sign-off, and KNOWN WRONG tests in CI pin those inputs. A widening does not
 qualify. B-REFUSAL-TEXT and B-VERDICT-TEXT meet all three. Their 2026-09-20 widening was accepted
 before this rule existed; since that change merged, its inputs go wrong on `main` too, so for any
-later change they are pre-existing. B-TAGCLASS qualifies since 2026-09-26, when the owner signed
-it off and its KNOWN WRONG test was added.
+later change they are pre-existing. B-TAGCLASS qualified from 2026-09-26, when the owner signed
+it off and its KNOWN WRONG test was added, until 2026-12-03, when the size arms went and that test with
+them: it no longer meets condition (3), so a later DIFF gate that raises it must fix it or pin it again.
 
 ## BUG — open (pre-existing, each left out of the PR that found it; whether each is DEFERRED under SKILL.md point 5 is in its row)
 

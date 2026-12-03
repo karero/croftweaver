@@ -649,6 +649,7 @@ check "dashcloud: a tag ending -cloud is refused under --local-only, exit 2, wit
 run dashcloud OLLAMA_MODEL="$cm" bash "$SCRIPT" "$T/change.diff" --base none
 check "dashcloud: outside it, a cloud reviewer that counts" has dashcloud.out "reviewers: codex OK, ollama-cloud OK"
 check "dashcloud: ...with no window check, as for :cloud" [ ! -e "$T/dashcloud.marks/ollama-ps" ]
+check "dashcloud: the model that ran is the configured one" grep -qxF -- "$cm" "$T/dashcloud.marks/ollama-model"
 run dashcloudapi PATH="$NOCLI22" OLLAMA_MODEL="$cm" bash "$SCRIPT" "$T/change.diff" --base none
 check "dashcloud: over the API it goes to ollama.com, with its name unchanged" \
   sh -c 'grep -qxF "https://ollama.com/api/chat" "$1/curl-url" && grep -qF "\"model\":\"$2\"" "$1/curl-body"' _ "$T/dashcloudapi.marks" "$cm"

@@ -1,8 +1,9 @@
 # Plan: which ollama models the review script treats as cloud, by name (2026-12-03)
 
 Status: plan, cut to the small fix on 2026-12-03 (the maintainer agreed to it in the Croftweaver manager's
-session). Nothing built. It closes the BUGLOG row of 2026-12-02 on `is_cloud_ollama_tag` and narrows row
-B-TAGCLASS in `docs/reviews/OPEN-FINDINGS-independent-review.md`. Measurements and source reads: the
+session). Built on branch `fix/ollama-cloud-by-name`; the DIFF review trail is
+`REVIEW-diff-2026-12-03-ollama-cloud-by-name.md`. It closes the BUGLOG row of 2026-12-02 on
+`is_cloud_ollama_tag` and narrows row B-TAGCLASS in `docs/reviews/OPEN-FINDINGS-independent-review.md`. Measurements and source reads: the
 evidence file, READ 1 to 8. An earlier, larger version also asked the local ollama about the model under
 `--local-only`. That part, the host and port rule, and a list of tested ollama versions move to one BUGLOG
 row (below); they are not built here.
@@ -67,7 +68,7 @@ runtime, because `check_model_agnostic.sh` matches the common shapes.
   unchanged. Dropping the `-cloud` arm fails these.
 - `point-cloud` (no tag) and `localhost:5000/team/point-cloud` under `--local-only` run as local;
   `data:point-cloud` and `localhost:5000/team/data:point-cloud` are refused. Matching on the whole name
-  instead of the last part fails the second; splitting at the first `/` fails the fourth.
+  instead of the last part fails the second.
 - The existing `:cloud` cases (scenario 8, `api`) stay as they are.
 
 ## Docs
