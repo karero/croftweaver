@@ -65,9 +65,11 @@ cloud when its name ends in `:cloud`, `:120b`, `:405b` or `:480b`. Its callers (
    line 634, before this. The read comes after the loopback check on `OLLAMA_HOST` (line 662), so
    only a loopback daemon is asked: `curl --noproxy '*' --max-time 30` to `<host>/api/tags`, no key
    sent. One helper, `ollama_local_url`, builds the host for this read and for the existing
-   `/api/chat` and `/api/ps` calls alike: scheme added as `ollama_via_api` does today, plus ollama's
-   port 11434 when `OLLAMA_HOST` names none (`localhost` alone passes the loopback check, and curl
-   would try port 80; today's `/api/chat` call has that bug too, line 1648). One small Perl reader like `perl/ollama_window.pl` reads it, on both transports (the
+   `/api/chat` and `/api/ps` calls alike, by ollama's own rule (`envconfig/config.go` `Host()`,
+   evidence READ 7): no scheme means `http` and port 11434; `http://` with no port means 80;
+   `https://` means 443; unset means `http://127.0.0.1:11434`. So the check asks the daemon the CLI
+   itself reaches. Today's `/api/chat` call sends a bare `localhost` to port 80 (line 1648); this
+   fixes that. One small Perl reader like `perl/ollama_window.pl` reads it, on both transports (the
    structured fields, not `ollama list`'s display); `api_tools_ok` checks curl and Perl first, and
    its reason is the refusal's. `api_tools_ok` and the new helpers move above line 634, since this
    check runs at startup and the script defines them later today (line 1539). The row is the one named the model or the model plus `:latest` (as #663
@@ -75,13 +77,17 @@ cloud when its name ends in `:cloud`, `:120b`, `:405b` or `:480b`. Its callers (
    - a row with `remote_model` or `remote_host`: "the local ollama lists it as a cloud model";
    - no such row: "the local ollama does not list it" (fail closed; `ollama run` would also try to
      download a missing model);
-   - a list that cannot be read: "could not read the local ollama's model list"; curl or Perl
-     missing: `api_tools_ok`'s own reason;
+   - either read failing (a stopped daemon fails the first): "could not reach the local ollama at
+     <host>"; curl or Perl missing: `api_tools_ok`'s own reason (so `--local-only` now needs curl
+     and Perl 5.10 with JSON::PP on the CLI transport too; the docs say so);
    - a daemon version (`/api/version`, read the same way first) not in the script's list of tested
-     versions, today `0.40.19`: "the local ollama is <v>, and this check was tested on <list>: a
-     newer ollama may report cloud models differently; check `/api/tags` for a cloud model and add
-     the version". The maintainer chose refusal over a warning on 2026-12-03, since renamed fields
-     would make a cloud model look local.
+     versions, today `0.40.19`: "--local-only stops: the local ollama is <v>, and this toolkit's
+     check of cloud models was tested on <list> only. Use a tested ollama version, or run without
+     --local-only." The list lives in one data file, `scripts/ollama_tested_versions.txt`; adding a
+     version is the maintainer's job (a fresh `/api/tags` capture with a cloud and a pulled row,
+     then the stub tests), written in `setup-guide.md`. `SKILL.md:125` tells agents to stop and
+     report this refusal, never to edit the list. The maintainer chose refusal over a warning on
+     2026-12-03, since renamed fields would make a cloud model look local.
 4. Nothing else reads `/api/tags`: a run without `--local-only` never does, so `SECOND_SEAT` and
    `--seat codex` runs stay as they are (the 2026-10-26 rule).
 
@@ -103,21 +109,22 @@ runtime, because `check_model_agnostic.sh` matches the common shapes (`word:clou
   `--local-only`, on both transports; the same named bare while listed as `:latest`. A plain name
   listed as local runs; one not listed is refused. Dropping the daemon check, or inverting it,
   fails these.
-- `/api/tags` unreachable: refused with the third message. `/api/version` giving another version:
+- The daemon down (both reads fail, the `down` stub mode): refused with "could not reach". `/api/version` giving another version:
   refused with the version message; dropping the version check fails it. Perl too old: refused with
   `api_tools_ok`'s reason.
-- `OLLAMA_HOST=localhost`: the `/api/tags` read, `/api/chat` and `/api/ps` all go to port 11434. `--local-only` with `OLLAMA_MODEL` unset:
+- `OLLAMA_HOST=localhost`: the `/api/tags` read, `/api/chat` and `/api/ps` all go to port 11434;
+  `OLLAMA_HOST=http://localhost`: all to port 80, as `ollama run` would. `--local-only` with `OLLAMA_MODEL` unset:
   no read (as `test_base_check.sh` T6 runs today).
 - A local name ending `-cloud` outside the tag (`point-cloud`) stays local.
 - Under `--local-only` with a non-loopback `OLLAMA_HOST`: refused as today, and the stub curl
   records no `/api/tags` call.
 - A run without `--local-only` and with `OLLAMA_MODEL` set under `SECOND_SEAT=melious`: no
-  `/api/tags` call (scenario `sboth` gains that check).
+  `/api/tags` or `/api/version` call (scenario `sboth` gains that check).
 
 Stubs: the stub curl gains an `/api/tags` branch (today such a call would fall into its chat
 branch), set per run by `STUB_API_TAGS`: `local` (a pulled model's real row, the run's model
 swapped in), `remote` (the cloud model's real row, swapped), `missing` (the real list without the
-run's model), `down` (curl fails); `/api/version` answers the real capture unless
+run's model), `down` (curl fails on both endpoints); `/api/version` answers the real capture unless
 `STUB_OLLAMA_VERSION` names another. With no `STUB_API_TAGS` the branch records the call and fails,
 so a read where none should happen fails whichever test makes it; existing `--local-only` runs set
 `local` and keep asserting what they assert now. A `-cloud` name under `--local-only` asserts no
@@ -129,8 +136,9 @@ removed again (READ 6).
 Fixtures (`ollama-0.40.19_2026-12-03_api-tags-both.json`, one real reply with a pulled and a cloud
 row, and `…_api-version.json`) go in
 `skills/independent-review/scripts/fixtures/`, beside #663's. `check_model_agnostic.sh` would flag
-the cloud capture's real name, so it skips files there named `ollama-*_api-tags-*`, with a comment:
-captures of real output keep the names they printed.
+the cloud capture's real name, so it excludes that one file by exact path, as it excludes its
+others, with its "EXCEPT" comment updated: captures of real output keep the names they printed. The
+`remote` stub's pattern for that row's model is built at runtime too.
 
 ## Docs
 
@@ -146,10 +154,11 @@ matching `NO_PROXY` may route the reviewed change through the proxy (not checked
 
 B-TAGCLASS stays open, narrowed: the size endings are gone and `--local-only` asks the daemon, but
 gate eligibility and routing still go by name, not by the daemon's fields as the row asks. The
-BUGLOG row closes. Release notes: a pulled large model counts as local; a local model whose tag ends in `-cloud`
+BUGLOG row closes. Release notes: a pulled large model counts as local; over the HTTP API, `gpt-oss:120b` and other
+size names now go to the local ollama, so a cloud session names the cloud model `…-cloud`; a local model whose tag ends in `-cloud`
 (`data:point-cloud`) is now taken for a cloud model (refused under `--local-only`, and outside it
-sent to ollama.com); `--local-only` refuses an ollama version it was not tested on, so after an
-ollama update it stops until the version is checked and added; `-cloud` models count as cloud, so
+sent to ollama.com); `--local-only` refuses any ollama version except 0.40.19 (older and newer alike), and needs curl
+and Perl on the CLI transport too; `-cloud` models count as cloud, so
 `--local-only` refuses them; `--local-only` refuses a model the local ollama lists as cloud or does
 not list.
 
