@@ -1,0 +1,2 @@
+NAME            ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+qwen2.5:0.5b    a8b0c5157701    936 MB    100% GPU     32768      llamacpp    4 minutes from now    

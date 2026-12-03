@@ -1,5 +1,5 @@
 # The ollama HTTP API reply reader (ollama_via_api): arguments are the response file, the HTTP code and
-# the tokens file. Prints the review; errors go to stderr as "Error: HTTP <code>: ...". Exit 2: an
+# the tokens file, then optionally a file for the prompt tokens alone. Prints the review; errors go to stderr as "Error: HTTP <code>: ...". Exit 2: an
 # error reply (not 200); 3: a stream line that is not JSON; 4: a truncated review; 6: an error
 # mid-stream; 7: not a stream (the first line is not JSON: an HTML page from a proxy, say); 8: an
 # empty reply; 1: the reader itself failed. ollama_via_api names each in the
@@ -11,7 +11,7 @@ use JSON::PP;
 # $^S is undef while code compiles, as in a require inside an eval: that die is left alone.
 $SIG{__DIE__} = sub { return if !defined $^S || $^S; print STDERR "ollama_stream.pl: ", @_; exit 1 };
 
-my ($file, $code, $tok) = @ARGV;
+my ($file, $code, $tok, $ptok) = @ARGV;
 open my $f, "<", $file or do { print STDERR "Error: HTTP $code: no response body\n"; exit($code eq "200" ? 8 : 2) };
 my $json = JSON::PP->new->utf8;
 my ($c, $done, $n) = ("", undef, 0);
@@ -45,3 +45,4 @@ print $c; print "\n" if length $c && $c !~ /\n\z/;
 if (defined $done->{eval_count} && open my $t, ">", $tok) {
   print $t (($done->{prompt_eval_count} // 0) + $done->{eval_count}), "\n";
 }
+if (defined $ptok && defined $done->{prompt_eval_count} && open my $p, ">", $ptok) { print $p $done->{prompt_eval_count}, "\n" }
