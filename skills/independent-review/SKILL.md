@@ -122,8 +122,10 @@ Codex's effort for any run.
    destination SERVICE — Codex, ollama-cloud, melious.ai, Antigravity, Antigravity routed to a
    Claude tag, and whatever a human pastes into are separate. Record the OK quoted verbatim; only a standing
    instruction written in the repo carries to a later session, which otherwise asks again. Content
-   that must stay local: `--local-only` (local ollama only; the script refuses a cloud tag or a
-   non-loopback `OLLAMA_HOST`; a local review whose prompt filled half the model's window or more fails: ollama
+   that must stay local: `--local-only` (local ollama only; the script refuses a model whose name marks it as cloud
+   (it ends in `:cloud`, or its tag ends in `-cloud`) or a non-loopback `OLLAMA_HOST`; it goes by
+   the name, not by what ollama knows of the model, and a model not on the machine is downloaded
+   first; a local review whose prompt filled half the model's window or more fails: ollama
    cuts a prompt longer than the window without a word, and the answer needs the rest) plus the fresh-eyes pass, no paste — a DEGRADED verdict; say so.
 2. **Run the external half** (Normal and High; Light runs its one seat instead, and still runs the
    claims sweep below on a prose change). First read the

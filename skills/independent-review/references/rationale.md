@@ -168,7 +168,9 @@ not a standing free lane.
    `--local-only` (skips codex/agy/paste entirely; local ollama only — the
    script requires the EFFECTIVE ollama tag to be local: under `--local-only` the
    cloud auto-detect default is never applied, and an explicitly-set cloud tag is refused outright,
-   rather than silently sending content out) plus the tier-3 host fresh-eyes
+   rather than silently sending content out. It judges by the name: a tag ending `:cloud`, or a
+   tag ending `-cloud`, is cloud; a cloud model under any other name is not caught, and a model
+   not on the machine is downloaded first) plus the tier-3 host fresh-eyes
    pass — tier 6 (paste into any model) is just as
    external as the CLIs and is excluded. A local-only verdict is inherently
    DEGRADED; record that in the trail.

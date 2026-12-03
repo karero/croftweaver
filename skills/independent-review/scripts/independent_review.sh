@@ -188,7 +188,8 @@
 #                                    (ollama's HTTP API via curl), or auto = the CLI when it is
 #                                    installed, else the API. The API needs OLLAMA_MODEL set (no
 #                                    `ollama list` to auto-detect from); a ':cloud' tag goes to
-#                                    https://ollama.com without the suffix, a local tag to
+#                                    https://ollama.com without the suffix, a tag ending
+#                                    '-cloud' goes there as it is, any other tag to
 #                                    OLLAMA_HOST (default 127.0.0.1:11434). Auth: OLLAMA_API_KEY if
 #                                    set, else none is sent — in a cloud session an environment
 #                                    API credential for ollama.com is added by the proxy.
@@ -571,15 +572,12 @@ fi
 # Shared by the --local-only guard below and run_ollama()'s tier classification
 # — one place to define "looks like a cloud tag" so the two never drift apart.
 is_cloud_ollama_tag() {
-  # Anchored to the LITERAL ":cloud" suffix (matching the same convention
-  # ollama-review/SKILL.md already uses: `grep -v ':cloud$'` to list local
-  # models) — NOT a bare "*cloud*" substring, which would misclassify a
-  # genuinely local model merely named with "cloud" in it (e.g. a pulled
-  # community model named "cloudcoder") as cloud, wrongly refusing it under
-  # --local-only and, worse, wrongly letting it satisfy the cross-model gate
-  # outside --local-only. Caught via a real Codex DIFF-gate review, 2026-07-16.
-  case "$1" in
-    *:cloud|*:120b|*:405b|*:480b) return 0 ;;
+  # By the name only, not by what ollama knows of the model: the part after the last "/" (a
+  # registry's port is not a tag) ends in ":cloud", or has a tag ending in "-cloud", a form
+  # ollama's library lists cloud models under. Not a bare "*cloud*": a local "cloudcoder" or
+  # "point-cloud" stays local. A size tag is not a sign: a pulled model of any size is local.
+  case "${1##*/}" in
+    *:cloud|*:*-cloud) return 0 ;;
     *) return 1 ;;
   esac
 }

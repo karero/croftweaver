@@ -320,7 +320,8 @@ Moved here from SKILL.md's Reviewer stack, word for word.
    `docs/reviews/OPEN-FINDINGS-independent-review.md`).
 2. **ollama cloud** — the first `:cloud` tag in `ollama list`, auto-detected; `OLLAMA_MODEL`
    overrides. Text only, no tools. **No ollama CLI** (e.g. a cloud session): set
-   `OLLAMA_MODEL=<name>:cloud` and the script calls ollama's HTTP API instead, authenticated by
+   `OLLAMA_MODEL=<name>:cloud` (or a tag ending `-cloud`, sent as it is; auto-detect finds only
+   `:cloud` names, so name such a model here) and the script calls ollama's HTTP API instead, authenticated by
    `OLLAMA_API_KEY` or the environment's API credential for `ollama.com` (the network policy must
    allow that host); `OLLAMA_TRANSPORT=api|cli` forces one. The API path also logs tokens.
    **Melious fallback:** with `MELIOUS_MODEL=<model>` set (one of the ids listed in
