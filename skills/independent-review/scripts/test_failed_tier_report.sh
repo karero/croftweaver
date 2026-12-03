@@ -652,6 +652,15 @@ check "dashcloud: ...with no window check, as for :cloud" [ ! -e "$T/dashcloud.m
 run dashcloudapi PATH="$NOCLI22" OLLAMA_MODEL="$cm" bash "$SCRIPT" "$T/change.diff" --base none
 check "dashcloud: over the API it goes to ollama.com, with its name unchanged" \
   sh -c 'grep -qxF "https://ollama.com/api/chat" "$1/curl-url" && grep -qF "\"model\":\"$2\"" "$1/curl-body"' _ "$T/dashcloudapi.marks" "$cm"
+check "dashcloud: ...and that run left the mark every curl call writes, so its absence below means no call" \
+  [ -e "$T/dashcloudapi.marks/curl-argv-any" ]
+# Over the API the refusal is what keeps the diff from being posted to ollama.com: no CLI on PATH.
+k=0
+for cn in "$cm" "$STUB_TAG"; do
+  k=$((k+1)); run "apicloudlo$k" PATH="$NOCLI22" OLLAMA_MODEL="$cn" bash "$SCRIPT" "$T/change.diff" --base none --local-only
+  check "apicloudlo$k: $cn over the API under --local-only is refused, exit 2, and curl was never called" \
+    sh -c '[ "$(cat "$1.rc")" = 2 ] && grep -qF "looks like a cloud tag" "$1.err" && [ ! -e "$1.marks/curl-argv-any" ]' _ "$T/apicloudlo$k"
+done
 n=0
 for pm in point-cloud localhost:5000/team/point-cloud; do
   n=$((n+1)); run "ptc$n" OLLAMA_MODEL="$pm" bash "$SCRIPT" "$T/change.diff" --base none --local-only
