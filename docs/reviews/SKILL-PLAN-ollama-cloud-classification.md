@@ -1,6 +1,6 @@
 # Plan: which ollama models the review script treats as cloud (B-TAGCLASS) (2026-12-03)
 
-Status: plan, round 4. Nothing built. Fixes part of row B-TAGCLASS in
+Status: plan, round 5 (measurements of READ 6 and the maintainer's version decision added). Nothing built. Fixes part of row B-TAGCLASS in
 `docs/reviews/OPEN-FINDINGS-independent-review.md` (deferred with the owner's sign-off of
 2026-09-26 as "a design change") and the BUGLOG row of 2026-12-02 on `is_cloud_ollama_tag`.
 Round 1 weighed asking the daemon about every model (a third answer, "unknown", at every caller);
@@ -27,10 +27,10 @@ cloud when its name ends in `:cloud`, `:120b`, `:405b` or `:480b`. Its callers (
    machines (`setup-guide.md:223`), matches `:120b`: refused under `--local-only`, and outside it a
    gate-satisfying cloud reviewer whose review skips the window check. Scenario 22 of
    `test_failed_tier_report.sh` pins both as KNOWN WRONG.
-3. **A cloud model under a plain name counts as local** (rare: `ollama cp` from a cloud model;
-   whether the copy stays remote is not checked, evidence READ 5). If the copy keeps the remote
-   fields, the daemon check below refuses it; if it drops them, the daemon itself treats the copy as
-   local by the same fields (not checked), so it would not reach ollama.com.
+3. **A cloud model under a plain name counts as local.** `ollama cp` of a cloud model is refused
+   by ollama 0.40.19 (`Error: source "glm-5.3-flash:cloud" is invalid`, evidence READ 6), so that
+   route is closed; `ollama create` from a cloud model is not checked. The daemon check below
+   refuses any such name the daemon lists as remote.
 
 ## What ollama reports (evidence READ 1, 2 and 5)
 
@@ -39,6 +39,11 @@ cloud when its name ends in `:cloud`, `:120b`, `:405b` or `:480b`. Its callers (
   daemon's own remote test reads the same two fields from the model's config); `ollama list` prints size `-` exactly when `remote_model` is set
   (`cmd/cmd.go`). The server treats a model as remote when both are set.
 - This Mac: `glm-5.3-flash:cloud` shows size `-` in `ollama list` and `remote_host` in `/api/tags`.
+  A pulled `qwen2.5:0.5b` shows its size and carries neither remote field (READ 6, one capture
+  holding both rows). `ollama run` of a name not on the machine tries to pull it ("pulling
+  manifest … Error: pull model manifest: file does not exist").
+- ollama.com (READ 6, one call each with the maintainer's key): its `/api/tags` lists `gpt-oss:120b`,
+  and `/api/chat` answers both `gpt-oss:120b` and `gpt-oss:120b-cloud`.
 - The pull handler rewrites `:cloud` names into "the legacy-style suffixes `:<tag>-cloud` and
   `:cloud`" (a source comment).
 
@@ -50,29 +55,33 @@ cloud when its name ends in `:cloud`, `:120b`, `:405b` or `:480b`. Its callers (
    `--local-only` refusal, gate eligibility, the window check and the label. So outside
    `--local-only` a `-cloud` name is labelled `ollama-cloud`, counts for the gate, and skips the
    window check, as a `:cloud` name does.
-2. **API routing (line 1645) follows the classifier, cutting the ending:** a `:cloud` name goes to
-   ollama.com with `:cloud` cut off, as today; a `-cloud` name goes there with `-cloud` cut off
-   (`gpt-oss:120b-cloud` is sent as `gpt-oss:120b`, the plain name ollama.com's API uses, evidence
-   READ 3 and 5); every other name goes to `OLLAMA_HOST`. That is a change for the size names:
-   today `gpt-oss:120b` goes to ollama.com, after it to the local daemon, and the cloud model is
-   reached as `gpt-oss:120b-cloud`. One real call during the build checks that ollama.com accepts
-   the cut `-cloud` name (the key read on the call's line as REVIEW-RULES shows, never printed).
-   Release notes say how to name a sized cloud model. Tests assert the URL and model for each.
+2. **API routing (line 1645) follows the classifier:** a `:cloud` name goes to ollama.com with
+   `:cloud` cut off, as today; a `-cloud` name goes there unchanged (ollama.com answers it, READ 6);
+   every other name goes to `OLLAMA_HOST`. That is a change for the size names: today
+   `gpt-oss:120b` goes to ollama.com, after it to the local daemon, and the cloud model is reached
+   as `gpt-oss:120b-cloud`. Release notes say so. Tests assert the URL and model for each.
 3. **Under `--local-only`, when the ollama seat will run (`OLLAMA_MODEL` set), ask the local
    daemon** about the one model named. A `:cloud` or `-cloud` name is already refused by name at
    line 634, before this. The read comes after the loopback check on `OLLAMA_HOST` (line 662), so
    only a loopback daemon is asked: `curl --noproxy '*' --max-time 30` to `<host>/api/tags`, no key
-   sent, with the host built as `ollama_via_api` builds it, plus ollama's port 11434 when
-   `OLLAMA_HOST` names none (`localhost` alone passes the loopback check, and curl would try port
-   80). One small Perl reader like `perl/ollama_window.pl` reads it, on both transports (the
+   sent. One helper, `ollama_local_url`, builds the host for this read and for the existing
+   `/api/chat` and `/api/ps` calls alike: scheme added as `ollama_via_api` does today, plus ollama's
+   port 11434 when `OLLAMA_HOST` names none (`localhost` alone passes the loopback check, and curl
+   would try port 80; today's `/api/chat` call has that bug too, line 1648). One small Perl reader like `perl/ollama_window.pl` reads it, on both transports (the
    structured fields, not `ollama list`'s display); `api_tools_ok` checks curl and Perl first, and
-   its reason is the refusal's. The row is the one named the model or the model plus `:latest` (as #663
+   its reason is the refusal's. `api_tools_ok` and the new helpers move above line 634, since this
+   check runs at startup and the script defines them later today (line 1539). The row is the one named the model or the model plus `:latest` (as #663
    matches `ollama ps`). Before any reviewer runs, refuse:
    - a row with `remote_model` or `remote_host`: "the local ollama lists it as a cloud model";
    - no such row: "the local ollama does not list it" (fail closed; `ollama run` would also try to
      download a missing model);
    - a list that cannot be read: "could not read the local ollama's model list"; curl or Perl
-     missing: `api_tools_ok`'s own reason.
+     missing: `api_tools_ok`'s own reason;
+   - a daemon version (`/api/version`, read the same way first) not in the script's list of tested
+     versions, today `0.40.19`: "the local ollama is <v>, and this check was tested on <list>: a
+     newer ollama may report cloud models differently; check `/api/tags` for a cloud model and add
+     the version". The maintainer chose refusal over a warning on 2026-12-03, since renamed fields
+     would make a cloud model look local.
 4. Nothing else reads `/api/tags`: a run without `--local-only` never does, so `SECOND_SEAT` and
    `--seat codex` runs stay as they are (the 2026-10-26 rule).
 
@@ -94,9 +103,10 @@ runtime, because `check_model_agnostic.sh` matches the common shapes (`word:clou
   `--local-only`, on both transports; the same named bare while listed as `:latest`. A plain name
   listed as local runs; one not listed is refused. Dropping the daemon check, or inverting it,
   fails these.
-- `/api/tags` unreachable: refused with the third message. Perl too old: refused with
+- `/api/tags` unreachable: refused with the third message. `/api/version` giving another version:
+  refused with the version message; dropping the version check fails it. Perl too old: refused with
   `api_tools_ok`'s reason.
-- `OLLAMA_HOST=localhost`: the read goes to port 11434. `--local-only` with `OLLAMA_MODEL` unset:
+- `OLLAMA_HOST=localhost`: the `/api/tags` read, `/api/chat` and `/api/ps` all go to port 11434. `--local-only` with `OLLAMA_MODEL` unset:
   no read (as `test_base_check.sh` T6 runs today).
 - A local name ending `-cloud` outside the tag (`point-cloud`) stays local.
 - Under `--local-only` with a non-loopback `OLLAMA_HOST`: refused as today, and the stub curl
@@ -105,15 +115,19 @@ runtime, because `check_model_agnostic.sh` matches the common shapes (`word:clou
   `/api/tags` call (scenario `sboth` gains that check).
 
 Stubs: the stub curl gains an `/api/tags` branch (today such a call would fall into its chat
-branch). It prints a committed real capture with the run's model swapped in: the cloud model's row
-for a remote case, and a pulled model's row for a local one, which is the default, so every
-existing `--local-only` run is listed as local and keeps asserting what it asserts now.
+branch), set per run by `STUB_API_TAGS`: `local` (a pulled model's real row, the run's model
+swapped in), `remote` (the cloud model's real row, swapped), `missing` (the real list without the
+run's model), `down` (curl fails); `/api/version` answers the real capture unless
+`STUB_OLLAMA_VERSION` names another. With no `STUB_API_TAGS` the branch records the call and fails,
+so a read where none should happen fails whichever test makes it; existing `--local-only` runs set
+`local` and keep asserting what they assert now. A `-cloud` name under `--local-only` asserts no
+`/api/tags` call was made, which shows the name refusal comes first.
 
-The local row needs a real capture of a pulled model, and none is on this Mac now. The plan asks
-the maintainer for one small pull, captured (`ollama list`, `/api/tags`, and a run of a name not
-listed) and then removed. The build waits on it.
+The local row is a real capture: the maintainer allowed one small pull on 2026-12-03, captured and
+removed again (READ 6).
 
-Fixtures (`ollama-0.40.19_2026-12-03_api-tags-cloud.json`, `…_api-tags-local.json`) go in
+Fixtures (`ollama-0.40.19_2026-12-03_api-tags-both.json`, one real reply with a pulled and a cloud
+row, and `…_api-version.json`) go in
 `skills/independent-review/scripts/fixtures/`, beside #663's. `check_model_agnostic.sh` would flag
 the cloud capture's real name, so it skips files there named `ollama-*_api-tags-*`, with a comment:
 captures of real output keep the names they printed.
@@ -132,9 +146,10 @@ matching `NO_PROXY` may route the reviewed change through the proxy (not checked
 
 B-TAGCLASS stays open, narrowed: the size endings are gone and `--local-only` asks the daemon, but
 gate eligibility and routing still go by name, not by the daemon's fields as the row asks. The
-BUGLOG row closes. A new BUGLOG row: the check reads ollama 0.40.19's fields; a later ollama that
-renamed them would make every listed model look local, so the tested version is named there.
-Release notes: a pulled large model counts as local; `-cloud` models count as cloud, so
+BUGLOG row closes. Release notes: a pulled large model counts as local; a local model whose tag ends in `-cloud`
+(`data:point-cloud`) is now taken for a cloud model (refused under `--local-only`, and outside it
+sent to ollama.com); `--local-only` refuses an ollama version it was not tested on, so after an
+ollama update it stops until the version is checked and added; `-cloud` models count as cloud, so
 `--local-only` refuses them; `--local-only` refuses a model the local ollama lists as cloud or does
 not list.
 
