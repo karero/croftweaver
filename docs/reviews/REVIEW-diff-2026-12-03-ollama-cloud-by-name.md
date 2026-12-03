@@ -9,7 +9,8 @@ eligibility, the window check and the label follow, with no code of their own. S
 **Refuted BUG, a known wrong result new with this change.** Codex (round 2) found that a local model whose tag
 ends in `-cloud`, such as `data:point-cloud`, now counts as cloud: outside `--local-only` it satisfies the
 cross-model gate and skips the window check. That is true. The manager refuted it on 2026-12-03 (not waived, not
-deferred) because it disputes the rule the maintainer chose: he was told the small fix means "a model counts as a
+deferred) as a finding against this change, not as a false observation: the result is the rule the maintainer chose,
+not a slip in building it, and the finding disputes that rule. The maintainer was told the small fix means "a model counts as a
 cloud model when its name ends in :cloud or -cloud", and that `--local-only` still trusts the name, and answered
 "Go for small fix". The plan and the release-notes row state this result by example. Auto-detect finds only
 `:cloud`, so such a model is reached only when named in `OLLAMA_MODEL`. The deferred `--local-only` row in
@@ -35,6 +36,7 @@ older API tests already failed (mutation `nowin`), so no wrong behaviour had bee
 | Wording pass, head `efd7cf10` | Codex | refused | the delta held test lines, so it was re-gated whole |
 | Re-gate at full scope | Codex | 0 / 1 / 0 | "this check would fix that too" was more than the planned check does |
 | Final full read | Opus subagent | 0 / 1 / 5 | B-TAGCLASS no longer met point 5's third condition; five NITs |
+| Closing commit, head `704067ea`, full scope | Codex | 1 / 1 / 0 | both repeat earlier findings: `data:point-cloud` (refuted, above) and the streamed `-cloud` call (left untested) |
 
 The final full read was first run on the ollama-cloud seat; it failed ("output is not a review": ollama is not
 signed in on this Mac) and an Opus subagent new to the diff read it instead.
@@ -80,4 +82,4 @@ which an unchanged copy fails too (they read files outside the skill folder). `c
 
 Plan gate, before the cut (four rounds and a fresh-eyes pass): 916,169. Cut-plan round: 84,080. DIFF round 1:
 79,932 plus fresh-eyes 145,107. Round 2: 84,455 plus fresh-eyes 117,382. Wording pass 43,839, re-gate 45,299,
-final full read 174,254. DIFF gate in all: 690,268; with the plan: 1,690,517.
+final full read 174,254, the closing commit's read 105,000. DIFF gate in all: 795,268; with the plan: 1,795,517.
