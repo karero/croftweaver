@@ -639,13 +639,13 @@ for size in 120b 405b 480b; do
     has "$n.out" "reviewers: codex OK, ollama-local NOT COUNTED (local model: sanity pass only)"
   check "$n: the model that ran is the configured one" grep -qxF -- "$m" "$T/$n.marks/ollama-model"
   run "${n}api" PATH="$NOCLI22" OLLAMA_MODEL="$m" OLLAMA_HOST=127.0.0.1:11434 bash "$SCRIPT" "$T/change.diff" --base none
-  check "$n: over the API it goes to OLLAMA_HOST, with its name unchanged" \
-    sh -c 'grep -qxF "http://127.0.0.1:11434/api/chat" "$1/curl-url" && grep -qF "\"model\":\"$2\"" "$1/curl-body"' _ "$T/${n}api.marks" "$m"
+  check "$n: over the API it goes to OLLAMA_HOST, with its name unchanged, and its window is checked" \
+    sh -c 'grep -qxF "http://127.0.0.1:11434/api/chat" "$1/curl-url" && grep -qF "\"model\":\"$2\"" "$1/curl-body" && [ -e "$1/curl-ps" ]' _ "$T/${n}api.marks" "$m"
 done
 cm="stub-model"; cm="${cm}:120b-cloud"
 run dashcloudlo OLLAMA_MODEL="$cm" bash "$SCRIPT" "$T/change.diff" --base none --local-only
-check "dashcloud: a tag ending -cloud is refused under --local-only, exit 2, with nothing run or sent" \
-  sh -c '[ "$(cat "$1.rc")" = 2 ] && grep -qF "looks like a cloud tag" "$1.err" && [ ! -e "$1.marks/ollama-ran" ] && [ ! -e "$1.marks/curl-argv-any" ]' _ "$T/dashcloudlo"
+check "dashcloud: a tag ending -cloud is refused under --local-only, exit 2, with nothing run (apicloudlo below: nothing sent)" \
+  sh -c '[ "$(cat "$1.rc")" = 2 ] && grep -qF "looks like a cloud tag" "$1.err" && [ ! -e "$1.marks/ollama-ran" ]' _ "$T/dashcloudlo"
 run dashcloud OLLAMA_MODEL="$cm" bash "$SCRIPT" "$T/change.diff" --base none
 check "dashcloud: outside it, a cloud reviewer that counts" has dashcloud.out "reviewers: codex OK, ollama-cloud OK"
 check "dashcloud: ...with no window check, as for :cloud" [ ! -e "$T/dashcloud.marks/ollama-ps" ]
