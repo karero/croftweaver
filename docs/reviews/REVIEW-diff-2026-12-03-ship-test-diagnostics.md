@@ -12,7 +12,8 @@ git process and with a failing `ps`, and clean runs on bash 3.2 and bash 5.
 | 1 (head `95c177f5`) | Codex | 1 / 0 / 0 | with no git process running, `grep` ended 1 and stopped the EXIT trap: no "Kept" line |
 | 1 | fresh-eyes | 1 / 2 / 4 | the same BUG; every user's git command lines in public CI logs; bash 3.2 subshell failures; four wording points |
 | 2 (head `dc82e1e0`) | Codex | 1 / 1 / 0 | a failing `ps` still stopped the trap; git's own arguments can hold a secret |
-| 3 (head `fe2eaf93`) | Codex | 0 / 1 / 0 | a git whose path holds a space is left out of the list (re-sorted: rare) |
+| 3 (head `fe2eaf93`) | Codex | 0 / 1 / 0 | a git whose path holds a space may be left out of the list (re-sorted: rare) |
+| Light 1, status cell (head `e40840b3`) | Codex, medium | 1 / 0 / 0 | "is left out" is not always true: the filter reads the path up to its first space |
 
 Tokens and time: Codex 53,685 (128 s), 51,258 (164 s), 57,105 (168 s). Fresh-eyes: 116,996 tokens (235 s).
 
@@ -44,3 +45,6 @@ rerun. No change.
   nothing, and with a `ps` that fails. The file before N1-01's fix, with no process listed, printed no "Kept" line.
 - `make check` on the branch rebased onto `f13185c4`: exit 0. It does not run this test; the pre-push hook and CI do.
 - `scripts/check_clean.sh`: OK.
+
+After the trail: the BUGLOG status cell naming #665 got a Light Codex pass (43,859 tokens, 116 s). Its one BUG
+(the cell said a git path with a space "is left out"; it may be kept) was fixed in wording, unreviewed.
