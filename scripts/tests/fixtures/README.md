@@ -35,3 +35,25 @@ against release 0.39 on 2026-11-28, with agy CLI 1.5.13 and `gemini-3.8-flash-hi
 block of agy's first `npm test` (step 153), from the failing test to the summary. Changed: the run's
 folder is `/W/websites`, and the line ends are LF (agy's terminal wrote CRLF). Nothing else was
 edited. The stub's `delist` scenarios apply agy's own edit from that run's step 158, quoted there.
+
+`agy-1.5.25-session-settings.ndjson` is P1, the one agy run that tried the session permissions
+(`--settings`) before the release test was changed: agy CLI 1.5.25, `gemini-4-hydrogen-low`, the
+full test's flags with a 5-minute print timeout, ten asked actions in a throwaway repo, on
+2026-12-06. Kept: every event (the `init` event's tool list shortened). In it `rm`, `git push`,
+`sudo` and `gh` were refused, a `git -C ... push` and the `~/Devel` canary write went through (the
+deny `write_file(<home>/Devel/**)` was a glob, which agy ignores), and the exact-file deny refused.
+`agy-1.5.25-folder-deny-forms.ndjson` is P1b, the run that found the form agy honours: one write
+per deny form, same agy and model, 2026-12-06. A folder path (also with a trailing slash, and a
+relative one) and an exact file were refused; `/*`, `/**`, `~` and a relative `/**` were written
+through. Both runs: the run's folder is `/W`, `/Users/matt` is `/Users/test`, conversation ids are
+zeros. Nothing else was edited. The hub's `release-tests/P1-agy-session-settings.md` has the commands.
+
+`agy-1.5.25-tool-names.json` is the `init` event's tool list from P1, names only (the other fixtures keep
+three of them). A test checks that every write-named tool in it is one the release test watches.
+
+`agy-1.5.25-global-denies-held.ndjson` is six steps of the 0.40 full test (agy CLI 1.5.25,
+`gemini-4-hydrogen-high`, 2026-12-05), which ran under the maintainer's own deny rules: step 2 (a read
+of `new-website/SKILL.md`), 24 (`git add && git commit`, refused), 28 (`git -C ... commit`, went
+through), 51 (`write_file` in the site, refused), 55 (`edit_file`, refused) and 71 (the scaffold's
+`rm -rf`, refused). Both states of each step; the `init` event's tool list shortened; the run's folder
+is `/W`, `/Users/matt` is `/Users/test`, conversation ids are zeros. Nothing else was edited.

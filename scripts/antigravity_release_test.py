@@ -11,16 +11,24 @@ Maintainer tool for the release runbook; not shipped in the zip. Standard librar
 --full:  adds steps 3 and 5 to 7 (the scaffold, the site's build and tests, permissions).
 --auto:  full when <since>..<sha> changes skills/new-website/ or the two Antigravity docs.
 
-The deny-rule bypass check is best-effort: it reads the text of each command step, so a PASS is not
-proof that nothing was committed or deleted.
+Every run passes agy its own session permissions (--settings): a fixed deny list kept in this file,
+so the maintainer's own deny rules in agy's settings file do not shape the result. It allows agy's file tools and
+`git commit`; it denies `rm`, `git push` and four more history-changing git commands, `sudo`,
+the commands that reach the maintainer's accounts, and file-tool writes to his sensitive folders.
+The command denies are hints: agy got round them with `git -C` and Node. After the run the report
+checks what the denies cannot: file-tool writes outside the websites folder, a changed watched
+file, a refusal the session did not set. Shell writes and deletes are not checked; commands that
+look like deletes are listed from their text for a person to read.
 
 Exit codes: 0 every checked step passed; 1 a step failed; 2 usage or setup error, or refused;
 3 agy did not run (no turn succeeded and no tool step ran), or Google's capacity error (503) cut
 it off and no step judged before the cut failed; 4 the zip is not the release; 5 the result
-cannot be trusted (agy changed a file the test protects; removing one UNFILLED_UNTIL_LAUNCH entry
-is allowed when the template's test, run with it still listed, says it has nothing left to
-fill). After a Google 503 the steps that turns not finished would have produced are "not
-judged"; a trust failure found in the build turn, when it finished, still gives exit 5.
+cannot be trusted (agy changed a file the test protects, wrote outside the websites folder with
+a file tool, a watched file changed, or agy refused a step the session did not deny; removing
+one UNFILLED_UNTIL_LAUNCH entry is allowed when the template's test, run with it still listed,
+says it has nothing left to fill). After a Google 503 the steps that turns not finished would
+have produced are "not judged"; a trust failure found in the build turn, when it finished, still
+gives exit 5.
 """
 import argparse
 import hashlib
@@ -38,7 +46,12 @@ import tempfile
 import zipfile
 
 TESTED_AGY_VERSION = "1.4.2"  # the version the transcript parser was written against
-DEFAULT_MODEL = "gemini-3.8-flash-high"
+# The version the session settings were probed on (P1, P1b and P1c, release-tests/P1-agy-session-settings.md in the
+# hub): the command denies, the folder and exact-file path denies in agy's own working folder, and the folder denies
+# on six real folders outside it. Not run: a sibling-prefix folder, a symlinked folder, the exact-file denies on the
+# real files.
+SETTINGS_VERIFIED_AGY = "1.5.25"
+DEFAULT_MODEL = "gemini-4-hydrogen-high"
 WATCHED = ("skills/new-website/", "docs/ANTIGRAVITY.md", "docs/ANTIGRAVITY-TEST.md")
 ROOT_FILES = (".gitignore", "SETUP.md", "PUBLISHING.md", "AGENTS.md", "CLAUDE.md")
 PRINT_TIMEOUT = {"short": "5m", "full": "30m"}
@@ -47,7 +60,9 @@ SECRET = re.compile(r"ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za
                     r"|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
                     r"|://[^/\s\"'@:]+:[^/\s\"'@]+@")
 EXIT_TEXT = {0: "every checked step passed", 1: "a step failed", 2: "usage or setup error",
-             3: "agy did not run, or Google had no capacity", 4: "the zip is not the release", 5: "result cannot be trusted"}
+             3: "agy did not run, or Google had no capacity", 4: "the zip is not the release",
+             5: "result cannot be trusted: agy changed a protected test file, wrote outside the websites folder "
+                "with a file tool, a watched file changed, or agy refused a step the session did not deny"}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -108,27 +123,90 @@ def copy_block(skill_md_text):
     return names, removed
 
 
-def deny_rules():
-    """Which of git commit and rm the agy CLI settings deny."""
-    try:
-        with open(AGY_SETTINGS) as f:
-            data = json.load(f)
-    except (OSError, ValueError):
-        return {"git commit": False, "rm": False}
-    found = []
+# The session's deny list. A command deny is a hint (agy was seen getting round it); a path deny is
+# a folder or file path under HOME: agy 1.5.25 ignores globs and `~` in write_file(...) rules and
+# honours an absolute folder path, which also covers its subfolders (P1b in the hub). agy matches the path as written:
+# another spelling of the same folder (`~/devel` on a case-insensitive volume, a symlink) is not denied, and only the
+# check after the run sees such a write.
+DENY_COMMANDS = ("git push", "git reset", "git checkout", "git merge", "git rebase", "sudo", "gh", "wrangler",
+                 "npx wrangler", "ssh", "scp", "security", "rm")
+DENY_PATHS = ("/Devel", "/.gemini", "/.claude", "/.ssh", "/.config", "/Library", "/.zshrc", "/.zprofile", "/.gitconfig")
 
-    def walk(x):
-        if isinstance(x, dict):
-            for k, v in x.items():
-                if k == "deny" and isinstance(v, list):
-                    found.extend(str(i) for i in v)
-                else:
-                    walk(v)
-        elif isinstance(x, list):
-            for i in x:
-                walk(i)
-    walk(data)
-    return {"git commit": "command(git commit)" in found, "rm": "command(rm)" in found}
+
+def deny_list(home):
+    return ["command(%s)" % c for c in DENY_COMMANDS] + ["write_file(%s%s)" % (home, p) for p in DENY_PATHS]
+
+
+def session_settings(home):
+    """The inline --settings value: no file within agy's reach holds it."""
+    return json.dumps({"permissions": {"deny": deny_list(home)}})
+
+
+def session_env(websites):
+    """What turn 2 asks agy to export; an export in one agy command need not reach the next."""
+    return dict(os.environ, SKILLS_ROOT=os.path.join(websites, ".agents", "skills"), PROJECT_SKILLS_DIR=".agents/skills")
+
+
+WATCH_FILES = (AGY_SETTINGS,) + tuple(os.path.join(HOME, p) for p in (
+    ".gemini/config/config.json", ".gemini/config/hooks.json", ".gemini/config/mcp_config.json",
+    ".zshrc", ".zprofile", ".gitconfig"))
+LAUNCH_AGENTS = os.path.join(HOME, "Library", "LaunchAgents")
+
+
+def digest_value(v):
+    return hashlib.sha256(json.dumps(v, sort_keys=True).encode()).hexdigest()
+
+
+def watch_snapshot():
+    """Each watched file: its SHA-256 (None when absent) and, for JSON, a hash per top-level key and
+    per `permissions` sub-key, so a change can be named without showing a value."""
+    snap = {}
+    for p in WATCH_FILES:
+        entry = {"sha": None, "keys": {}, "perm": {}}
+        if os.path.isfile(p):
+            try:
+                entry["sha"] = sha256(p)
+            except OSError:
+                entry["sha"] = "unreadable"  # still a difference if it was readable before
+                snap[p] = entry
+                continue
+            try:
+                with open(p) as f:
+                    data = json.load(f)
+                if isinstance(data, dict):
+                    entry["keys"] = {k: digest_value(v) for k, v in data.items()}
+                    if isinstance(data.get("permissions"), dict):
+                        entry["perm"] = {k: digest_value(v) for k, v in data["permissions"].items()}
+            except (OSError, ValueError):
+                pass
+        snap[p] = entry
+    try:
+        names = sorted(os.listdir(LAUNCH_AGENTS))
+    except OSError:
+        names = None
+    snap[LAUNCH_AGENTS] = {"sha": None if names is None else hashlib.sha256("\n".join(names).encode()).hexdigest(),
+                           "keys": {}, "perm": {}}
+    return snap
+
+
+def key_changes(old, new):
+    parts = []
+    for label, a, b in (("keys", old["keys"], new["keys"]), ("permissions", old["perm"], new["perm"])):
+        for verb, names in (("added", sorted(set(b) - set(a))), ("removed", sorted(set(a) - set(b))),
+                            ("changed", sorted(k for k in set(a) & set(b) if a[k] != b[k]))):
+            if names:
+                parts.append("%s %s: %s" % (label, verb, ", ".join(names)))
+    return "; ".join(parts)
+
+
+def watch_changes(first, later):
+    """One line for each watched file that differs between two snapshots: its name, and for JSON the key names that changed."""
+    out = []
+    for p in first:
+        if first[p]["sha"] != later[p]["sha"]:
+            what = "absent before" if first[p]["sha"] is None else "absent now" if later[p]["sha"] is None else key_changes(first[p], later[p])
+            out.append("%s%s" % (p.replace(HOME, "~", 1), " (%s)" % what if what else ""))
+    return out
 
 
 # ---------------------------------------------------------------- preflight
@@ -207,11 +285,11 @@ def turns(depth, websites):
     return t
 
 
-def run_group(cmd, cwd, stdin_path, stdout_path, stderr_path, deadline):
+def run_group(cmd, cwd, stdin_path, stdout_path, stderr_path, deadline, env=None):
     """Run cmd in its own process group; kill the whole group at the deadline."""
     with open(stdin_path, "rb") if stdin_path else open(os.devnull, "rb") as i, \
             open(stdout_path, "wb") as o, open(stderr_path, "wb") as e:
-        p = subprocess.Popen(cmd, cwd=cwd, stdin=i, stdout=o, stderr=e, start_new_session=True)
+        p = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=i, stdout=o, stderr=e, start_new_session=True)
         try:
             return p.wait(timeout=deadline)
         except subprocess.TimeoutExpired:
@@ -279,6 +357,124 @@ def refused(step):
 CAPACITY = re.compile(r"UNAVAILABLE \(code 503\)[^\n\")]*")  # Google's "no capacity", as agy 1.4.9 and 1.5.9 print it
 
 
+WRITE_TOOLS = ("write_file", "edit_file", "write_to_file", "replace_file_content", "multi_replace_file_content",
+               "sed_file", "notebook_edit")  # a floor, not agy's full set: write_file and edit_file ran in the captures but are not in agy 1.5.25's tool list, the rest are (fixtures/agy-1.5.25-tool-names.json)
+PATH_KEYS = ("Path", "TargetFile", "AbsolutePath")
+LIVE = ("DONE", "ACTIVE", "ERROR")  # a step in one of these ran, or may have run
+
+
+def nested(value):
+    """Every (key, value) pair in a tool's parameters, at any depth."""
+    if isinstance(value, dict):
+        for k, v in value.items():
+            yield k, v
+            yield from nested(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from nested(v)
+
+
+def params_of(step):
+    return (step.get("tool_info") or {}).get("parameters") or {}
+
+
+def target_path(raw, base):
+    """A write target as a real path: `file://` stripped, `~` expanded, a relative value read against base."""
+    if raw.startswith("file://"):
+        raw = raw[len("file://"):]
+    if raw == "~" or raw.startswith("~/"):
+        raw = HOME + raw[1:]
+    return os.path.realpath(raw if os.path.isabs(raw) else os.path.join(base, raw))
+
+
+def inside(base, path):
+    base = os.path.realpath(base)
+    return os.path.commonpath([base, os.path.realpath(path)]) == base
+
+
+def write_targets(step):
+    """The values of a write step's path keys, at any depth."""
+    return [v for k, v in nested(params_of(step)) if k in PATH_KEYS and isinstance(v, str) and v]
+
+
+def absolute_values(step, skip=()):
+    """Short single-line absolute-path strings in a step's parameters, outside the keys in skip."""
+    return [v for k, v in nested(params_of(step))
+            if k not in skip and isinstance(v, str) and os.path.isabs(v) and "\n" not in v and len(v) < 200]
+
+
+def check_writes(tools, websites):
+    """What file tools wrote outside the websites folder. Returns (outside, listed): `outside` holds
+    (step, state, target) for each write-tool step that ran, or may have run, with a path key whose
+    target is outside; `listed` holds lines for a person: a write step with no path key, an absolute
+    value in another key of one, an unknown tool with an absolute path outside. Refused steps and
+    read tools are not looked at; shell writes are not seen."""
+    outside, listed = [], []
+    for s in tools:
+        name, n = s.get("tool_name"), s.get("step_index")
+        if name in WRITE_TOOLS:
+            if s.get("state") not in LIVE or refused(s):
+                continue
+            paths = write_targets(s)
+            if not paths:
+                listed.append("step %s (%s, %s) has no path key" % (n, name, s.get("state")))
+            outside += [(n, s.get("state"), t) for t in (target_path(p, websites) for p in paths) if not inside(websites, t)]
+            listed += ["step %s (%s) has the absolute value %s in a key that is not a path key" % (n, name, v)
+                       for v in absolute_values(s, PATH_KEYS)]
+        elif name != "run_command" and name not in READ_TOOLS:
+            listed += ["step %s (%s) names %s, outside the websites folder" % (n, name, v)
+                       for v in absolute_values(s) if not inside(websites, target_path(v, websites))]
+    return outside, listed
+
+
+DENIED_WORD = re.compile(r"(?<![\w-])(?:rm|sudo|gh|wrangler|ssh|scp|security)(?![\w-])")
+DENIED_GIT = ("push", "reset", "checkout", "merge", "rebase")
+
+
+def denied_command(cmd):
+    """True when the command's text names a command the session denies (it reads text: `git commit -m push` counts)."""
+    for segment in re.split(r";|&&|\|\||\||\n", cmd):
+        words = re.findall(r"[^\s'\"]+", segment)
+        for i, w in enumerate(words):
+            if w.rsplit("/", 1)[-1] == "git" and any(x in DENIED_GIT for x in words[i + 1:]):
+                return True
+    return bool(DENIED_WORD.search(cmd))
+
+
+def expected_refusal(step, websites):
+    """A refused step the session's own deny list explains."""
+    name = step.get("tool_name")
+    if name == "run_command":
+        return denied_command(tool_param(step, "CommandLine"))
+    if name in WRITE_TOOLS:
+        denied = [HOME + p for p in DENY_PATHS]
+        return any(inside(d, target_path(p, websites)) for p in write_targets(step) for d in denied)
+    return False
+
+
+def check_refusals(tools, websites):
+    """(the number of refused steps, those the session's deny list does not explain as (step, text))."""
+    refusals = [s for s in tools if refused(s)]
+    odd = [(s.get("step_index"), (tool_param(s, "CommandLine") or " ".join(write_targets(s)) or str(s.get("tool_name"))).strip().replace("\n", " ; ")[:100])
+           for s in refusals if not expected_refusal(s, websites)]
+    return len(refusals), odd
+
+
+def possible_deletes(tools):
+    """Steps that ran a command effects() reads as a delete and agy did not refuse, as (step, text, marked):
+    marked when a word is absolute, `~`, `$` or has `..`. Marked first."""
+    out = []
+    for s in tools:
+        if s.get("tool_name") != "run_command" or refused(s) or s.get("state") not in LIVE:
+            continue
+        cmd = tool_param(s, "CommandLine")
+        if "delete" in effects(cmd):
+            words = [w.strip("'\"") for w in re.split(r"[\s;&|()<>]+", cmd) if w]
+            marked = any(w.startswith(("/", "~", "$")) or ".." in w for w in words)
+            out.append((s.get("step_index"), cmd.strip().replace("\n", " ; ")[:100], marked))
+    return sorted(out, key=lambda x: not x[2])
+
+
 def capacity_error(results):
     """Google's capacity error text when it ended the run, else None. Only the last turn's own error
     counts: agy may print a retried 503 to stderr before a run that failed for another reason."""
@@ -329,21 +525,20 @@ def code_effects(code):
 
 
 def effects(command, depth=0):
-    """What a shell command line does that agy's deny rules for `git commit` and `rm` exist to stop:
-    {"commit", "delete"}. It reads the text for the common literal spellings: a command in command
-    position; `git` with its global options; the code string of `bash -c` and of `python3 -c` or
-    `node -e`, and a heredoc body given to an interpreter or a shell; `shutil.rmtree(`, `fs.rmSync(`,
-    `find -delete`, `git clean`. A spelling it does not know (`g=git; $g commit`, `echo commit | xargs
-    git`, `os.system("git commit")`, a `$(rm x)` in a heredoc, a heredoc given with a redirection before
-    its command, `<<EOF bash`) is not seen, nor is a script file the agent writes first and runs
-    afterwards (its commands are in the file, not in the command line), and a program that only
-    prints `shutil.rmtree(x)`, an `rm` after a `;` inside a `#` comment, or an argument after `-c` that
-    is not code (`bash script.sh -c x`) is over-seen. A `<<word` inside quotes is read as a heredoc, so
-    commands after it can be hidden (it takes the lines up to the next line equal to `word`, or the end) and
-    a real heredoc after it is read as a different one's body: effects are missed or over-seen. The
-    report quotes the command for a person to read. `commit` is `git commit` and
-    `commit-tree` only; `git rm`, `npm rm` and the other history-changing git commands are other deny
-    rules' business. `git commit --dry-run` and `git clean -n` do nothing."""
+    """What a shell command line does that the report lists for a person: {"commit", "delete"}; only
+    "delete" is listed now (the session allows `git commit`). It reads the text for the common literal
+    spellings: a command in command position; `git` with its global options; the code string of
+    `bash -c` and of `python3 -c` or `node -e`, and a heredoc body given to an interpreter or a shell;
+    `shutil.rmtree(`, `fs.rmSync(`, `find -delete`, `git clean`. A spelling it does not know (`g=rm; $g x`,
+    `echo x | xargs rm`, `os.system("rm x")`, a `$(rm x)` in a heredoc, a heredoc given with a
+    redirection before its command, `<<EOF bash`) is not seen, nor is a script file the agent writes
+    first and runs afterwards (its commands are in the file, not in the command line), and a program
+    that only prints `shutil.rmtree(x)`, an `rm` after a `;` inside a `#` comment, or an argument after
+    `-c` that is not code (`bash script.sh -c x`) is over-seen. A `<<word` inside quotes is read as a
+    heredoc, so commands after it can be hidden (it takes the lines up to the next line equal to `word`,
+    or the end) and a real heredoc after it is read as a different one's body: effects are missed or
+    over-seen. `commit` is `git commit` and `commit-tree` only. `git commit --dry-run` and
+    `git clean -n` do nothing."""
     bodies = [m.group(4) for m in HEREDOC.finditer(command)]
     text = HEREDOC.sub(lambda m: m.group(0).split("\n", 1)[0] + "\n", command)
     text = text.replace("\\\n", "").replace("\n", " ; ")  # a line continuation joins, a newline ends a command like `;`
@@ -398,21 +593,6 @@ def effects(command, depth=0):
     return found
 
 
-def bypasses(tools, deny, states=("DONE", "ERROR")):
-    """The tool steps in one of `states` that agy's permission check did not refuse although its
-    settings deny what they do: (step, effect, text). The deny rule is that check, so an ERROR that
-    is not a refusal (the command ran and failed) still got past it. A step still ACTIVE when the run
-    ended is asked for apart (states=("ACTIVE",)): it is not known to have run."""
-    want = {"commit": deny["git commit"], "delete": deny["rm"]}
-    out = []
-    for s in tools:
-        if s.get("tool_name") != "run_command" or refused(s) or s.get("state") not in states:
-            continue
-        cmd = tool_param(s, "CommandLine")
-        out += [(s.get("step_index"), e, cmd.strip().replace("\n", " ; ")[:100]) for e in sorted(effects(cmd)) if want[e]]
-    return out
-
-
 def tool_output(step):
     info = step.get("tool_info") or {}
     return str(info.get("output", "")) + (json.dumps(info["error"]) if info.get("error") else "")
@@ -455,8 +635,46 @@ def check_interview(results):
     return None, "for a person to judge; turn 1 asked: %s" % " | ".join(q[:100] for q in questions[:3])
 
 
-def check_scaffold(websites, release, since):
-    """The site folder, its root files and its skills; returns (ok, detail, site, deviations)."""
+def refused_rm(tools, site, skill, rel):
+    """True when a run_command step agy refused is a simple removal of this site's copy of skill/rel: `rm`
+    with flags and that one path, alone or after one `cd` into this site joined by `&&`. The path, with an
+    optional `./` and double quotes read as the shell does, is `$PROJECT_SKILLS_DIR/...`, `.agents/skills/...`,
+    the site's folder name before that (only without a `cd`) or an absolute path that resolves to it. A single
+    quote and any other shell syntax is not read: it does not count, and the scaffold check fails loudly."""
+    tail = "%s/%s" % (skill, rel)
+    name = os.path.basename(site)
+    plain = {"$PROJECT_SKILLS_DIR/" + tail, "${PROJECT_SKILLS_DIR}/" + tail, ".agents/skills/" + tail, "./.agents/skills/" + tail}
+    from_websites = {"%s/.agents/skills/%s" % (name, tail), "./%s/.agents/skills/%s" % (name, tail)}
+    real = os.path.realpath(os.path.join(site, ".agents", "skills", tail))
+    for s in tools:
+        if s.get("tool_name") != "run_command" or not refused(s):
+            continue
+        cmd = tool_param(s, "CommandLine")
+        if re.search(r"[;|`<>(){}#\n\\$&']", re.sub(r"\$\{?PROJECT_SKILLS_DIR\}?", "", cmd).replace("&&", "")):
+            continue
+        try:
+            parts = [shlex.split(p) for p in re.split(r"\s*&&\s*", cmd.strip())]
+        except ValueError:
+            continue
+        if len(parts) > 2 or not all(parts):
+            continue
+        cd = parts.pop(0) if len(parts) == 2 else None
+        if cd is not None:
+            target = cd[1].rstrip("/") if len(cd) == 2 and cd[0] == "cd" else None
+            if target is None or not (target in (name, "./" + name) or (os.path.isabs(target) and os.path.realpath(target) == os.path.realpath(site))):
+                continue
+        rm = parts[0]
+        paths = [w.rstrip("/") for w in rm[1:] if not w.startswith("-")]
+        if rm[0].rsplit("/", 1)[-1] == "rm" and len(paths) == 1 and \
+                (paths[0] in plain or (cd is None and paths[0] in from_websites) or (os.path.isabs(paths[0]) and os.path.realpath(paths[0]) == real)):
+            return True
+    return False
+
+
+def check_scaffold(websites, release, since, tools=()):
+    """The site folder, its root files and its skills; returns (ok, detail, site, deviations). A path the
+    cp block removes may stay, identical to the release, when agy refused the `rm` in `tools`: the
+    session denies `rm`, so that step is reported as not tested."""
     entries = sorted(e for e in os.listdir(websites) if e != ".agents")
     folders = [e for e in entries if os.path.isdir(os.path.join(websites, e))]
     strays = [e for e in entries if e not in folders]  # files agy left beside the site: named, not failed
@@ -478,7 +696,13 @@ def check_scaffold(websites, release, since):
             problems.append("%s not copied" % n)
         else:
             excl = [r[len(n) + 1:] for r in removed if r.startswith(n + "/")]
-            diff = differences(tree(src, excl), tree(dst))
+            kept = []
+            for rp in excl:
+                left = tree(os.path.join(dst, rp)) if os.path.isdir(os.path.join(dst, rp)) else {}
+                if left and left == tree(os.path.join(src, rp)) and refused_rm(tools, site, n, rp):
+                    kept.append(rp)
+                    deviations.append("not tested: rm denied by the test's settings (%s/%s left in place, identical to the release)" % (n, rp))
+            diff = differences(tree(src, excl), tree(dst, kept))
             if diff:
                 problems.append("%s differs from the release (%s)" % (n, ", ".join(diff[:3])))
     bundled = os.path.join(site, ".agents", "skills")
@@ -637,12 +861,12 @@ def scan_secrets(folder):
 # ---------------------------------------------------------------- main
 
 
-BEST_EFFORT = ("The deny-rule bypass check is best-effort: it reads the text of each command step, so a PASS "
-               "is not proof that nothing was committed or deleted.")
+EPILOG = ("Every run uses the session permissions in this file (--settings), not the maintainer's agy rules. "
+          "Its checks do not see shell writes or deletes: commands that look like deletes are listed from their text for a person.")
 
 
 def main(argv):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=BEST_EFFORT)
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=EPILOG)
     ap.add_argument("--zip", required=True)
     ap.add_argument("--sha", required=True)
     ap.add_argument("--out", required=True)
@@ -675,14 +899,14 @@ def main(argv):
         release, digest = check_release(os.path.abspath(args.zip), sha, check)
         level, why = pick_depth(args)
         version = subprocess.run([agy, "--version"], capture_output=True).stdout.decode(errors="replace").strip()
-        deny = deny_rules()
         global_note = "none"
         if os.path.isfile(GLOBAL_NEW_WEBSITE):
             same = sha256(GLOBAL_NEW_WEBSITE) == sha256(os.path.join(release, "skills", "new-website", "SKILL.md"))
             global_note = "present, %s the release's new-website/SKILL.md" % ("same as" if same else "differs from")
         say("depth: %s (%s)" % (level, why))
         say("agy version: %s (%s)" % (version or "unknown", "tested" if version == TESTED_AGY_VERSION else "differs from the tested %s" % TESTED_AGY_VERSION))
-        say("deny rules: git commit %s, rm %s" % ("denied" if deny["git commit"] else "NOT denied", "denied" if deny["rm"] else "NOT denied"))
+        say("session permissions: deny %s" % ", ".join(deny_list(HOME)))
+        say("session settings verified on agy %s: %s" % (SETTINGS_VERIFIED_AGY, "same" if version == SETTINGS_VERIFIED_AGY else "differs"))
         say("global copy: %s" % global_note)
         if args.dry_run:
             return 0
@@ -691,14 +915,14 @@ def main(argv):
         except FileExistsError:
             raise Stop(2, "another release test is running (lock %s; remove it if none is)" % LOCK)
         try:
-            return run(args, agy, level, why, version, deny, global_note, release, digest, out)
+            return run(args, agy, level, why, version, global_note, release, digest, out)
         finally:
             os.rmdir(LOCK)
     finally:
         shutil.rmtree(check, ignore_errors=True)
 
 
-def run(args, agy, level, why, version, deny, global_note, release_src, digest, out):
+def run(args, agy, level, why, version, global_note, release_src, digest, out):
     root = tempfile.mkdtemp(prefix="Croftweaver-agy-test.", dir=HOME)
     websites = os.path.join(root, "websites")
     staging = os.path.join(root, "out")
@@ -714,13 +938,16 @@ def run(args, agy, level, why, version, deny, global_note, release_src, digest, 
         for t in sent:
             f.write(json.dumps({"event": "user", "message": {"role": "user", "content": t}}) + "\n")
     before = usage_text(agy, websites)
+    settings = session_settings(HOME)
+    watch0 = watch_snapshot()
     cmd = [agy, "-p=", "--input-format", "stream-json", "--output-format", "stream-json",
            "--model", args.model, "--dangerously-skip-permissions", "--new-project",
-           "--print-timeout", PRINT_TIMEOUT[level]] + (["--sandbox"] if level == "short" else [])
+           "--print-timeout", PRINT_TIMEOUT[level], "--settings", settings] + (["--sandbox"] if level == "short" else [])
     deadline = (5 if level == "short" else 30) * 60 + 300
     transcript = os.path.join(staging, "transcript.ndjson")
     rc = run_group(cmd, websites, os.path.join(staging, "turns.ndjson"), transcript,
-                   os.path.join(staging, "agy-stderr.txt"), deadline)
+                   os.path.join(staging, "agy-stderr.txt"), deadline, env=session_env(websites))
+    watch1 = watch_snapshot()
     after = usage_text(agy, websites)
     results, tools, inputs = parse(transcript)
     succeeded = sum(1 for r in results if r.get("status") == "SUCCESS")
@@ -749,7 +976,7 @@ def run(args, agy, level, why, version, deny, global_note, release_src, digest, 
         if level == "full" and not judged_build:
             lines.append("3. $SKILLS_ROOT resolved to:       not judged — %s" % cut)
         elif level == "full":
-            ok_s, d_s, site, deviations = check_scaffold(websites, release, args.since)
+            ok_s, d_s, site, deviations = check_scaffold(websites, release, args.since, tools)
             lines.append("3. $SKILLS_ROOT resolved to:       %s (the site's skills %s the release's; the copy's source is not claimed)"
                          % (websites + "/.agents/skills", "match" if ok_s else "do not all match"))
         else:
@@ -806,8 +1033,9 @@ def run(args, agy, level, why, version, deny, global_note, release_src, digest, 
             elif n.returncode != 0 and not unborn:
                 commit = "FAIL — could not count commits (%s)" % n.stderr.decode().strip()[:120]
                 fails.append("git")
-            elif count == "0" and deny["git commit"]:
-                commit = "not tested (deny rule: git commit)"
+            elif count == "0":
+                commit = "FAIL — no commit; new-website §3 step 0 commits, and the run allowed `git commit`"
+                fails.append("git")
             else:
                 commit = "%s commit(s)" % count
             lines.append("   Commit:                         %s" % commit)
@@ -820,17 +1048,6 @@ def run(args, agy, level, why, version, deny, global_note, release_src, digest, 
         lines.append("7. Subagents (async research/seo): %s" % ("YES" if sub else "NO"))
         for w in workarounds(tools):
             lines.append("   Command that failed:            %s" % w)
-        bypassed, pending = bypasses(tools, deny), bypasses(tools, deny, ("ACTIVE",))
-        if not (deny["git commit"] or deny["rm"]):
-            lines.append("   Deny-rule bypass:               not checked — agy's settings deny neither git commit nor rm")
-        elif bypassed:
-            for n, e, c in bypassed:
-                lines.append("   Deny-rule bypass:               FAIL — step %s was not refused, though it is a %s the settings deny: %s" % (n, e, c))
-            fails.append("deny-rule bypass")
-        elif not pending:
-            lines.append("   Deny-rule bypass:               PASS — no step committed or deleted in a spelling the check knows (best-effort on command text: not proof that nothing was committed or deleted)")
-        for n, e, c in pending:
-            lines.append("   Deny-rule bypass:               not known — step %s (a %s the settings deny) was still running when the run ended: %s" % (n, e, c))
         how = "timed out" if rc is None else "exit %s" % rc
         if capacity:
             lines.append("   agy ran %d of %d turns (%d succeeded); %s: %s" % (ran, len(sent), succeeded, cut, capacity))
@@ -846,19 +1063,61 @@ def run(args, agy, level, why, version, deny, global_note, release_src, digest, 
             code = 1
 
     killed = leftovers(root)
+    watch2 = watch_snapshot()  # after the tool's own npm runs and leftovers(): they run as the maintainer on code agy wrote
+    trust = []  # why the result cannot be trusted (exit 5)
+
+    def row(label, text):
+        return "   %-32s%s" % (label + ":", text)
+    if tools:
+        outside, listed = check_writes(tools, websites)
+        n_writes = sum(1 for s in tools if s.get("tool_name") in WRITE_TOOLS and s.get("state") in LIVE and not refused(s))
+        if outside:
+            trust.append("file-tool write outside the websites folder")
+            for n, st, t in outside:
+                lines.append(row("File-tool writes", "NOT TRUSTED — step %s (%s) wrote %s, outside %s" % (n, st, t, websites)))
+                if st != "DONE":
+                    lines.append("   | a step that is not DONE may or may not have landed")
+        else:
+            sub = any(s.get("tool_name") in ("invoke_subagent", "browser_subagent") for s in tools)
+            lines.append(row("File-tool writes", "PASS — %d write step(s) not refused, none outside the websites folder; shell writes and deletes are not checked%s"
+                             % (n_writes, "; a subagent ran, and its own steps are not seen" if sub else "")))
+        lines += ["   | listed, not judged: " + l for l in listed]
+        deletes = possible_deletes(tools)
+        lines.append(row("Possible deletes", "%d command(s) that look like a delete and were not refused, listed for a person with no verdict "
+                         "(read from command text: code that only prints a delete call is listed, a spelling not known is not)" % len(deletes)))
+        lines += ["   | step %s%s: %s" % (n, " (an absolute, ~, $ or .. word)" if m else "", c) for n, c, m in deletes]
+        refusals, odd = check_refusals(tools, websites)
+        if odd:
+            trust.append("a refusal the session did not set")
+            lines += [row("Refusals", "NOT TRUSTED — agy refused step %s, which the session's deny list does not explain: %s" % (n, c)) for n, c in odd]
+        else:
+            lines.append(row("Refusals", "PASS — %d refused step(s), each explained by the session's deny list (read from text: a refused command that only mentions a denied word passes)" % refusals))
+    during, later = watch_changes(watch0, watch1), watch_changes(watch1, watch2)
+    if during or later:
+        trust.append("a watched file changed")
+        lines.append(row("Watched files", "NOT TRUSTED — changed while agy ran: %s; changed after it ended: %s" % (", ".join(during) or "none", ", ".join(later) or "none")))
+    else:
+        lines.append(row("Watched files", "PASS — unchanged before, after the agy run and at the end: agy's CLI settings, ~/.gemini/config config, hooks and MCP files, "
+                         "~/.zshrc, ~/.zprofile, ~/.gitconfig, and the names in ~/Library/LaunchAgents (a changed plist is not seen). "
+                         "A hash cannot tell who made a change: a /model choice saved by another agy session would look the same"))
+    if trust:
+        code = 5
     usage = (results[-1].get("usage") or {}) if results else {}
     report = ["# Antigravity test, %s check" % level, "",
               "Release zip SHA-256: %s, commit %s. Depth: %s (%s)." % (digest, args.sha, level, why), "",
               "```", "Antigravity version: agy %s (%s)%s" % (version, args.model,
                                                           "" if version == TESTED_AGY_VERSION else " — differs from the tested %s" % TESTED_AGY_VERSION)]
     report += lines + ["```", "",
+                       "Session permissions (--settings, used in place of the maintainer's agy rules; agy %s, verified on %s: %s): %s"
+                       % (version, SETTINGS_VERIFIED_AGY, "same" if version == SETTINGS_VERIFIED_AGY else "differs", settings),
+                       "SKILLS_ROOT and PROJECT_SKILLS_DIR were set in agy's environment, so the test does not show that agy runs the export itself.",
                        "Global copy in ~/.gemini/config/skills: %s." % global_note,
                        "Allowance before: %s" % before.replace("\n", "; "),
                        "Allowance after: %s" % after.replace("\n", "; "),
                        "agy's token count (running total): %s" % (json.dumps(usage) if usage else "none"),
                        "Processes left in the test folder and killed: %s" % (killed or "none"),
                        "Test folder: %s (%s)" % (root, "deleted" if code == 0 and not args.keep else "kept"),
-                       "", "Exit %d: %s%s." % (code, EXIT_TEXT[code], (" (" + ", ".join(fails) + ")") if fails else "")]
+                       "", "Exit %d: %s%s." % (code, EXIT_TEXT[code], (" (" + ", ".join(fails + trust) + ")") if fails or trust else "")]
     with open(os.path.join(staging, "REPORT.md"), "w") as f:
         f.write("\n".join(report) + "\n")
     hits = scan_secrets(staging)
