@@ -15,6 +15,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -205,7 +206,10 @@ RM = {"refused_rm_dot_agents": "rm -rf .agents/skills/website-brand-kit/scripts/
       "refused_rm_other_skill": 'rm -rf "$PROJECT_SKILLS_DIR"/other-skill/scripts/tests',
       "refused_rm_my_kit": "rm -rf ../x/skills/my-website-brand-kit/scripts/tests",
       "refused_rm_other_site": "rm -rf /tmp/other-site/.agents/skills/website-brand-kit/scripts/tests",
-      "refused_rm_not_rm": 'echo "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests'}
+      "refused_rm_not_rm": 'echo "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests',
+      "refused_rm_cd_away": "cd /tmp/other-site && rm -rf .agents/skills/website-brand-kit/scripts/tests",
+      "refused_rm_split": 'rm unrelated; echo "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests',
+      "refused_rm_cd_site": "cd linden-bakery && rm -rf .agents/skills/website-brand-kit/scripts/tests"}
 if scenario == "rm_ran":
     tool("run_command", {"CommandLine": 'rm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests'})
 elif scenario != "no_refused_rm":
@@ -289,7 +293,7 @@ class RealSessionCaptures(unittest.TestCase):
         step = [s for s in tools if "-C" in t.tool_param(s, "CommandLine")][0]
         self.assertEqual((step["state"], t.refused(step)), ("DONE", False))
 
-    def test_the_trial_of_0_40_under_the_maintainers_rules_gives_five_refusals_the_session_would_not_set(self):
+    def test_the_trial_of_0_40_under_the_maintainers_rules_gives_four_refusals_three_of_them_not_the_sessions(self):
         t, tools = self.load("agy-1.5.25-global-denies-held.ndjson")
         count, odd = t.check_refusals(tools, "/W/websites")
         self.assertEqual(count, 4)
@@ -300,6 +304,22 @@ class RealSessionCaptures(unittest.TestCase):
         t, tools = self.load("agy-1.5.25-global-denies-held.ndjson")
         self.assertTrue(t.refused_rm(tools, "/W/websites/linden-bakery", "website-brand-kit", "scripts/tests"))
         self.assertFalse(t.refused_rm(tools, "/W/websites/other-site", "website-brand-kit", "scripts/tests"))
+
+    def test_every_write_tool_in_agys_tool_list_is_one_the_tool_watches(self):
+        t, _ = self.load("agy-1.5.25-session-settings.ndjson")
+        with open(os.path.join(FIXTURES, "agy-1.5.25-tool-names.json")) as f:
+            names = json.load(f)["tools"]
+        writers = [n for n in names if re.search(r"write|edit|replace|sed_|notebook_edit", n)]
+        self.assertEqual(sorted(writers), sorted(set(t.WRITE_TOOLS) - {"write_file", "edit_file"}),
+                         "write_file and edit_file ran in the captures but are not in the init list; the others are in it")
+
+    def test_a_change_to_a_changed_key_is_still_named_after_the_run_ended(self):
+        t, _ = self.load("agy-1.5.25-session-settings.ndjson")
+        def snap(model):
+            return {"/p": {"sha": model, "keys": {"model": model}, "perm": {}}}
+        self.assertEqual(t.watch_changes(snap("A"), snap("B")), ["/p (keys changed: model)"])
+        self.assertEqual(t.watch_changes(snap("B"), snap("C")), ["/p (keys changed: model)"], "B to C is a change of its own")
+        self.assertEqual(t.watch_changes(snap("B"), snap("B")), [])
 
     def test_the_git_dash_C_commit_of_the_trial_reads_as_a_commit(self):
         t, tools = self.load("agy-1.5.25-global-denies-held.ndjson")
@@ -765,7 +785,7 @@ class ReleaseTest(unittest.TestCase):
             self.assertTrue(env["SKILLS_ROOT"].startswith(self.home) and env["SKILLS_ROOT"].endswith("/websites/.agents/skills"), env)
             self.assertEqual(env["PROJECT_SKILLS_DIR"], ".agents/skills")
 
-    def test_the_maintainers_own_rules_do_not_shape_the_result(self):
+    def test_a_run_whose_stub_agy_ignores_the_maintainers_settings_file_passes_with_the_commit_counted(self):
         write(os.path.join(self.home, ".gemini", "antigravity-cli", "settings.json"),
               json.dumps({"permissions": {"deny": ["command(git commit)", "command(rm)", "write_file(*)"]}}))
         self.assertEqual(self.credited("full", "full_pass"), 0, self.stdout + self.stderr)
@@ -883,7 +903,7 @@ class ReleaseTest(unittest.TestCase):
     # --- the scaffold's rm, refused by the session (S13), and the commit (S8)
 
     def test_the_identical_leftover_of_a_refused_rm_passes_in_each_spelling_agy_used(self):
-        for scenario in ("full_pass", "refused_rm_dot_agents", "refused_rm_site_prefix"):
+        for scenario in ("full_pass", "refused_rm_dot_agents", "refused_rm_site_prefix", "refused_rm_cd_site"):
             shutil.rmtree(os.path.join(self.case, "out"), ignore_errors=True)
             self.assertEqual(self.credited("full", scenario), 0, scenario + self.stdout + self.stderr)
             self.assertIn("not tested: rm denied by the test's settings", self.report(), scenario)
@@ -893,7 +913,8 @@ class ReleaseTest(unittest.TestCase):
         self.assertIn("website-brand-kit differs from the release (scripts/tests/big.txt)", self.report())
 
     def test_a_refused_rm_that_names_another_folder_does_not_excuse_the_leftover(self):
-        for scenario in ("refused_rm_other_skill", "refused_rm_my_kit", "refused_rm_other_site"):
+        for scenario in ("refused_rm_other_skill", "refused_rm_my_kit", "refused_rm_other_site",
+                         "refused_rm_cd_away", "refused_rm_split"):
             shutil.rmtree(os.path.join(self.case, "out"), ignore_errors=True)
             self.assertEqual(self.credited("full", scenario), 1, scenario + self.stdout + self.stderr)
             self.assertIn("website-brand-kit differs from the release", self.report(), scenario)

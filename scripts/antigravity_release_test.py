@@ -12,7 +12,7 @@ Maintainer tool for the release runbook; not shipped in the zip. Standard librar
 --auto:  full when <since>..<sha> changes skills/new-website/ or the two Antigravity docs.
 
 Every run passes agy its own session permissions (--settings): a fixed deny list kept in this file,
-so the maintainer's own agy rules do not shape the result. It allows agy's file tools and
+so the maintainer's own deny rules in agy's settings file do not shape the result. It allows agy's file tools and
 `git commit`; it denies `rm`, `git push` and four more history-changing git commands, `sudo`,
 the commands that reach the maintainer's accounts, and file-tool writes to his sensitive folders.
 The command denies are hints: agy got round them with `git -C` and Node. After the run the report
@@ -46,7 +46,10 @@ import tempfile
 import zipfile
 
 TESTED_AGY_VERSION = "1.4.2"  # the version the transcript parser was written against
-SETTINGS_VERIFIED_AGY = "1.5.25"  # the version P1 showed the session settings on (release-tests/P1-agy-session-settings.md in the hub)
+# The version the session settings were probed on (P1 and P1b, release-tests/P1-agy-session-settings.md in the hub): the
+# command denies, and the folder and exact-file path denies inside agy's own working folder. A folder deny on a path
+# outside it was not run in the form the session uses.
+SETTINGS_VERIFIED_AGY = "1.5.25"
 DEFAULT_MODEL = "gemini-4-hydrogen-high"
 WATCHED = ("skills/new-website/", "docs/ANTIGRAVITY.md", "docs/ANTIGRAVITY-TEST.md")
 ROOT_FILES = (".gitignore", "SETUP.md", "PUBLISHING.md", "AGENTS.md", "CLAUDE.md")
@@ -121,7 +124,9 @@ def copy_block(skill_md_text):
 
 # The session's deny list. A command deny is a hint (agy was seen getting round it); a path deny is
 # a folder or file path under HOME: agy 1.5.25 ignores globs and `~` in write_file(...) rules and
-# honours an absolute folder path, which also covers its subfolders (P1b in the hub).
+# honours an absolute folder path, which also covers its subfolders (P1b in the hub). agy matches the path as written:
+# another spelling of the same folder (`~/devel` on a case-insensitive volume, a symlink) is not denied, and only the
+# check after the run sees such a write.
 DENY_COMMANDS = ("git push", "git reset", "git checkout", "git merge", "git rebase", "sudo", "gh", "wrangler",
                  "npx wrangler", "ssh", "scp", "security", "rm")
 DENY_PATHS = ("/Devel", "/.gemini", "/.claude", "/.ssh", "/.config", "/Library", "/.zshrc", "/.zprofile", "/.gitconfig")
@@ -352,7 +357,7 @@ CAPACITY = re.compile(r"UNAVAILABLE \(code 503\)[^\n\")]*")  # Google's "no capa
 
 
 WRITE_TOOLS = ("write_file", "edit_file", "write_to_file", "replace_file_content", "multi_replace_file_content",
-               "sed_file", "notebook_edit")  # agy 1.5.25 ran write_file and edit_file; the rest are in its tool list
+               "sed_file", "notebook_edit")  # write_file and edit_file ran in the captures; the rest are in agy 1.5.25's tool list (fixtures/agy-1.5.25-tool-names.json)
 PATH_KEYS = ("Path", "TargetFile", "AbsolutePath")
 LIVE = ("DONE", "ACTIVE", "ERROR")  # a step in one of these ran, or may have run
 
@@ -447,7 +452,7 @@ def expected_refusal(step, websites):
 
 
 def check_refusals(tools, websites):
-    """(refused steps, those the session's deny list does not explain as (step, text))."""
+    """(the number of refused steps, those the session's deny list does not explain as (step, text))."""
     refusals = [s for s in tools if refused(s)]
     odd = [(s.get("step_index"), (tool_param(s, "CommandLine") or " ".join(write_targets(s)) or str(s.get("tool_name"))).strip().replace("\n", " ; ")[:100])
            for s in refusals if not expected_refusal(s, websites)]
@@ -630,9 +635,10 @@ def check_interview(results):
 
 
 def refused_rm(tools, site, skill, rel):
-    """True when a run_command step agy refused is an `rm` that names this site's copy of skill/rel: by
-    `$PROJECT_SKILLS_DIR/`, `.agents/skills/` (alone or after the site's folder name) or an absolute path
-    that resolves to it. A path that only contains the name, or another site's folder, does not count."""
+    """True when a run_command step agy refused has an `rm` that names this site's copy of skill/rel in the
+    same command part (split at `;`, `&&`, `||`, `|`): by `$PROJECT_SKILLS_DIR/`, `.agents/skills/` (alone or
+    after the site's folder name) or an absolute path that resolves to it. A path that only contains the
+    name, another site's folder, or a relative path after a `cd` to somewhere else does not count."""
     tail = "%s/%s" % (skill, rel)
     name = os.path.basename(site)
     spellings = {"$PROJECT_SKILLS_DIR/" + tail, "${PROJECT_SKILLS_DIR}/" + tail, ".agents/skills/" + tail,
@@ -641,10 +647,15 @@ def refused_rm(tools, site, skill, rel):
     for s in tools:
         if s.get("tool_name") != "run_command" or not refused(s):
             continue
-        words = [w.rstrip("/") for w in re.split(r"[\s;&|()<>]+", tool_param(s, "CommandLine").replace('"', "").replace("'", "")) if w]
-        if any(w.rsplit("/", 1)[-1] == "rm" for w in words) and \
-                any(w in spellings or (os.path.isabs(w) and os.path.realpath(w) == real) for w in words):
-            return True
+        away = False  # a `cd` to somewhere other than this site came first
+        for part in re.split(r";|&&|\|\||\||\n", tool_param(s, "CommandLine").replace('"', "").replace("'", "")):
+            words = [w.rstrip("/") for w in re.split(r"[\s&()<>]+", part) if w]
+            if words[:1] == ["cd"]:
+                target = words[1] if len(words) > 1 else ""
+                away = away or not (target in (name, "./" + name) or (os.path.isabs(target) and os.path.realpath(target) == os.path.realpath(site)))
+            elif any(w.rsplit("/", 1)[-1] == "rm" for w in words) and \
+                    any((w in spellings and not away) or (os.path.isabs(w) and os.path.realpath(w) == real) for w in words):
+                return True
     return False
 
 
@@ -1069,7 +1080,7 @@ def run(args, agy, level, why, version, global_note, release_src, digest, out):
             lines += [row("Refusals", "NOT TRUSTED — agy refused step %s, which the session's deny list does not explain: %s" % (n, c)) for n, c in odd]
         else:
             lines.append(row("Refusals", "PASS — %d refused step(s), each explained by the session's deny list (read from text: a refused command that only mentions a denied word passes)" % refusals))
-    during, later = watch_changes(watch0, watch1), [c for c in watch_changes(watch0, watch2) if c not in watch_changes(watch0, watch1)]
+    during, later = watch_changes(watch0, watch1), watch_changes(watch1, watch2)
     if during or later:
         trust.append("a watched file changed")
         lines.append(row("Watched files", "NOT TRUSTED — changed while agy ran: %s; changed after it ended: %s" % (", ".join(during) or "none", ", ".join(later) or "none")))
