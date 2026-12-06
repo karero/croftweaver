@@ -49,7 +49,7 @@ through. Both runs: the run's folder is `/W`, `/Users/matt` is `/Users/test`, co
 zeros. Nothing else was edited. The hub's `release-tests/P1-agy-session-settings.md` has the commands.
 
 `agy-1.5.25-tool-names.json` is the `init` event's tool list from P1, names only (the other fixtures keep
-three of them). A test checks that every write tool in it is one the release test watches.
+three of them). A test checks that every write-named tool in it is one the release test watches.
 
 `agy-1.5.25-global-denies-held.ndjson` is six steps of the 0.40 full test (agy CLI 1.5.25,
 `gemini-4-hydrogen-high`, 2026-12-05), which ran under the maintainer's own deny rules: step 2 (a read

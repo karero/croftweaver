@@ -357,7 +357,7 @@ CAPACITY = re.compile(r"UNAVAILABLE \(code 503\)[^\n\")]*")  # Google's "no capa
 
 
 WRITE_TOOLS = ("write_file", "edit_file", "write_to_file", "replace_file_content", "multi_replace_file_content",
-               "sed_file", "notebook_edit")  # write_file and edit_file ran in the captures; the rest are in agy 1.5.25's tool list (fixtures/agy-1.5.25-tool-names.json)
+               "sed_file", "notebook_edit")  # a floor, not agy's full set: write_file and edit_file ran in the captures but are not in agy 1.5.25's tool list, the rest are (fixtures/agy-1.5.25-tool-names.json)
 PATH_KEYS = ("Path", "TargetFile", "AbsolutePath")
 LIVE = ("DONE", "ACTIVE", "ERROR")  # a step in one of these ran, or may have run
 
@@ -635,10 +635,11 @@ def check_interview(results):
 
 
 def refused_rm(tools, site, skill, rel):
-    """True when a run_command step agy refused has an `rm` that names this site's copy of skill/rel in the
-    same command part (split at `;`, `&&`, `||`, `|`): by `$PROJECT_SKILLS_DIR/`, `.agents/skills/` (alone or
-    after the site's folder name) or an absolute path that resolves to it. A path that only contains the
-    name, another site's folder, or a relative path after a `cd` to somewhere else does not count."""
+    """True when a run_command step agy refused is a simple removal of this site's copy of skill/rel: `rm`
+    with flags and that one path, alone or after one `cd` into this site joined by `&&`. The path is
+    `$PROJECT_SKILLS_DIR/`, `.agents/skills/` (alone or after the site's folder name) or an absolute path that
+    resolves to it. Any other shell syntax (a `;`, `|`, `&`, `#`, a subshell, another variable, a second
+    `cd`) is not read: it does not count, and the scaffold check fails loudly instead."""
     tail = "%s/%s" % (skill, rel)
     name = os.path.basename(site)
     spellings = {"$PROJECT_SKILLS_DIR/" + tail, "${PROJECT_SKILLS_DIR}/" + tail, ".agents/skills/" + tail,
@@ -647,15 +648,34 @@ def refused_rm(tools, site, skill, rel):
     for s in tools:
         if s.get("tool_name") != "run_command" or not refused(s):
             continue
-        away = False  # a `cd` to somewhere other than this site came first
-        for part in re.split(r";|&&|\|\||\||\n", tool_param(s, "CommandLine").replace('"', "").replace("'", "")):
-            words = [w.rstrip("/") for w in re.split(r"[\s&()<>]+", part) if w]
-            if words[:1] == ["cd"]:
-                target = words[1] if len(words) > 1 else ""
-                away = away or not (target in (name, "./" + name) or (os.path.isabs(target) and os.path.realpath(target) == os.path.realpath(site)))
-            elif any(w.rsplit("/", 1)[-1] == "rm" for w in words) and \
-                    any((w in spellings and not away) or (os.path.isabs(w) and os.path.realpath(w) == real) for w in words):
-                return True
+        cmd = tool_param(s, "CommandLine")
+        if re.search(r"[;|`<>(){}#\n\\$&]", re.sub(r"\$\{?PROJECT_SKILLS_DIR\}?", "", cmd).replace("&&", "")):
+            continue
+        try:
+            words = shlex.split(cmd)
+        except ValueError:
+            continue
+        parts, cur = [], []
+        for w in words:
+            if w == "&&":
+                parts.append(cur)
+                cur = []
+            else:
+                cur.append(w)
+        parts.append(cur)
+        if len(parts) > 2:
+            continue
+        in_site = True
+        if len(parts) == 2:
+            cd = parts.pop(0)
+            target = cd[1].rstrip("/") if len(cd) == 2 and cd[0] == "cd" else None
+            in_site = target is not None and (target in (name, "./" + name) or (os.path.isabs(target) and os.path.realpath(target) == os.path.realpath(site)))
+        rm = parts[0]
+        flags = [w for w in rm[1:] if w.startswith("-")]
+        paths = [w.rstrip("/") for w in rm[1:] if not w.startswith("-")]
+        if in_site and rm[:1] and rm[0].rsplit("/", 1)[-1] == "rm" and len(paths) == 1 and len(flags) == len(rm) - 2 and \
+                (paths[0] in spellings or (os.path.isabs(paths[0]) and os.path.realpath(paths[0]) == real)):
+            return True
     return False
 
 

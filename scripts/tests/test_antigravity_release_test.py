@@ -305,13 +305,32 @@ class RealSessionCaptures(unittest.TestCase):
         self.assertTrue(t.refused_rm(tools, "/W/websites/linden-bakery", "website-brand-kit", "scripts/tests"))
         self.assertFalse(t.refused_rm(tools, "/W/websites/other-site", "website-brand-kit", "scripts/tests"))
 
+    def test_a_refused_rm_excuses_only_a_simple_removal_of_this_sites_copy(self):
+        t, _ = self.load("agy-1.5.25-session-settings.ndjson")
+        site, tail = "/W/websites/linden-bakery", ".agents/skills/website-brand-kit/scripts/tests"
+
+        def step(cmd):
+            return {"tool_name": "run_command", "state": "ERROR", "tool_info": {"parameters": {"CommandLine": cmd},
+                    "error": {"message": "Matches user-configured deny rule"}}}
+        for cmd in ("rm -rf linden-bakery/" + tail, "rm -rf " + tail, 'rm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests',
+                    "rm -rf ${PROJECT_SKILLS_DIR}/website-brand-kit/scripts/tests", "cd linden-bakery && rm -rf " + tail,
+                    "cd " + site + " && rm -rf " + tail, "rm -rf " + site + "/" + tail):
+            self.assertTrue(t.refused_rm([step(cmd)], site, "website-brand-kit", "scripts/tests"), cmd)
+        for cmd in ("cd /tmp/other-site && rm -rf " + tail, "rm unrelated; echo " + tail, "rm unrelated # " + tail,
+                    "X=1 cd /tmp/o && rm -rf " + tail, "pushd /tmp/o && rm -rf " + tail, 'bash -c "cd /tmp/o && rm -rf ' + tail + '"',
+                    "cd /tmp/o; cd linden-bakery; rm -rf " + tail, "cd /tmp/o && cd linden-bakery && rm -rf " + tail,
+                    "{ cd /tmp/o; rm -rf " + tail + "; }", "rm x & echo " + tail, "rm -rf $X/" + tail, "rm -rf " + tail + " other",
+                    'echo "cd /tmp && rm -rf ' + tail + '"', "rm -rf other-site/" + tail, "rm -rf /tmp/other-site/" + tail):
+            self.assertFalse(t.refused_rm([step(cmd)], site, "website-brand-kit", "scripts/tests"), cmd)
+
     def test_every_write_tool_in_agys_tool_list_is_one_the_tool_watches(self):
         t, _ = self.load("agy-1.5.25-session-settings.ndjson")
         with open(os.path.join(FIXTURES, "agy-1.5.25-tool-names.json")) as f:
             names = json.load(f)["tools"]
         writers = [n for n in names if re.search(r"write|edit|replace|sed_|notebook_edit", n)]
         self.assertEqual(sorted(writers), sorted(set(t.WRITE_TOOLS) - {"write_file", "edit_file"}),
-                         "write_file and edit_file ran in the captures but are not in the init list; the others are in it")
+                         "the init list does not hold write_file and edit_file, which ran in the captures: WRITE_TOOLS is a floor, "
+                         "and a later agy may name a write tool this test cannot see")
 
     def test_a_change_to_a_changed_key_is_still_named_after_the_run_ended(self):
         t, _ = self.load("agy-1.5.25-session-settings.ndjson")
