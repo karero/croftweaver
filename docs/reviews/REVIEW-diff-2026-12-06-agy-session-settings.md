@@ -12,6 +12,7 @@ kept outside the repo.
 | 1 | `81fce4bf` | the whole change | Codex; melious; fresh-eyes | Codex 200 s, 87,510; melious 545 s, 81,431; fresh-eyes 202 s, 179,272 | 2 / 3 / 7 |
 | 2 | `d9a4ae81` | the change since round 1, `--verify` | Codex; melious; fresh-eyes | Codex 99 s, 57,275; melious 156 s, 20,380; fresh-eyes 110 s, 110,363 | 2 / 2 / 3 |
 | 3 | `92cea27f` | the change since round 2, `--verify` | Codex; melious; fresh-eyes | Codex 159 s, 49,671; melious 202 s, 25,681; fresh-eyes 74 s, 95,878 | 3 / 1 / 4 |
+| 4 | `48dd4a62` | the change since round 3, `--verify`, `--earned-by refused_rm-parsing` (the maintainer's manager approved it) | Codex; melious | Codex 90 s, 49,079; melious 230 s, 20,212 | 1 / 1 / 1 |
 
 Counts are after merging the seats: a finding two seats raised counts once, at the higher grade.
 
@@ -28,8 +29,15 @@ Counts are after merging the seats: a finding two seats raised counts once, at t
 Refuted in round 1: `tool_param` gives `""` or `"None"` for a missing or null `CommandLine` (no
 `TypeError`); the watched-file check also runs when no turn succeeded (deliberate, tested).
 
+## Round 4
+
+All three round-3 fixes were confirmed landed by both seats; no new way past `refused_rm` was found.
+Codex's one BUG is a wrong sentence in the docstring (it said quoting is not read; double quotes are
+read as the shell does, and that is safe), shared by GLM as a NIT with a second one (the `./`
+spellings): fixed in the docstring, no code change. The settings-precedence RISK came back a third
+time: re-sorted as before (unverifiable without a credit-spending control run; an unexplained refusal
+shows as exit 5).
+
 ## State
 
-Round 3 left three fixes (the site-prefixed path after `cd`, the single-quoted variable, the unspaced
-`&&`), made after the round. Round 4 needs the maintainer's word (a round past 3 names the kind that
-earned it: `refused_rm`).
+No finding is open. The head after the docstring fix has had `make check` and the 88 tests.

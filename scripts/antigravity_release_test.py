@@ -636,10 +636,10 @@ def check_interview(results):
 
 def refused_rm(tools, site, skill, rel):
     """True when a run_command step agy refused is a simple removal of this site's copy of skill/rel: `rm`
-    with flags and that one path, alone or after one `cd` into this site joined by `&&`. The path is
-    `$PROJECT_SKILLS_DIR/` (double-quoted or not), `.agents/skills/`, the site's folder name before that (only
-    without a `cd`) or an absolute path that resolves to it. Any other shell syntax or quoting is not read:
-    it does not count, and the scaffold check fails loudly instead."""
+    with flags and that one path, alone or after one `cd` into this site joined by `&&`. The path, with an
+    optional `./` and double quotes read as the shell does, is `$PROJECT_SKILLS_DIR/...`, `.agents/skills/...`,
+    the site's folder name before that (only without a `cd`) or an absolute path that resolves to it. A single
+    quote and any other shell syntax is not read: it does not count, and the scaffold check fails loudly."""
     tail = "%s/%s" % (skill, rel)
     name = os.path.basename(site)
     plain = {"$PROJECT_SKILLS_DIR/" + tail, "${PROJECT_SKILLS_DIR}/" + tail, ".agents/skills/" + tail, "./.agents/skills/" + tail}
