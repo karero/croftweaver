@@ -637,44 +637,35 @@ def check_interview(results):
 def refused_rm(tools, site, skill, rel):
     """True when a run_command step agy refused is a simple removal of this site's copy of skill/rel: `rm`
     with flags and that one path, alone or after one `cd` into this site joined by `&&`. The path is
-    `$PROJECT_SKILLS_DIR/`, `.agents/skills/` (alone or after the site's folder name) or an absolute path that
-    resolves to it. Any other shell syntax (a `;`, `|`, `&`, `#`, a subshell, another variable, a second
-    `cd`) is not read: it does not count, and the scaffold check fails loudly instead."""
+    `$PROJECT_SKILLS_DIR/` (double-quoted or not), `.agents/skills/`, the site's folder name before that (only
+    without a `cd`) or an absolute path that resolves to it. Any other shell syntax or quoting is not read:
+    it does not count, and the scaffold check fails loudly instead."""
     tail = "%s/%s" % (skill, rel)
     name = os.path.basename(site)
-    spellings = {"$PROJECT_SKILLS_DIR/" + tail, "${PROJECT_SKILLS_DIR}/" + tail, ".agents/skills/" + tail,
-                 "./.agents/skills/" + tail, "%s/.agents/skills/%s" % (name, tail), "./%s/.agents/skills/%s" % (name, tail)}
+    plain = {"$PROJECT_SKILLS_DIR/" + tail, "${PROJECT_SKILLS_DIR}/" + tail, ".agents/skills/" + tail, "./.agents/skills/" + tail}
+    from_websites = {"%s/.agents/skills/%s" % (name, tail), "./%s/.agents/skills/%s" % (name, tail)}
     real = os.path.realpath(os.path.join(site, ".agents", "skills", tail))
     for s in tools:
         if s.get("tool_name") != "run_command" or not refused(s):
             continue
         cmd = tool_param(s, "CommandLine")
-        if re.search(r"[;|`<>(){}#\n\\$&]", re.sub(r"\$\{?PROJECT_SKILLS_DIR\}?", "", cmd).replace("&&", "")):
+        if re.search(r"[;|`<>(){}#\n\\$&']", re.sub(r"\$\{?PROJECT_SKILLS_DIR\}?", "", cmd).replace("&&", "")):
             continue
         try:
-            words = shlex.split(cmd)
+            parts = [shlex.split(p) for p in re.split(r"\s*&&\s*", cmd.strip())]
         except ValueError:
             continue
-        parts, cur = [], []
-        for w in words:
-            if w == "&&":
-                parts.append(cur)
-                cur = []
-            else:
-                cur.append(w)
-        parts.append(cur)
-        if len(parts) > 2:
+        if len(parts) > 2 or not all(parts):
             continue
-        in_site = True
-        if len(parts) == 2:
-            cd = parts.pop(0)
+        cd = parts.pop(0) if len(parts) == 2 else None
+        if cd is not None:
             target = cd[1].rstrip("/") if len(cd) == 2 and cd[0] == "cd" else None
-            in_site = target is not None and (target in (name, "./" + name) or (os.path.isabs(target) and os.path.realpath(target) == os.path.realpath(site)))
+            if target is None or not (target in (name, "./" + name) or (os.path.isabs(target) and os.path.realpath(target) == os.path.realpath(site))):
+                continue
         rm = parts[0]
-        flags = [w for w in rm[1:] if w.startswith("-")]
         paths = [w.rstrip("/") for w in rm[1:] if not w.startswith("-")]
-        if in_site and rm[:1] and rm[0].rsplit("/", 1)[-1] == "rm" and len(paths) == 1 and len(flags) == len(rm) - 2 and \
-                (paths[0] in spellings or (os.path.isabs(paths[0]) and os.path.realpath(paths[0]) == real)):
+        if rm[0].rsplit("/", 1)[-1] == "rm" and len(paths) == 1 and \
+                (paths[0] in plain or (cd is None and paths[0] in from_websites) or (os.path.isabs(paths[0]) and os.path.realpath(paths[0]) == real)):
             return True
     return False
 

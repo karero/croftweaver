@@ -314,12 +314,15 @@ class RealSessionCaptures(unittest.TestCase):
                     "error": {"message": "Matches user-configured deny rule"}}}
         for cmd in ("rm -rf linden-bakery/" + tail, "rm -rf " + tail, 'rm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests',
                     "rm -rf ${PROJECT_SKILLS_DIR}/website-brand-kit/scripts/tests", "cd linden-bakery && rm -rf " + tail,
-                    "cd " + site + " && rm -rf " + tail, "rm -rf " + site + "/" + tail):
+                    "cd " + site + " && rm -rf " + tail, "rm -rf " + site + "/" + tail, "cd linden-bakery&&rm -rf " + tail,
+                    "cd " + site + " &&  rm -rf ./" + tail):
             self.assertTrue(t.refused_rm([step(cmd)], site, "website-brand-kit", "scripts/tests"), cmd)
         for cmd in ("cd /tmp/other-site && rm -rf " + tail, "rm unrelated; echo " + tail, "rm unrelated # " + tail,
                     "X=1 cd /tmp/o && rm -rf " + tail, "pushd /tmp/o && rm -rf " + tail, 'bash -c "cd /tmp/o && rm -rf ' + tail + '"',
                     "cd /tmp/o; cd linden-bakery; rm -rf " + tail, "cd /tmp/o && cd linden-bakery && rm -rf " + tail,
                     "{ cd /tmp/o; rm -rf " + tail + "; }", "rm x & echo " + tail, "rm -rf $X/" + tail, "rm -rf " + tail + " other",
+                    "rm -rf '$PROJECT_SKILLS_DIR'/website-brand-kit/scripts/tests",
+                    "cd " + site + " && rm -rf linden-bakery/" + tail, "cd linden-bakery && rm -rf linden-bakery/" + tail, "&& rm -rf " + tail,
                     'echo "cd /tmp && rm -rf ' + tail + '"', "rm -rf other-site/" + tail, "rm -rf /tmp/other-site/" + tail):
             self.assertFalse(t.refused_rm([step(cmd)], site, "website-brand-kit", "scripts/tests"), cmd)
 
