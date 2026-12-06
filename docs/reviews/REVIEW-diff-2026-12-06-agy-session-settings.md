@@ -40,4 +40,7 @@ shows as exit 5).
 
 ## State
 
-No finding is open. The head after the docstring fix has had `make check` and the 88 tests.
+No finding is open. The corrected P1 (P1c), run after round 4 from the head that had the docstring fix,
+refused a canary in each of six real denied folders (`~/Devel`, `~/.gemini`, `~/.claude`, `~/.ssh`,
+`~/.config`, `~/Library`); the BUGLOG row and the comment on `SETTINGS_VERIFIED_AGY` say what it showed
+and what is still not run (a sibling-prefix folder, a symlinked folder, the exact-file denies on the real files).

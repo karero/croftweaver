@@ -46,9 +46,10 @@ import tempfile
 import zipfile
 
 TESTED_AGY_VERSION = "1.4.2"  # the version the transcript parser was written against
-# The version the session settings were probed on (P1 and P1b, release-tests/P1-agy-session-settings.md in the hub): the
-# command denies, and the folder and exact-file path denies inside agy's own working folder. A folder deny on a path
-# outside it was not run in the form the session uses.
+# The version the session settings were probed on (P1, P1b and P1c, release-tests/P1-agy-session-settings.md in the
+# hub): the command denies, the folder and exact-file path denies in agy's own working folder, and the folder denies
+# on six real folders outside it. Not run: a sibling-prefix folder, a symlinked folder, the exact-file denies on the
+# real files.
 SETTINGS_VERIFIED_AGY = "1.5.25"
 DEFAULT_MODEL = "gemini-4-hydrogen-high"
 WATCHED = ("skills/new-website/", "docs/ANTIGRAVITY.md", "docs/ANTIGRAVITY-TEST.md")
