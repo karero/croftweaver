@@ -32,7 +32,9 @@ VOID = {"br", "hr", "img", "input", "meta", "link", "wbr", "source", "col", "are
         "track", "param"}
 # HTML's rules for an omitted </li> or </p> (the parsing section of the HTML standard): a new <li> ends
 # the nearest open <li> it reaches without passing a "special" element (address, div and p apart), so a
-# nested list's items never end the outer item; a block-starting tag ends an open <p> within button scope.
+# nested list's items never end the outer item; a block-starting tag ends an open <p> within button scope
+# (<table> only in standards mode). Not followed: SVG and MathML scope markers, a nested <form>, formatting
+# elements the standard reopens, and misnested end tags.
 SPECIAL = set(("address applet area article aside base basefont bgsound blockquote body br button caption "
                "center col colgroup dd details dir div dl dt embed fieldset figcaption figure footer form "
                "frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html iframe img input keygen li link "

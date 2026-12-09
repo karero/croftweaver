@@ -389,7 +389,7 @@ class OnAHandWrittenDist(unittest.TestCase):
 
     def test_a_tag_that_starts_a_block_ends_the_open_p(self):
         # HTML ends an omitted </p> at these tags, so a `hidden` on the paragraph is not the block's.
-        for tag in ("div", "section", "ul", "h2", "table", "blockquote"):
+        for tag in ("div", "section", "ul", "ol", "h2", "blockquote"):
             with self.subTest(tag=tag):
                 code, out = self._page_a_gives_p_a_second_link('<p hidden>One<%s><a href="/p">P</a></%s>' % (tag, tag))
                 self.assertEqual(code, 0, out)
@@ -397,6 +397,15 @@ class OnAHandWrittenDist(unittest.TestCase):
         with self.subTest(tag="hr"):
             code, out = self._page_a_gives_p_a_second_link('<p hidden>One<hr><a href="/p">P</a>')
             self.assertEqual(code, 0, out)
+
+    def test_a_scope_boundary_keeps_the_open_li_or_p_hidden(self):
+        # A <p> is not ended from inside a <button>, and a <li> in a table cell is not the outer item's sibling.
+        for name, body in (("p, with a div inside a button", '<p hidden>One<button><div><a href="/p">P</a></div></button>'),
+                           ("li, with a li in a table cell", '<ul><li hidden><table><tr><td><li><a href="/p">P</a></table></ul>')):
+            with self.subTest(case=name):
+                code, out = self._page_a_gives_p_a_second_link(body)
+                self.assertEqual(code, 1, out)
+                self.assertIn("MISS: only 1 page links here, 2 needed", out)
 
     def test_an_inline_element_does_not_end_the_open_p(self):
         code, out = self._page_a_gives_p_a_second_link('<p hidden>One<span><a href="/p">P</a></span>')
