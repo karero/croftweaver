@@ -75,7 +75,8 @@ test('language versions of a page stay in step', async ({ page }) => {
       const other = route.get(m);
       if (!other || other === path) continue;
       const theirs = listed.get(other)!;
-      const missing = [...members].filter((u) => !theirs.has(u) && route.has(u)).map((u) => (u === m ? 'itself' : name(u)));
+      // A page that lists versions but not itself is reported above, once; only a page that lists none is reported here for itself.
+      const missing = [...members].filter((u) => !theirs.has(u) && route.has(u) && !(u === m && theirs.size)).map((u) => (u === m ? 'itself' : name(u)));
       if (missing.length) leftOut.add(`${other} leaves out ${missing.join(', ')}, which ${path} lists. Every version must list every version, itself included.`);
     }
   }
