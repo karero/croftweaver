@@ -107,10 +107,10 @@ jobs:
           echo "$line"
           case "$line" in *"skipped: SHIP_TEST_TTY is not set"*) ;; *) echo "✗ the ✓ line must say the question's cases were skipped (SHIP_TEST_TTY is not set)"; exit 1 ;; esac
           case "$line" in *"question on a fake terminal"*) echo "✗ the ✓ line names the question, which did not run"; exit 1 ;; esac
-      # The real-git half of the classifier keeps its work folder and says where it stopped, whatever
-      # stopped it. A copy of the file that ends with an explicit exit (no failing command, so no ERR
-      # trap) right after its first setup step must exit as the copy does, print the diagnosis and name
-      # the folder it kept, and that folder must still be there.
+      # The real-git half of the classifier keeps its work folder and shows its diagnosis after any stop
+      # before the cases finish. This covers a stop with no failing command, so no ERR trap: a copy of
+      # the file that ends with an explicit exit right after its first setup step must exit as the copy
+      # does, print the diagnosis and name the folder it kept, and that folder must still be there.
       - name: Publish classifier stopped by an explicit exit keeps its work folder
         run: |
           stop="$RUNNER_TEMP/ship-stop"; rm -rf "$stop"; mkdir -p "$stop"
