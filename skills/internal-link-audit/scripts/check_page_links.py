@@ -30,6 +30,20 @@ LIST_MAX = 10       # inbound pages printed; a footer link makes every page one
 NOT_BODY = {"header", "nav", "footer", "aside"}
 VOID = {"br", "hr", "img", "input", "meta", "link", "wbr", "source", "col", "area", "base", "embed",
         "track", "param"}
+# HTML's rules for an omitted </li> or </p> (the parsing section of the HTML standard): a new <li> ends
+# the nearest open <li> it reaches without passing a "special" element (address, div and p apart), so a
+# nested list's items never end the outer item; a block-starting tag ends an open <p> within button scope.
+SPECIAL = set(("address applet area article aside base basefont bgsound blockquote body br button caption "
+               "center col colgroup dd details dir div dl dt embed fieldset figcaption figure footer form "
+               "frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html iframe img input keygen li link "
+               "listing main marquee menu meta nav noembed noframes noscript object ol p param plaintext pre "
+               "script search section select source style summary table tbody td template textarea tfoot th "
+               "thead title tr track ul wbr xmp").split())
+LI_STOPS = SPECIAL - {"address", "div", "p"}
+P_STOPS = {"applet", "caption", "html", "table", "td", "th", "marquee", "object", "template", "button"}
+P_ENDERS = set(("address article aside blockquote center details dialog dir div dl fieldset figcaption figure "
+                "footer header hgroup main menu nav ol p search section summary ul h1 h2 h3 h4 h5 h6 pre "
+                "listing form table hr xmp plaintext li dd dt").split())
 
 
 def fold_host(host):
@@ -67,6 +81,15 @@ class Links(HTMLParser):
         not_body = any(n for _, _, _, n in self.stack)
         return hidden, in_main, in_main and not not_body
 
+    def _end_open(self, name, stops):
+        """End the nearest open <name>, and what is open inside it, unless an element of `stops` is nearer."""
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == name:
+                del self.stack[i:]
+                return
+            if self.stack[i][0] in stops:
+                return
+
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == "base":                       # whatever its attributes: the check does not apply one
@@ -75,10 +98,12 @@ class Links(HTMLParser):
             hidden, in_main, body = self._state()
             if not hidden:
                 self.links.append((a["href"], in_main, body))
+        if tag == "li":
+            self._end_open("li", LI_STOPS)
+        if tag in P_ENDERS:
+            self._end_open("p", P_STOPS)
         if tag in VOID:
             return
-        if tag in ("li", "p") and self.stack and self.stack[-1][0] == tag:
-            self.stack.pop()                    # HTML ends an open <li> or <p> when the next one starts
         if tag == "main":
             self.has_main = True
         self.stack.append((tag, "hidden" in a or tag == "template", tag == "main", tag in NOT_BODY))
