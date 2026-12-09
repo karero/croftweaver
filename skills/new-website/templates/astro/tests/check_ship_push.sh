@@ -1446,8 +1446,9 @@ GATE
   # below prints its checks. Bash 3.2 (macOS) gives the wrong line number inside a function.
   rg_err="" rg_seed="" rg_origin=""
   # A setup step has twice stopped with what git prints when the seed's newest commit is missing; what
-  # removed or hid it is not known. So after any stop before the cases finish, a signal included, show
-  # the repos' state and git's processes, each command allowed to fail, and keep the work folder for a look.
+  # removed or hid it is not known. So after any stop before the cases finish, a signal included (bash 3.2
+  # runs no EXIT trap on one), show the repos' state and git's processes, each command allowed to fail,
+  # and keep the work folder for a look.
   rg_diagnose() (
     trap - ERR; set +eu
     local r
@@ -1470,7 +1471,7 @@ GATE
         echo "  Stopped at $rg_err"
         if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then echo "  (bash 3.2 gives the wrong line number here; go by the command.)"; fi
       else
-        echo "  No failing command was caught: an explicit exit, a signal (such as Ctrl-C), or a failure inside a ( … ) subshell."
+        echo "  No failing command was caught: an explicit exit, a failure inside a ( … ) subshell, or a signal (bash 3.2 runs no EXIT trap on one)."
       fi
       rg_diagnose || true
       echo "  Kept for a look: $work (delete it when done)"
