@@ -233,6 +233,28 @@ test('icons — the sizes declared for favicon.ico are the frames inside it', as
   expect(norm(declared!.trim().split(/\s+/)), 'the sizes of the favicon.ico link in src/layouts/Base.astro must list every frame in public/favicon.ico (sizes in the tag, against the frames in the file)').toEqual(norm(frames));
 });
 
+// A PNG that a <link rel="icon"> names on this site has the size the link declares. The seven files
+// above are checked where each is linked; this reads every other PNG icon link too. A link to another
+// host is not fetched.
+test('icons — a PNG named by a <link rel="icon"> has the size the link declares', async ({ page, request }) => {
+  await page.goto('/');
+  const home = page.url();
+  const own = [home, SITE.url];
+  const links = await page.locator('link[rel~="icon"]').evaluateAll((els) =>
+    els.map((e) => ({ href: e.getAttribute('href') ?? '', sizes: e.getAttribute('sizes'), type: e.getAttribute('type') ?? '' })),
+  );
+  for (const link of links) {
+    const path = sitePath(link.href, home, own);
+    if (!path.startsWith('/') || !(/\.png$/i.test(path) || link.type.trim().toLowerCase() === 'image/png')) continue;
+    const res = await request.get(path);
+    expect(res.ok(), `${path} is served (status ${res.status()})`).toBe(true);
+    const size = await decodedSize(page, await res.body(), 'image/png');
+    expect(size, `${path} decodes as a PNG`).not.toBeNull();
+    expect(size![0], `${path} is square (it decodes to ${size![0]} x ${size![1]})`).toBe(size![1]);
+    expect(sizesProblem(link.sizes, size![0]), `${path}: the <link rel="icon"> ${sizesProblem(link.sizes, size![0])}`).toBeNull();
+  }
+});
+
 // Warns, never fails: the starter's icons show the colour or letter the site had when they were
 // drawn, and the site has changed it since. The brand kit's icons are not read.
 test('icons — the starter\'s icons still show the site\'s colour and letter (warns only)', async () => {
