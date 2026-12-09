@@ -417,8 +417,8 @@ jobs:
           printf '%s\n' "$out" | grep -Fq '/icon-192.png: the <link rel="icon"> declares sizes="32x32", but the file is 192x192' || { printf '%s\n' "$out" | tail -n 30; echo "::error::the test failed, but not on the declared size"; exit 1; }
           # The same file under a name with no .png, linked with no type: read by its bytes.
           cp public/icon-192.png public/icon-bytes
-          perl -pi -e 's|sizes="32x32" href="/icon-192.png"|sizes="32x32" href="/icon-bytes"|' src/layouts/Base.astro
-          if ! grep -q 'sizes="32x32" href="/icon-bytes"' src/layouts/Base.astro; then echo "::error::the second edit of Base.astro did not apply"; exit 1; fi
+          perl -pi -e 's|type="image/png" sizes="32x32" href="/icon-192.png"|sizes="32x32" href="/icon-bytes"|' src/layouts/Base.astro
+          if ! grep -q '<link rel="icon" sizes="32x32" href="/icon-bytes" />' src/layouts/Base.astro; then echo "::error::the second edit of Base.astro did not apply"; exit 1; fi
           if out="$(CI= npx playwright test tests/icons.spec.ts -g "$t" --reporter=line 2>&1)"; then
             printf '%s\n' "$out" | tail -n 6; echo "::error::the test stayed green with a PNG named /icon-bytes linked as a 32x32 icon"; exit 1
           fi
