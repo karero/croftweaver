@@ -234,9 +234,11 @@ test('icons — the sizes declared for favicon.ico are the frames inside it', as
 });
 
 // A PNG that a <link rel="icon"> names on this site has the size the link declares. The seven files
-// above are checked where each is linked; this reads every other PNG icon link too. A link to another
+// above are checked where each is linked; this reads every other icon link on this site too, and takes
+// a file for a PNG by its bytes, so a link with no .png in its name is read as well. A link to another
 // host is not fetched.
 test('icons — a PNG named by a <link rel="icon"> has the size the link declares', async ({ page, request }) => {
+  expect(isWebAddress(SITE.url), `SITE.url in src/config.ts is '${SITE.url}': set it to the site's full address, such as https://example.com (this test compares each icon link with it)`).toBe(true);
   await page.goto('/');
   const home = page.url();
   const own = [home, SITE.url];
@@ -245,10 +247,16 @@ test('icons — a PNG named by a <link rel="icon"> has the size the link declare
   );
   for (const link of links) {
     const path = sitePath(link.href, home, own);
-    if (!path.startsWith('/') || !(/\.png$/i.test(path) || link.type.trim().toLowerCase() === 'image/png')) continue;
-    const res = await request.get(path);
+    if (!path.startsWith('/')) continue;
+    const res = await request.get(new URL(link.href, home).pathname + new URL(link.href, home).search);
+    const claimsPng = /\.png$/i.test(path) || link.type.trim().toLowerCase() === 'image/png';
+    if (!claimsPng && !res.ok()) continue; // the SVG and ICO links are checked by their own tests
     expect(res.ok(), `${path} is served (status ${res.status()})`).toBe(true);
-    const size = await decodedSize(page, await res.body(), 'image/png');
+    const body = await res.body();
+    const isPng = body.subarray(0, 8).equals(PNG_SIGNATURE);
+    if (claimsPng) expect(isPng, `${path} starts as a PNG (not a picture of another kind with a .png name)`).toBe(true);
+    if (!isPng) continue;
+    const size = await decodedSize(page, body, 'image/png');
     expect(size, `${path} decodes as a PNG`).not.toBeNull();
     expect(size![0], `${path} is square (it decodes to ${size![0]} x ${size![1]})`).toBe(size![1]);
     expect(sizesProblem(link.sizes, size![0]), `${path}: the <link rel="icon"> ${sizesProblem(link.sizes, size![0])}`).toBeNull();
