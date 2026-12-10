@@ -372,6 +372,12 @@ jobs:
           lv_check "two pages that list only the same one version" unexpected "/ci-lv2 lists versions in other languages but leaves out itself" none "/ci-lv2-de lists versions"
           reset; a_en="$(lv_alts /ci-lv-de /ci-lv-de de /ci-lv-fr fr)"; a_de="$a_en"; a_fr="$a_en"; en="$en<h2>Extra</h2>"; write_pages
           lv_check "a version that leaves itself out of its set" unexpected "/ci-lv lists versions in other languages but leaves out itself" none "/ci-lv-de lists versions|/ci-lv-fr lists versions"
+          # The same fault when the other versions list the page: one line for it, not two.
+          reset; a_en="$(lv_alts /ci-lv-de /ci-lv-de de /ci-lv-fr fr)"; write_pages
+          lv_check "a version that leaves itself out of its set, which the others list" unexpected "/ci-lv lists versions in other languages but leaves out itself" none "/ci-lv leaves out itself"
+          # A page that lists no version at all is still reported by the version that lists it.
+          reset; a_de='[]'; write_pages
+          lv_check "a version that lists nothing, which the others list" unexpected "/ci-lv-de leaves out /ci-lv, itself, /ci-lv-fr, which /ci-lv lists" none "/ci-lv-de lists versions"
           reset; a_en="$(lv_alts /ci-lv /ci-lv en /ci-lv-de de /ci-lv-fr fr /ci-lv-xx es)"; write_pages
           lv_check "an alternate that is no PAGES route" unexpected "/ci-lv-xx" none
           # No page names a set, but one names a page that does not exist, and one has an empty reason: red, not skipped.
