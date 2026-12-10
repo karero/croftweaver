@@ -359,6 +359,59 @@ class OnAHandWrittenDist(unittest.TestCase):
                 self.assertEqual(code, 0, out)
                 self.assertIn("2 pages link here (2 needed), 2 from their body", out)
 
+    def _page_a_gives_p_a_second_link(self, body):
+        """Run on a site where the home page links /p and page /a holds `body`: the exit code and output."""
+        dist = self.make({
+            "index.html": '<main><a href="/a">A</a> <a href="/p">P</a></main>',
+            "a.html": "<main>%s</main>" % body,
+            "x.html": "<main>X</main>",
+            "p.html": "<main>P</main>",
+        })
+        return run(dist, "/p", *HOST, "--no-hub")[:2]
+
+    def test_a_new_li_ends_the_open_li_through_an_open_p_but_not_an_outer_one(self):
+        # HTML ends the item the <li> belongs to, whatever is open inside it (a <p>, a <span>), and
+        # never one outside its own list: a nested list's items are not the outer item's siblings.
+        for name, body, counted in (
+            ("p inside the hidden li", '<ul><li hidden><p><a href="/x">X</a><li><a href="/p">P</a></ul>', True),
+            ("span and a inside the hidden li", '<ul><li hidden><span><a href="/x">X</a></span><li><a href="/p">P</a></ul>', True),
+            ("a nested hidden list: its items stay hidden", '<ul><li hidden><ul><li><a href="/p">P</a><li>Two</ul></ul>', False),
+            ("after a nested hidden list: the next outer item is visible", '<ul><li hidden><ul><li>One<li>Two</ul><li><a href="/p">P</a></ul>', True),
+        ):
+            with self.subTest(case=name):
+                code, out = self._page_a_gives_p_a_second_link(body)
+                if counted:
+                    self.assertEqual(code, 0, out)
+                    self.assertIn("2 pages link here (2 needed), 2 from their body", out)
+                else:
+                    self.assertEqual(code, 1, out)
+                    self.assertIn("MISS: only 1 page links here, 2 needed", out)
+
+    def test_a_tag_that_starts_a_block_ends_the_open_p(self):
+        # HTML ends an omitted </p> at these tags, so a `hidden` on the paragraph is not the block's.
+        for tag in ("div", "section", "ul", "ol", "h2", "blockquote"):
+            with self.subTest(tag=tag):
+                code, out = self._page_a_gives_p_a_second_link('<p hidden>One<%s><a href="/p">P</a></%s>' % (tag, tag))
+                self.assertEqual(code, 0, out)
+                self.assertIn("2 pages link here (2 needed), 2 from their body", out)
+        with self.subTest(tag="hr"):
+            code, out = self._page_a_gives_p_a_second_link('<p hidden>One<hr><a href="/p">P</a>')
+            self.assertEqual(code, 0, out)
+
+    def test_a_scope_boundary_keeps_the_open_li_or_p_hidden(self):
+        # A <p> is not ended from inside a <button>, and a <li> in a table cell is not the outer item's sibling.
+        for name, body in (("p, with a div inside a button", '<p hidden>One<button><div><a href="/p">P</a></div></button>'),
+                           ("li, with a li in a table cell", '<ul><li hidden><table><tr><td><li><a href="/p">P</a></table></ul>')):
+            with self.subTest(case=name):
+                code, out = self._page_a_gives_p_a_second_link(body)
+                self.assertEqual(code, 1, out)
+                self.assertIn("MISS: only 1 page links here, 2 needed", out)
+
+    def test_an_inline_element_does_not_end_the_open_p(self):
+        code, out = self._page_a_gives_p_a_second_link('<p hidden>One<span><a href="/p">P</a></span>')
+        self.assertEqual(code, 1, out)
+        self.assertIn("MISS: only 1 page links here, 2 needed", out)
+
     def test_hidden_li_still_hides_its_own_link(self):
         dist = self.make({
             "index.html": '<main><a href="/a">A</a> <a href="/p">P</a></main>',

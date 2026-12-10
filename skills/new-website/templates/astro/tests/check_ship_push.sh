@@ -1211,6 +1211,7 @@ GATE
     # setup step that failed was reported under the case before it.
     cname="$1 (setup)"
     D="$G/$1"; O="$D/origin.git"; C="$D/clone"; S="$D/seed"; M="$D/marks"
+    rg_seed="$S" rg_origin="$O"   # the EXIT trap reads them: S and O are local to real_git_cases
     mkdir -p "$D/tmp" "$M"
     # Branches named main without `git init -b` (git 2.28), so an older git still runs these.
     git init -q --bare "$O" && git --git-dir="$O" symbolic-ref HEAD refs/heads/main
@@ -1444,9 +1445,10 @@ GATE
   # subshell is named only as that statement on newer bash, not at all on 3.2, and then nothing
   # below prints its checks. Bash 3.2 (macOS) gives the wrong line number inside a function.
   rg_err="" rg_seed="" rg_origin=""
-  # Twice a setup step stopped with what git prints when the seed's newest commit is missing, and
-  # what removed or hid it is not known (BUGLOG). So after such a stop, show the repos' state and git's
-  # processes, each command allowed to fail, and keep the work folder for a look.
+  # A setup step has twice stopped with what git prints when the seed's newest commit is missing; what
+  # removed or hid it is not known. So after any stop before the cases finish, a signal included (bash 3.2
+  # runs no EXIT trap on one), show the repos' state and git's processes, each command allowed to fail,
+  # and keep the work folder for a look.
   rg_diagnose() (
     trap - ERR; set +eu
     local r
@@ -1461,19 +1463,17 @@ GATE
     ps -U "$(id -u)" -o pid,ppid,etime,comm | awk 'NR == 1 || $4 ~ /(^|\/)git(-[a-z-]+)?$/'
   )
   set -E
-  # The case's repos too: S and O are local to this function, and bash 5 (seen here) has dropped them by the
-  # time the EXIT trap runs.
-  trap 'rg_err="line $LINENO: $BASH_COMMAND"; rg_seed="${S:-}" rg_origin="${O:-}"' ERR
+  trap 'rg_err="line $LINENO: $BASH_COMMAND"' ERR
   trap 'for g in $groups; do kill -KILL -- "-$g" 2>/dev/null || true; done
     if [ "$rg_done" != 1 ]; then
       echo "✗ ship push gate, real git: stopped part-way, in or after case [$cname]; the cases after it did not run."
       if [ -n "$rg_err" ]; then
         echo "  Stopped at $rg_err"
         if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then echo "  (bash 3.2 gives the wrong line number here; go by the command.)"; fi
-        rg_diagnose || true
+      else
+        echo "  No failing command was caught: an explicit exit, a failure inside a ( … ) subshell, or a signal (bash 3.2 runs no EXIT trap on one)."
       fi
-    fi
-    if [ "$rg_done" != 1 ] && [ -n "$rg_err" ]; then
+      rg_diagnose || true
       echo "  Kept for a look: $work (delete it when done)"
     else
       rm -rf "$work"
