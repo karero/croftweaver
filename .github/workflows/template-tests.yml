@@ -402,6 +402,31 @@ jobs:
           fi
           printf '%s\n' "$out" | grep -Fq 'https://cdn.example.net/favicon.svg' || { printf '%s\n' "$out" | tail -n 30; echo "::error::the test failed, but not on the moved link"; exit 1; }
           git checkout -- src/layouts/Base.astro
+      # The same spec reads the sizes a <link rel="icon"> declares for a PNG, which the shipped
+      # starter has none of, so a run alone cannot show that it still fires. Link icon-192.png as
+      # a 32x32 icon: the test must go red naming the file and the size; so must a copy of it under
+      # a name with no .png. Declare 192x192: it must pass. The files are put back afterwards.
+      - name: The icons spec fails on a PNG icon link with the wrong sizes
+        run: |
+          t='a PNG named by a <link rel="icon"> has the size'
+          perl -pi -e 's|^(\s*)(<link rel="icon" href="/favicon.ico".*)$|$1$2\n$1<link rel="icon" type="image/png" sizes="32x32" href="/icon-192.png" />|' src/layouts/Base.astro
+          if ! grep -q 'sizes="32x32" href="/icon-192.png"' src/layouts/Base.astro; then echo "::error::the edit of Base.astro did not apply"; exit 1; fi
+          if out="$(CI= npx playwright test tests/icons.spec.ts -g "$t" --reporter=line 2>&1)"; then
+            printf '%s\n' "$out" | tail -n 6; echo "::error::the test stayed green with a 192 px PNG linked as a 32x32 icon"; exit 1
+          fi
+          printf '%s\n' "$out" | grep -Fq '/icon-192.png: the <link rel="icon"> declares sizes="32x32", but the file is 192x192' || { printf '%s\n' "$out" | tail -n 30; echo "::error::the test failed, but not on the declared size"; exit 1; }
+          # The same file under a name with no .png, linked with no type: read by its bytes.
+          cp public/icon-192.png public/icon-bytes
+          perl -pi -e 's|type="image/png" sizes="32x32" href="/icon-192.png"|sizes="32x32" href="/icon-bytes"|' src/layouts/Base.astro
+          if ! grep -q '<link rel="icon" sizes="32x32" href="/icon-bytes" />' src/layouts/Base.astro; then echo "::error::the second edit of Base.astro did not apply"; exit 1; fi
+          if out="$(CI= npx playwright test tests/icons.spec.ts -g "$t" --reporter=line 2>&1)"; then
+            printf '%s\n' "$out" | tail -n 6; echo "::error::the test stayed green with a PNG named /icon-bytes linked as a 32x32 icon"; exit 1
+          fi
+          printf '%s\n' "$out" | grep -Fq '/icon-bytes: the <link rel="icon"> declares sizes="32x32", but the file is 192x192' || { printf '%s\n' "$out" | tail -n 30; echo "::error::the test failed, but not on the declared size of /icon-bytes"; exit 1; }
+          perl -pi -e 's|sizes="32x32" href="/icon-bytes"|sizes="192x192" href="/icon-bytes"|' src/layouts/Base.astro
+          CI= npx playwright test tests/icons.spec.ts -g "$t" --reporter=line || { echo "::error::the right size did not pass"; exit 1; }
+          rm public/icon-bytes
+          git checkout -- src/layouts/Base.astro
       # tests/positioning.spec.ts is green on the shipped starter (its POSITIONING map is empty),
       # so a run alone cannot show which paragraph it reads as the intro. Declare a term for the
       # home page on the <h1> surface only, then put an eyebrow <p> above the <h1>. The term in the
