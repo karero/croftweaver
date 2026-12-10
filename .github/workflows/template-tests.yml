@@ -107,6 +107,24 @@ jobs:
           echo "$line"
           case "$line" in *"skipped: SHIP_TEST_TTY is not set"*) ;; *) echo "✗ the ✓ line must say the question's cases were skipped (SHIP_TEST_TTY is not set)"; exit 1 ;; esac
           case "$line" in *"question on a fake terminal"*) echo "✗ the ✓ line names the question, which did not run"; exit 1 ;; esac
+      # The real-git half of the classifier keeps its work folder and shows its diagnosis after any stop
+      # before the cases finish. This covers a stop with no failing command, so no ERR trap: a copy of
+      # the file that ends with an explicit exit right after its first setup step must exit as the copy
+      # does, print the diagnosis and name the folder it kept, and that folder must still be there.
+      - name: Publish classifier stopped by an explicit exit keeps its work folder
+        run: |
+          stop="$RUNNER_TEMP/ship-stop"; rm -rf "$stop"; mkdir -p "$stop"
+          sed 's/^  fixture s2; advance 2$/  fixture s2; exit 7/' tests/check_ship_push.sh > tests/check_ship_push_stop.sh
+          if ! grep -q '^  fixture s2; exit 7$' tests/check_ship_push_stop.sh; then echo "::error::the edit of the copy did not apply"; exit 1; fi
+          rc=0; TMPDIR="$stop" bash tests/check_ship_push_stop.sh > "$stop.log" 2>&1 || rc=$?
+          rm tests/check_ship_push_stop.sh
+          [ "$rc" = 7 ] || { cat "$stop.log"; echo "::error::the copy exited $rc, not 7"; exit 1; }
+          for pat in 'stopped part-way, in or after case \[s2 \(setup\)\]' 'No failing command was caught' '--- .*/seed: type of HEAD, main, fsck' 'Kept for a look: '; do
+            grep -Eq -- "$pat" "$stop.log" || { cat "$stop.log"; echo "::error::the output lacks: $pat"; exit 1; }
+          done
+          kept="$(sed -n 's/^  Kept for a look: \(.*\) (delete it when done)$/\1/p' "$stop.log")"
+          [ -n "$kept" ] && [ -d "$kept/cases" ] || { cat "$stop.log"; echo "::error::the folder it names is not kept: $kept"; exit 1; }
+          rm -rf "$stop" "$stop.log"
       - uses: actions/setup-node@v7
         with:
           # The template pins its Node version; build/test on the same one Cloudflare uses.
