@@ -233,6 +233,36 @@ test('icons — the sizes declared for favicon.ico are the frames inside it', as
   expect(norm(declared!.trim().split(/\s+/)), 'the sizes of the favicon.ico link in src/layouts/Base.astro must list every frame in public/favicon.ico (sizes in the tag, against the frames in the file)').toEqual(norm(frames));
 });
 
+// A PNG that a <link rel="icon"> names on this site has the size the link declares. The seven files
+// above are checked where each is linked; this reads every other icon link on this site too, and takes
+// a file for a PNG by its bytes, so a link with no .png in its name is read as well. A link to another
+// host is not fetched.
+test('icons — a PNG named by a <link rel="icon"> has the size the link declares', async ({ page, request }) => {
+  expect(isWebAddress(SITE.url), `SITE.url in src/config.ts is '${SITE.url}': set it to the site's full address, such as https://example.com (this test compares each icon link with it)`).toBe(true);
+  await page.goto('/');
+  const home = page.url();
+  const own = [home, SITE.url];
+  const links = await page.locator('link[rel~="icon"]').evaluateAll((els) =>
+    els.map((e) => ({ href: e.getAttribute('href') ?? '', sizes: e.getAttribute('sizes'), type: e.getAttribute('type') ?? '' })),
+  );
+  for (const link of links) {
+    const path = sitePath(link.href, home, own);
+    if (!path.startsWith('/')) continue;
+    const res = await request.get(new URL(link.href, home).pathname + new URL(link.href, home).search);
+    const claimsPng = /\.png$/i.test(path) || link.type.trim().toLowerCase() === 'image/png';
+    if (!claimsPng && !res.ok()) continue; // the SVG and ICO links are checked by their own tests
+    expect(res.ok(), `${path} is served (status ${res.status()})`).toBe(true);
+    const body = await res.body();
+    const isPng = body.subarray(0, 8).equals(PNG_SIGNATURE);
+    if (claimsPng) expect(isPng, `${path} starts as a PNG (not a picture of another kind with a .png name)`).toBe(true);
+    if (!isPng) continue;
+    const size = await decodedSize(page, body, 'image/png');
+    expect(size, `${path} decodes as a PNG`).not.toBeNull();
+    expect(size![0], `${path} is square (it decodes to ${size![0]} x ${size![1]})`).toBe(size![1]);
+    expect(sizesProblem(link.sizes, size![0]), `${path}: the <link rel="icon"> ${sizesProblem(link.sizes, size![0])}`).toBeNull();
+  }
+});
+
 // Warns, never fails: the starter's icons show the colour or letter the site had when they were
 // drawn, and the site has changed it since. The brand kit's icons are not read.
 test('icons — the starter\'s icons still show the site\'s colour and letter (warns only)', async () => {
