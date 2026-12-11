@@ -23,14 +23,14 @@
     "prepare": "node scripts/wire-hooks.mjs"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.6",
-    "astro": "^7.4.13",
-    "node-html-parser": "^9.0.7"
+    "@astrojs/sitemap": "^3.7.7",
+    "astro": "^7.4.14",
+    "node-html-parser": "^9.0.14"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "typescript": "^6.0.3",
     "wrangler": "4.171.0"
