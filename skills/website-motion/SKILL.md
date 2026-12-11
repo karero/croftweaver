@@ -88,9 +88,11 @@ unreachable.** Three rules, in priority order.
 
    A blanket block that ends a stylesheet, such as
    `* { transition-duration: 0.01ms !important; … }` under reduce, does **not**
-   cover the reveal: a shorter transition leaves `opacity: 0` where it is. What
-   keeps headings visible is §2's `no-preference` wrapper, so keep every `.reveal`
-   rule inside it and nowhere else.
+   cover the reveal: a shorter transition leaves `opacity: 0` where it is. Under
+   reduce, §2's script adds no class, and its `no-preference` wrapper is what makes
+   the hiding rule yield if a class is there anyway. Keep the hiding rules
+   (`opacity: 0` and `transform`) inside that wrapper and nowhere else; §2's print
+   override is the one rule that belongs outside it.
 3. **Print is a third state.** It never scrolls, so `IntersectionObserver` never
    fires and a revealed heading prints blank.
 
@@ -122,9 +124,9 @@ unreachable.** Three rules, in priority order.
 (function () {
   if (!('IntersectionObserver' in window)) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  // A load at a fragment, a reload and a back/forward are scrolled by the browser
-  // on its own schedule, so "below the fold" measured here may be wrong. Those
-  // loads show the finished page.
+  // A load at a fragment, a reload and a back/forward (any load but a plain
+  // navigation) are scrolled by the browser on its own schedule, so "below the
+  // fold" measured here may be wrong. Those loads show the finished page.
   var nav = performance.getEntriesByType('navigation')[0];
   if (location.hash || (nav && nav.type !== 'navigate')) return;
 
@@ -160,25 +162,31 @@ list items and paragraphs is the AI-generated-site tell.
 
 **A label before the heading (an eyebrow) is not part of the pair.** The script
 moves the heading and the subtitle after it, nothing before it, so the label stays
-where it is and stays visible. If the label should move with the heading, give it
-`reveal` too, and run the fold check on the group's first element, the label, not
-on the heading: with the label on screen and the heading just below the fold, a
-check on the heading hides the label while it is showing, and it flashes out on
-load.
+where it is and stays visible. Keep it that way unless you must. To make the label
+move too, it becomes the group's first member, and three things change together:
+add `reveal` to it when the heading gets it, add `is-visible` to it when the
+heading's observer fires (the script only does that for the heading and the
+subtitle), and run the fold check on the label's top, not the heading's. With the
+check on the heading, a label on screen above a heading just below the fold is
+hidden while it is showing, and flashes out on load. The toolkit's test does not
+cover this variant.
 
 **Choose the targets on purpose.** `.section-title` must match only headings you
 want revealed. A class on a component that many pages share reveals it on every
 one of them. Mark the heading per page instead: give the component a prop that
 writes `data-reveal` on the heading, and use `[data-reveal]` as the selector in
-the script and in `CONFIG.revealTargets`.
+the script, and `[data-reveal], [data-reveal] + .section-subtitle` in
+`CONFIG.revealTargets`, so the test still sees the subtitle that rides along.
 
 **Fragments, reloads and back/forward.** The script returns early on those loads
 and the page shows complete. The browser scrolls such a load by itself, and the
 script may measure "below the fold" before that. Measured in Chromium: a load at
 `/#section` hid the heading the jump landed on, then faded it in (opacity still 0
 at `load`); a reload had been scrolled back before the script ran, so there the
-early return is a precaution for other browsers, not a repair. The cost is no
-reveal on a reload.
+early return repairs nothing. It stays as a precaution: Firefox and Safari were
+not measured. The cost is no reveal on a reload. A page the browser restores whole
+from its back/forward cache runs no script again and is kept as it was, hidden
+headings included; they still reveal as the visitor scrolls to them.
 
 ---
 
@@ -272,9 +280,11 @@ desktop-only part. Code below the return never runs for those visitors, and
 nothing says so: the effect is simply missing there.
 
 **A Content-Security-Policy without `'unsafe-inline'` in `script-src`** blocks
-both blocks as an inline `<script>`. Put them in a same-origin `.js` file
-(`defer`, or added to a file the site already loads). The starter's own policy
-allows inline scripts, so this is only for a site that has tightened it.
+both blocks as an inline `<script>`. If its `script-src` allows `'self'`, put them
+in a same-origin `.js` file (`defer`, or added to a file the site already loads);
+under a nonce- or hash-only policy, give the inline script its nonce or hash
+instead. The starter's own policy allows inline scripts, so this is only for a
+site that has tightened it.
 
 ## 4. The a11y gate has to change, or it gets quietly weaker
 

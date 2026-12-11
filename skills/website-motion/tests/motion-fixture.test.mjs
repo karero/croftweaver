@@ -63,12 +63,13 @@ async function serve(js) {
 }
 
 // One Playwright run of both spec files; returns each test's title and status.
-async function run(js) {
+async function run(js, editSpec = (text) => text) {
   const server = await serve(js);
   const work = mkdtempSync(join(tmpdir(), 'motion-fixture-'));
   try {
     mkdirSync(join(work, 'tests'));
-    cpSync(join(skillDir, 'templates', 'motion.spec.ts'), join(work, 'tests', 'motion.spec.ts'));
+    const spec = readFileSync(join(skillDir, 'templates', 'motion.spec.ts'), 'utf8');
+    writeFileSync(join(work, 'tests', 'motion.spec.ts'), editSpec(spec));
     cpSync(join(here, 'fixture.spec.ts'), join(work, 'tests', 'fixture.spec.ts'));
     symlinkSync(nodeModules, join(work, 'node_modules'));
     writeFileSync(join(work, 'playwright.config.ts'),
@@ -137,3 +138,18 @@ for (const m of MUTATIONS) {
     for (const title of m.red) assert.ok(red.includes(title), `"${title}" stayed green; red: ${red.join(' | ')}`);
   });
 }
+
+// A CONFIG.revealClass that is not the script's class would make every class check look at
+// nothing: the tests that rely on it must fail and say so, not pass.
+test('a revealClass the script never adds turns the class checks red', { skip }, async () => {
+  const wrong = "revealClass: 'reveal',";
+  const tests = await run(JS, (text) => {
+    assert.ok(text.includes(wrong), `motion.spec.ts no longer has the line: ${wrong}`);
+    return text.replace(wrong, "revealClass: 'no-such-class',");
+  });
+  const red = tests.filter(bad).map((t) => t.title);
+  for (const title of ['no heading already on screen at load is hidden, at any viewport',
+    'nothing is hidden and nothing is animating']) {
+    assert.ok(red.includes(title), `"${title}" stayed green; red: ${red.join(' | ')}`);
+  }
+});
