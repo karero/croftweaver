@@ -85,6 +85,12 @@ unreachable.** Three rules, in priority order.
      /* plus any ambient animation this site runs */
    }
    ```
+
+   A blanket block that ends a stylesheet, such as
+   `* { transition-duration: 0.01ms !important; … }` under reduce, does **not**
+   cover the reveal: a shorter transition leaves `opacity: 0` where it is. What
+   keeps headings visible is §2's `no-preference` wrapper, so keep every `.reveal`
+   rule inside it and nowhere else.
 3. **Print is a third state.** It never scrolls, so `IntersectionObserver` never
    fires and a revealed heading prints blank.
 
@@ -116,6 +122,11 @@ unreachable.** Three rules, in priority order.
 (function () {
   if (!('IntersectionObserver' in window)) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // A load at a fragment, a reload and a back/forward are scrolled by the browser
+  // on its own schedule, so "below the fold" measured here may be wrong. Those
+  // loads show the finished page.
+  var nav = performance.getEntriesByType('navigation')[0];
+  if (location.hash || (nav && nav.type !== 'navigate')) return;
 
   function partnerOf(heading) {
     var next = heading.nextElementSibling;
@@ -146,6 +157,28 @@ unreachable.** Three rules, in priority order.
 **Headings only.** The subtitle rides along one beat behind so the pair reads as
 one movement — that is what "staggered" should mean here. Applying this to cards,
 list items and paragraphs is the AI-generated-site tell.
+
+**A label before the heading (an eyebrow) is not part of the pair.** The script
+moves the heading and the subtitle after it, nothing before it, so the label stays
+where it is and stays visible. If the label should move with the heading, give it
+`reveal` too, and run the fold check on the group's first element, the label, not
+on the heading: with the label on screen and the heading just below the fold, a
+check on the heading hides the label while it is showing, and it flashes out on
+load.
+
+**Choose the targets on purpose.** `.section-title` must match only headings you
+want revealed. A class on a component that many pages share reveals it on every
+one of them. Mark the heading per page instead: give the component a prop that
+writes `data-reveal` on the heading, and use `[data-reveal]` as the selector in
+the script and in `CONFIG.revealTargets`.
+
+**Fragments, reloads and back/forward.** The script returns early on those loads
+and the page shows complete. The browser scrolls such a load by itself, and the
+script may measure "below the fold" before that. Measured in Chromium: a load at
+`/#section` hid the heading the jump landed on, then faded it in (opacity still 0
+at `load`); a reload had been scrolled back before the script ran, so there the
+early return is a precaution for other browsers, not a repair. The cost is no
+reveal on a reload.
 
 ---
 
@@ -233,6 +266,16 @@ the computed value, or set `display: inline-block`.
 of `<body>`. In a synchronous `<head>` script the query returns nothing and both
 effects are silently dead.
 
+**Appending to a script file the site already has?** Put each block ahead of any
+early `return` in that file, for example a check that leaves on phones before a
+desktop-only part. Code below the return never runs for those visitors, and
+nothing says so: the effect is simply missing there.
+
+**A Content-Security-Policy without `'unsafe-inline'` in `script-src`** blocks
+both blocks as an inline `<script>`. Put them in a same-origin `.js` file
+(`defer`, or added to a file the site already loads). The starter's own policy
+allows inline scripts, so this is only for a site that has tightened it.
+
 ## 4. The a11y gate has to change, or it gets quietly weaker
 
 This is the part that is easy to miss, and it is the reason this skill exists
@@ -255,15 +298,15 @@ for (const path of PAGES) {
     // …unchanged
 ```
 
-> **`test.use({ reducedMotion: 'reduce' })` may not be a substitute.** Measured
-> once, on Playwright **1.60**, against **a different repo's config** — not this
-> toolkit's, whose lockfile currently resolves 1.64.1. There, the `test.use` form
-> was accepted without complaint while the page's `matchMedia` still reported
-> `no-preference`; `page.emulateMedia` and `browser.newContext` both worked in the
-> same run. That contradicts how the option is documented, and the mechanism was
-> never established, so treat it as one measurement rather than a rule about
-> Playwright. `emulateMedia` is used here because it is the form that was actually
-> observed to work.
+> **`test.use({ reducedMotion: 'reduce' })` worked on 1.65.1, failed once on
+> 1.60.** The failure: on Playwright **1.60**, against **a different repo's
+> config**, the form was accepted without complaint while the page's `matchMedia`
+> still reported `no-preference`; `page.emulateMedia` and `browser.newContext`
+> both worked in the same run. The mechanism was never established. On **1.65.1**,
+> which this toolkit's lockfile resolves, the form reaches the browser: this
+> skill's own test (`tests/fixture.spec.ts`) passes the canary below with it.
+> `emulateMedia` is shown because it worked on every version tried. Either way,
+> keep the canary.
 
 Whichever form you use, **prove it reached the browser**, because the failure is
 silent — and a per-test call is one forgotten line away from a page that quietly
@@ -274,6 +317,22 @@ keeps the weakened gate:
 expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
   'reduced motion never reached the browser — the a11y gate is not deterministic')
   .toBe(true);
+```
+
+**Forcing reduced motion changes more than the reveal.** Every other motion
+component on the site sees the preference too. One that builds its canvas or its
+button only when motion is allowed builds nothing under reduce, and axe stops
+checking it: the same silent loss, one level over. If the site has any, don't force
+reduce in the axe specs. Settle the reveal instead and leave everything else as a
+visitor sees it:
+
+```ts
+await page.goto(path, { waitUntil: 'load' });
+// Show every hidden heading and wait for the fade to finish, so axe reads full opacity.
+await page.evaluate(() =>
+  document.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-visible')));
+await page.waitForFunction(() =>
+  [...document.querySelectorAll('.reveal')].every((el) => getComputedStyle(el).opacity === '1'));
 ```
 
 ---
@@ -291,9 +350,10 @@ column is what the assertion is for, not a claim about how often it has fired:
 | assertion | the bug it catches |
 |---|---|
 | No heading is invisible after a full scroll-through | the whole failure mode this skill guards against |
-| Nothing above the fold is hidden at load | a heading that visibly flashes out and fades back in |
+| No heading on screen at load carries the hiding class, at three viewports and in a window reported as taller than the page | a heading that visibly flashes out and fades back in; a deleted fold check on a site whose hero fills the screen |
 | Reveal targets are visible under `media: print` | the print override being deleted or mis-ordered |
 | Under reduced motion nothing is hidden, `scroll-behavior` is `auto`, **nothing is animating**, and the `.reveal` rule is force-applied to prove the CSS itself yields | an ambient animation ignoring the preference; smooth scrolling left on; and an override placed *before* the rule it overrides — same specificity, so the original wins and the fix is a silent no-op |
+| Under reduced motion the script adds no `.reveal` at all | the script's own reduced-motion bail deleted, leaving the CSS as the only guard |
 | Stat numbers settle on their published values | someone editing the figures in HTML |
 
 The forced-class step in row 4 is not belt-and-braces. Under reduced motion the
@@ -337,11 +397,13 @@ gate.
   live on `CSSAnimation` / `CSSTransition`. An engine returning plain `Animation`
   objects still gets caught, but every entry reads `unnamed`, so
   `motionExceptions` cannot filter individual ones.
-- **What this spec does NOT cover.** It runs at one viewport, so wrapping and
-  section placement on mobile are unchecked — the below-fold set differs there.
-  And the toolkit's `template-tests.yml` tests only the Astro starter and two
-  other skills, never this template, so CI does not exercise it at all; it was
-  verified by running it against a real site instead.
+- **What this spec does NOT cover.** Apart from the fold check, which runs at
+  three viewports, it runs at one, so wrapping and section placement on mobile
+  are unchecked — the below-fold set differs there. The toolkit runs the template
+  against a page built from §2's own code (`tests/motion-fixture.test.mjs`, in
+  `template-tests.yml`), and deletes one line of the snippet at a time to see the
+  spec go red. That page has no hero stats and none of your markup: run the spec
+  on your own site too.
 - **A preview pane may report `visibilityState: "hidden"`.** Where it does,
   `IntersectionObserver` never fires, CSS transitions freeze at their start
   value, and deep-scroll screenshots come back blank. None of this reproduces a

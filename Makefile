@@ -1,4 +1,4 @@
-.PHONY: install install-codex package check check-run test test-facts test-agy-release test-brand-kit test-wordpress-inventory test-launch-check test-new-page test-page-links test-cloudflare-check test-create test-plugin test-codex-plugin smoke whats-new refresh push-denylist
+.PHONY: install install-codex package check check-run test test-facts test-agy-release test-brand-kit test-wordpress-inventory test-launch-check test-new-page test-page-links test-cloudflare-check test-motion test-create test-plugin test-codex-plugin smoke whats-new refresh push-denylist
 
 install:   ## symlink every skill into ~/.claude/skills/ (Claude Code)
 	@bash scripts/install.sh
@@ -87,6 +87,9 @@ test-page-links: ## run the internal-link-audit tests, the script that checks on
 NODE ?= node
 test-cloudflare-check: ## run the tests of the Cloudflare check, of the Cloudflare setup script and of the Pages-to-Workers move script (Node 18+ and git, standard library only; stub sites, a stub of Cloudflare's API and a stub nameserver on 127.0.0.1, no real requests; one test waits out the setup script's 55-second deadline; the move tests' record step runs npm install and npm run build in a throwaway copy of a stub site, so npm must be on the PATH and no package is downloaded)
 	@$(NODE) --test skills/new-website/scripts/tests/cloudflare-check.test.mjs skills/new-website/scripts/tests/cloudflare-check-workers.test.mjs skills/new-website/scripts/tests/cloudflare-setup.test.mjs skills/new-website/scripts/tests/move-to-workers.test.mjs
+
+test-motion: ## run the website-motion tests: the template spec on a page built from SKILL.md §2, then on that snippet with a line deleted at a time (Node; needs `npm ci` in skills/new-website/templates/astro and `npx playwright install chromium`; without the install they skip, with MOTION_FIXTURE_REQUIRED=1 they fail). Not part of check/package
+	@$(NODE) --test skills/website-motion/tests/motion-fixture.test.mjs
 
 test-create: ## run the create-croftweaver tests (the `npm create croftweaver` installer; needs node and a git checkout, and on macOS and Linux zip and tar for one test; a stub of the release download on 127.0.0.1, no real requests). Not part of check/package: the handoff zip does not hold packages/
 	@cd packages/create-croftweaver && $(NODE) --test

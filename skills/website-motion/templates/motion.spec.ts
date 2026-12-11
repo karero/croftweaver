@@ -31,6 +31,24 @@ const CONFIG = {
    * not a convenience.
    */
   motionExceptions: [] as string[],
+  /**
+   * The class the reveal script puts on a heading it hides (§2 of the skill uses
+   * `reveal`). The tests read the class, not the opacity: a heading hidden and
+   * revealed again within one frame shows full opacity by `load`, and the class
+   * is the only trace left.
+   */
+  revealClass: 'reveal',
+  /**
+   * The viewports the above-the-fold check runs at. On a site whose hero fills
+   * the screen no heading is on screen at any of them, so that check alone looks
+   * at nothing; the test therefore also reports a page taller than itself (see
+   * there). These viewports cover the sites where a heading is on screen at load.
+   */
+  foldViewports: [
+    { width: 1280, height: 720 },
+    { width: 390, height: 844 },
+    { width: 1920, height: 1080 },
+  ],
 };
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -68,34 +86,30 @@ test.describe('with motion enabled', () => {
     await page.goto('/');
     await page.waitForLoadState('load');
 
-    // Two properties at load, and NOT "every below-fold target is hidden" — the
-    // reveal pairs a heading with only its first following subtitle, so a section
-    // with two subtitles legitimately leaves one alone. Asserting equality there
-    // fails on correct code.
-    const { belowFold, hiddenTotal, hiddenAboveFold } = await page.evaluate((sel) => {
-      const hiddenNow = (el: Element) => {
-        const s = getComputedStyle(el);
-        return s.display === 'none' || s.visibility !== 'visible' || parseFloat(s.opacity) === 0;
-      };
+    // The effect has to be doing something, or the scroll-through below proves
+    // nothing. NOT "every below-fold target is hidden": the reveal pairs a heading
+    // with only its first following subtitle, so a section with two subtitles
+    // legitimately leaves one alone. Skipped rather than failed when there is
+    // nothing to hide. (What is on screen at load is the next test's business.)
+    const { belowFold, hiddenTotal, marked } = await page.evaluate(({ sel, cls }) => {
       const els = [...document.querySelectorAll(sel)];
-      const above = els.filter((e) => e.getBoundingClientRect().top < window.innerHeight);
       return {
-        belowFold: els.length - above.length,
-        hiddenTotal: els.filter(hiddenNow).length,
-        hiddenAboveFold: above.filter(hiddenNow).length,
+        belowFold: els.filter((e) => e.getBoundingClientRect().top >= window.innerHeight).length,
+        hiddenTotal: els.filter((el) => {
+          const s = getComputedStyle(el);
+          return s.display === 'none' || s.visibility !== 'visible' || parseFloat(s.opacity) === 0;
+        }).length,
+        marked: document.querySelectorAll('.' + cls).length,
       };
-    }, CONFIG.revealTargets);
-
-    // Anything already on screen must be left alone, or it visibly flashes out
-    // and fades back in on load. This one holds at any viewport.
-    expect(hiddenAboveFold, 'a heading already on screen was hidden — it will flash on load')
-      .toBe(0);
-    // And the effect has to be doing something, or the scroll-through below
-    // proves nothing. Skipped rather than failed when there is nothing to hide.
+    }, { sel: CONFIG.revealTargets, cls: CONFIG.revealClass });
     test.skip(belowFold === 0,
       'no headings below the fold at this viewport — guard not applicable');
     expect(hiddenTotal, 'nothing was hidden despite headings below the fold — effect not running')
       .toBeGreaterThan(0);
+    // Ties CONFIG.revealClass to the page. If the site's script uses another class
+    // name, every class check in this file would look at nothing and pass.
+    expect(marked, `no element carries "${CONFIG.revealClass}" although headings are hidden — ` +
+      'set CONFIG.revealClass to the class the reveal script adds').toBeGreaterThan(0);
 
     await page.evaluate(async () => {
       document.documentElement.style.scrollBehavior = 'auto';
@@ -114,6 +128,47 @@ test.describe('with motion enabled', () => {
         timeout: 5000,
       })
       .toEqual([]);
+  });
+
+  test('no heading already on screen at load is hidden, at any viewport', async ({ page }) => {
+    // Anything on screen at load must be left alone, or it visibly flashes out and
+    // fades back in. Reads the class, not the opacity: a heading hidden and
+    // revealed again within one frame shows full opacity by `load`.
+    const hiddenNow = () => page.evaluate(({ sel, cls }) =>
+      [...document.querySelectorAll(sel)].filter((el) => {
+        const s = getComputedStyle(el);
+        return el.classList.contains(cls) || s.display === 'none' ||
+          s.visibility !== 'visible' || parseFloat(s.opacity) === 0;
+      }).map((e) => (e.textContent ?? '').trim().slice(0, 40)),
+    { sel: CONFIG.revealTargets, cls: CONFIG.revealClass });
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    for (const size of CONFIG.foldViewports) {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      await page.waitForLoadState('load');
+      const onScreen = await page.evaluate((sel) => [...document.querySelectorAll(sel)]
+        .filter((e) => e.getBoundingClientRect().top < window.innerHeight)
+        .map((e) => (e.textContent ?? '').trim().slice(0, 40)), CONFIG.revealTargets);
+      expect((await hiddenNow()).filter((t) => onScreen.includes(t)),
+        `a heading already on screen at ${size.width}x${size.height} was hidden — it flashes on load`)
+        .toEqual([]);
+    }
+
+    // The viewports above can all be filled by the hero, so that loop alone may
+    // look at nothing: with the fold check deleted it still passes. Report a
+    // window taller than any page instead, so that every heading is "on screen"
+    // by the script's own measure, and none may be hidden. A script that measures
+    // the fold some other way than window.innerHeight needs that way stubbed here.
+    await page.addInitScript(() =>
+      Object.defineProperty(window, 'innerHeight', { get: () => 1e6 }));
+    await page.setViewportSize(CONFIG.foldViewports[0]);
+    await page.goto('/');
+    await page.waitForLoadState('load');
+    expect(await page.locator(CONFIG.revealTargets).count(), 'no reveal target to look at')
+      .toBeGreaterThan(0);
+    expect(await hiddenNow(), 'a heading was hidden although the window was taller than the page — ' +
+      'the fold check is missing, or measures something other than window.innerHeight').toEqual([]);
   });
 
   test('reveal targets are visible when printing', async ({ page }) => {
@@ -151,6 +206,14 @@ test.describe('with reduced motion', () => {
 
     expect(await hiddenTargets(page), 'content hidden despite reduced motion').toEqual([]);
 
+    // The script's own bail. Under reduce it must add nothing: the CSS override
+    // below is the second line of defence, and without this the first one can be
+    // deleted unnoticed. The test above ties the class name to the page, so
+    // this count is not zero for want of looking.
+    expect(await page.locator('.' + CONFIG.revealClass).count(),
+      `the reveal script added "${CONFIG.revealClass}" under reduced motion — its bail is gone`)
+      .toBe(0);
+
     // scroll-behavior is not an animation, so getAnimations below cannot see it.
     // It has to be asserted on its own or a smooth-scrolling page passes while
     // sitting idle — which is exactly the scaffold's default.
@@ -185,17 +248,17 @@ test.describe('with reduced motion', () => {
     // the reveal's JS bails under reduce, so the hiding class is never added and
     // the stylesheet path is never exercised. Force it on to prove the CSS
     // itself honours the preference.
-    const forced = await page.evaluate((sel) => {
+    const forced = await page.evaluate(({ sel, cls }) => {
       // The whole selector, not just its first comma-separated part: a config
       // whose first selector matches nothing would otherwise skip this silently.
       const el = document.querySelector(sel);
       if (!el) return null;
-      el.classList.add('reveal');
+      el.classList.add(cls);
       const s = getComputedStyle(el);
       const state = { display: s.display, visibility: s.visibility, opacity: s.opacity };
-      el.classList.remove('reveal');
+      el.classList.remove(cls);
       return state;
-    }, CONFIG.revealTargets);
+    }, { sel: CONFIG.revealTargets, cls: CONFIG.revealClass });
     expect(forced, 'no reveal target found to force the CSS path against').not.toBeNull();
     expect(forced, 'the .reveal rule still hides under reduced motion — is the override ' +
       'placed BEFORE the rule it overrides?')
