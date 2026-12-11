@@ -75,16 +75,17 @@ async function markedTargets(page: Page): Promise<number> {
 
 // The class checks below read CONFIG.revealClass. A wrong name makes every one of
 // them look at nothing and pass, so the tests that rely on it call this first: it
-// fails unless the script marks something on this page at the first viewport.
+// fails unless the script marks something on this page. It looks at a short window,
+// so that headings sit below the fold even on a page whose headings all fit
+// above the first of CONFIG.foldViewports.
 async function requireClassOnPage(page: Page): Promise<void> {
-  await page.setViewportSize(CONFIG.foldViewports[0]);
+  await page.setViewportSize({ width: 1280, height: 400 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   await page.waitForLoadState('load');
-  expect(await markedTargets(page), `no reveal target carries "${CONFIG.revealClass}" at ` +
-    `${CONFIG.foldViewports[0].width}x${CONFIG.foldViewports[0].height} — set CONFIG.revealClass ` +
-    'to the class the reveal script adds (or this site has no heading below the fold here)')
-    .toBeGreaterThan(0);
+  expect(await markedTargets(page), `no reveal target carries "${CONFIG.revealClass}" in a ` +
+    '1280x400 window — set CONFIG.revealClass to the class the reveal script adds, or ' +
+    'the reveal script is not running on this page').toBeGreaterThan(0);
 }
 
 test.beforeEach(async ({ page }) => {

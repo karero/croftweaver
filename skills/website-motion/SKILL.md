@@ -185,8 +185,8 @@ script may measure "below the fold" before that. Measured in Chromium: a load at
 at `load`); a reload had been scrolled back before the script ran, so there the
 early return repairs nothing. It stays as a precaution: Firefox and Safari were
 not measured. The cost is no reveal on a reload. A page the browser restores whole
-from its back/forward cache runs no script again and is kept as it was, hidden
-headings included; they still reveal as the visitor scrolls to them.
+from its back/forward cache runs no script again and is kept as it was; that case
+was not tested.
 
 ---
 
