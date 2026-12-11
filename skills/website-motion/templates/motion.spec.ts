@@ -75,9 +75,10 @@ async function markedTargets(page: Page): Promise<number> {
 
 // The class checks below read CONFIG.revealClass. A wrong name makes every one of
 // them look at nothing and pass, so the tests that rely on it call this first: it
-// fails unless the script marks something on this page. It looks at a short window,
-// so that headings sit below the fold even on a page whose headings all fit
-// above the first of CONFIG.foldViewports.
+// fails unless the script marks something on this page. It looks at a short window
+// so that a page long enough to want a reveal has headings below the fold. A page
+// whose headings all sit in the first 400px has nothing to reveal and fails here,
+// on purpose and with a message that says why.
 async function requireClassOnPage(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 400 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });

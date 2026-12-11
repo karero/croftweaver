@@ -282,9 +282,10 @@ nothing says so: the effect is simply missing there.
 **A Content-Security-Policy without `'unsafe-inline'` in `script-src`** blocks
 both blocks as an inline `<script>`. If its `script-src` allows `'self'`, put them
 in a same-origin `.js` file (`defer`, or added to a file the site already loads);
-under a nonce- or hash-only policy, give the inline script its nonce or hash
-instead. The starter's own policy allows inline scripts, so this is only for a
-site that has tightened it.
+checked in Chromium: under `script-src 'self'` an inline script is blocked and a
+same-origin file runs. A nonce- or hash-only policy is not covered here. The
+starter's own policy allows inline scripts, so this is only for a site that has
+tightened it.
 
 ## 4. The a11y gate has to change, or it gets quietly weaker
 
