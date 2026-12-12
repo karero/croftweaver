@@ -118,6 +118,10 @@ of factors that can identify content with good E-E-A-T is useful", and that of t
 - **Experience/Expertise:** named authors with a real bio and a stable schema
   `@id`; first-hand specifics and dates; inline citations on claim-heavy copy
   (what a citation holds: **Claims on the page**, below).
+- **Proof others gave you:** a certification, a licence, a membership of a chamber
+  or trade body, an award, an article about the business. Name each with its year,
+  and link it to the page of whoever gave it, where a reader can check it. Show only
+  what you can prove; if there is none, leave it out.
 - **Authoritativeness:** `sameAs` profiles that actually resolve (LinkedIn,
   GitHub, public register); Organization schema; corroborating external mentions.
 - **Trust:** imprint/legal entity page, clear contact, privacy page, last-updated

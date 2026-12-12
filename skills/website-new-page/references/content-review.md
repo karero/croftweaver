@@ -37,8 +37,10 @@ someone else, and does it keep that one meaning?
 > name the page type from the brief: an article that answers a question, a home page, a product
 > or service page, a contact or legal page. Judge each point below by that type. An article that
 > targets a question needs depth and an FAQ. A home page or a contact page needs neither: it
-> must say in its first screen who it is for, what it offers and what to do next. Compare it
-> only with pages of its own type. Then judge three things.
+> must say in its first screen who it is for, what it offers and what to do next. A product or
+> service page must say in sentences who it is for, what problem it solves, and when it is the
+> right choice and when it is not; a list of features or specifications may sit beside that, but
+> does not replace it. Compare it only with pages of its own type. Then judge three things.
 >
 > 1. THE READER. Does the page answer the question the reader brought, at the depth they need,
 > before they give up? Is a picture the faster way to explain something, and does the document
