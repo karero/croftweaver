@@ -413,7 +413,7 @@ OpenRouter a week's run cost about 0.72 US dollars per site (the Costs section o
 **Goal:** Get cited in "What is [category]?" and "Best [category]" queries.
 
 **Optimize:**
-- Clear product description in first paragraph (what it does, who it's for)
+- Near the top, say in sentences what the product does, who it is for, what problem it solves, and when it is the right choice and when it is not. The tables and figures below add to that; they don't replace it (`website-new-page`'s content review asks the same of a product or service page)
 - Feature comparison tables (you vs. category, not just competitors)
 - Specific metrics ("processes 10,000 transactions/sec" not "blazing fast")
 - Customer count or social proof with numbers
