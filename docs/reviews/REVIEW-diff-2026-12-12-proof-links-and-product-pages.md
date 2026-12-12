@@ -26,8 +26,9 @@ Round 1 was clean under step 6 (a2), so no further round is owed.
 
 ## Why
 
-The ideas note `trust-signals-interview/IDEAS.md` in the private hub weighs the evidence (ideas 1
-and 2). Daniel's go: "Yes, one PR now".
+A magazine interview on how AI picks sources, checked against what the kit already says and
+against the studies `ai-seo` cites. Its points on outside mentions and consistent facts were
+already covered; these were the two gaps. The owner gave the go to build both in one PR.
 
 ## Tests
 
