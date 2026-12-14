@@ -67,7 +67,7 @@ jobs:
             n=$((n + 1))
             case "$f" in
               # whats-new.sh: verify-windows runs the recovery command it prints.
-              skills/new-website/templates/astro/*|skills/new-website/scripts/tests/*|skills/website-scorecard/*|skills/website-contact-form/*|skills/website-hero-carousel/*|skills/website-brand-kit/*|skills/website-tagline/*|scripts/whats-new.sh|scripts/test_served_build.sh|.github/workflows/template-tests.yml) run=true ;;
+              skills/new-website/templates/astro/*|skills/new-website/scripts/tests/*|skills/website-scorecard/*|skills/website-contact-form/*|skills/website-hero-carousel/*|skills/website-brand-kit/*|skills/website-tagline/*|skills/website-motion/*|scripts/whats-new.sh|scripts/test_served_build.sh|.github/workflows/template-tests.yml) run=true ;;
               \"*) run=true ;;
             esac
           done <<EOF
@@ -234,6 +234,11 @@ jobs:
           perl -pi -e "s/^  name: 'Example',/  name: 'Example Site',/" src/config.ts
           grep -q "^  name: 'Example Site'," src/config.ts
           node scripts/make-icons.mjs --setup
+      # The website-motion template spec, run against a page built from SKILL.md §2's own code,
+      # then again with one line of that snippet deleted at a time: each deletion must turn its
+      # guarding spec red. It borrows this install's Playwright and the browser installed above.
+      - name: The website-motion spec on the §2 snippet, and on the snippet with a line deleted
+        run: MOTION_FIXTURE_REQUIRED=1 node --test ../../../website-motion/tests/motion-fixture.test.mjs
       - name: Run template test suite
         run: npm test
       # The shipped orphan-exempt.txt lists nothing, so a green run alone cannot show that
