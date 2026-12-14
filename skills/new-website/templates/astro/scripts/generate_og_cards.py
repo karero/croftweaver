@@ -206,7 +206,7 @@ def build_page(slug: str, title: str, subtitles: list[str]) -> Path:
         lh, top = round(size * 1.12), 196 + 30
         bottoms = [top + i * lh + fnt.getbbox(ln)[3] for i, ln in enumerate(lines)]
         bottoms += [top + len(lines) * lh + 10 + i * 40 + sub_font.getbbox(sub)[3] for i, sub in enumerate(subs)]
-        return max(bottoms) <= H - 52 - 16
+        return max(bottoms, default=0) <= H - 52 - 16  # no text at all: a brand-only card
 
     fnt, lines, size = fit_title(draw, title, text_w, fits_height=fits_height)
     lh = round(size * 1.12)

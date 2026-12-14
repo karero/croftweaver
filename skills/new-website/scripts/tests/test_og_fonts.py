@@ -156,6 +156,10 @@ class Layout(unittest.TestCase):
         lowest = max(b[3] for t, b, _ in drawn if t != "example.com")
         self.assertLess(lowest, footer[0][1], f"text reaches the footer: {drawn}")
 
+    def test_a_card_with_no_title_or_subtitle_still_draws(self):
+        drawn = self.boxes("", [])
+        self.assertEqual([t for t, _, _ in drawn], ["Your Brand", "example.com"], drawn)
+
     def test_a_card_that_cannot_clear_the_footer_stops(self):
         with tempfile.TemporaryDirectory() as d:
             og = load(site_copy(Path(d)))
