@@ -149,5 +149,22 @@ class Layout(unittest.TestCase):
         self.assertEqual(short, [84], "a title with room kept to the largest size")
         self.assertTrue(long and long[0] < 84, f"the long title did not shrink: {long}")
 
+    def test_marks_below_a_letter_count_toward_the_height(self):
+        dots = chr(0x323) * 8  # combining dots below: ink deeper than any plain letter
+        drawn = self.boxes(LONG_TITLE + " More words.", ["first", "g" + dots])
+        footer = [b for t, b, _ in drawn if t == "example.com"]
+        lowest = max(b[3] for t, b, _ in drawn if t != "example.com")
+        self.assertLess(lowest, footer[0][1], f"text reaches the footer: {drawn}")
+
+    def test_a_card_that_cannot_clear_the_footer_stops(self):
+        with tempfile.TemporaryDirectory() as d:
+            og = load(site_copy(Path(d)))
+            if og._REG is None:
+                self.skipTest("no font of the generator's list is installed here")
+            og.DEFAULT_SUBTITLES = ["first", "g" + chr(0x323) * 60]
+            msg = exit_message(og.main)
+            self.assertIsNotNone(msg, "the card was drawn over the footer")
+            self.assertIn("reach the footer even at 52pt", msg)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
