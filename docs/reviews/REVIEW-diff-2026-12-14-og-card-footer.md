@@ -37,4 +37,7 @@ sites. `docs/BUGLOG.md` row of 2026-12-11.
 - `python3 skills/new-website/scripts/tests/test_og_fonts.py`: 9 tests, OK. With main's generator
   swapped back in, the layout tests fail (subtitle ink to y=593, footer from y=583).
 - Brand-kit tests `test_site_edits.py` and `test_e2e_site.py`: OK (their skips need a Node install).
-- `make check` on the reviewed change: see the pull request.
+- `make check` on a2a3a9a4: exit 0.
+- CI on #682 found that `test_a_card_that_cannot_clear_the_footer_stops` depended on the font: stacked marks
+  below a letter grew the ink on macOS's Helvetica Neue but not on DejaVu Sans, which CI installs, so the card fit
+  and never stopped. The test now shortens the card instead, which no font can fit. A test-only change.

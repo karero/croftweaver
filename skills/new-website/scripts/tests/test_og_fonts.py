@@ -165,10 +165,14 @@ class Layout(unittest.TestCase):
             og = load(site_copy(Path(d)))
             if og._REG is None:
                 self.skipTest("no font of the generator's list is installed here")
-            og.DEFAULT_SUBTITLES = ["first", "g" + chr(0x323) * 60]
+            # A shorter card, so no title fits at the smallest size on any font (stacked marks
+            # grew the ink on macOS's font but not on DejaVu Sans, which CI uses).
+            og.H = 420
+            og.DEFAULT_TITLE, og.DEFAULT_SUBTITLES = LONG_TITLE, ["first", "second"]
             msg = exit_message(og.main)
             self.assertIsNotNone(msg, "the card was drawn over the footer")
             self.assertIn("reach the footer even at 52pt", msg)
+            self.assertFalse((Path(d) / "public").exists(), "a card was written before the stop")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
