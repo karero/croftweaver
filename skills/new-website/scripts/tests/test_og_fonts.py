@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the font choice in the starter's scripts/generate_og_cards.py (needs Pillow).
+"""Tests for the starter's scripts/generate_og_cards.py: its fonts and its layout (needs Pillow).
 
     python3 skills/new-website/scripts/tests/test_og_fonts.py
 
@@ -103,6 +103,51 @@ class WithAFont(unittest.TestCase):
             self.assertIn(f"  font: {og._REG[0]}", out.getvalue())
             self.assertTrue((d / "public/images/og/default.jpg").exists())
 
+
+# The title wrapped to three lines at the largest size, with two subtitles under it.
+LONG_TITLE = "Build a complete website with AI. Croftweaver is free."
+
+
+class Layout(unittest.TestCase):
+    """Why: a three-line title at full size pushed two subtitles into the footer url, and
+    --check passed the card. The title must shrink until everything ends above the footer."""
+
+    def boxes(self, title, subtitles):
+        with tempfile.TemporaryDirectory() as d:
+            og = load(site_copy(Path(d)))
+            if og._REG is None:
+                if os.environ.get("OG_FONTS_REQUIRE_FONT") == "1":
+                    self.fail("no font of the generator's list is installed here")
+                self.skipTest("no font of the generator's list is installed here")
+            og.DEFAULT_TITLE, og.DEFAULT_SUBTITLES, og.SITE_URL_LABEL = title, subtitles, "example.com"
+            drawn, real = [], og.ImageDraw.ImageDraw.text
+
+            def record(draw, xy, text, *a, **k):
+                drawn.append((text, draw.textbbox(xy, text, font=k.get("font")), k.get("font").size))
+                return real(draw, xy, text, *a, **k)
+
+            og.ImageDraw.ImageDraw.text = record
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    og.main()  # the path `npm run og` takes
+            finally:
+                og.ImageDraw.ImageDraw.text = real
+            return drawn
+
+    def test_a_long_title_and_two_subtitles_end_above_the_footer(self):
+        drawn = self.boxes(LONG_TITLE, ["Weave websites that rank,", "on Google and in AI answers."])
+        footer = [b for t, b, _ in drawn if t == "example.com"]
+        self.assertEqual(len(footer), 1, drawn)
+        lowest = max(b[3] for t, b, _ in drawn if t != "example.com")
+        self.assertLess(lowest, footer[0][1], f"text reaches the footer: {drawn}")
+        self.assertIn("Weave websites that rank,", [t for t, _, _ in drawn], "a subtitle was not drawn")
+
+    def test_only_a_title_that_does_not_fit_shrinks(self):
+        subs = ["One line,", "and another."]
+        short = [z for t, _, z in self.boxes("Short title.", subs) if t == "Short title."]
+        long = [z for t, _, z in self.boxes(LONG_TITLE, subs) if t.startswith("Build")]
+        self.assertEqual(short, [84], "a title with room kept to the largest size")
+        self.assertTrue(long and long[0] < 84, f"the long title did not shrink: {long}")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

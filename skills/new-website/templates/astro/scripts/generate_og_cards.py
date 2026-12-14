@@ -135,8 +135,8 @@ def wrap(draw, text, fnt, max_w):
     return lines
 
 
-def fit_title(draw, text, max_w, max_lines=3, hi=84, lo=52):
-    """Largest bold size that wraps `text` into ≤ max_lines AND fits max_w.
+def fit_title(draw, text, max_w, max_lines=3, hi=84, lo=52, fits_height=lambda fnt, lines, size: True):
+    """Largest bold size that wraps `text` into ≤ max_lines, fits max_w and passes fits_height.
 
     Line count alone is not enough: wrap() splits on whitespace, so one long
     unbreakable word (a German compound like "Suchmaschinenoptimierung") becomes
@@ -146,7 +146,8 @@ def fit_title(draw, text, max_w, max_lines=3, hi=84, lo=52):
     for size in range(hi, lo - 1, -2):
         fnt = font(True, size)
         lines = wrap(draw, text, fnt, max_w)
-        if len(lines) <= max_lines and all(draw.textlength(ln, font=fnt) <= max_w for ln in lines):
+        if (len(lines) <= max_lines and all(draw.textlength(ln, font=fnt) <= max_w for ln in lines)
+                and fits_height(fnt, lines, size)):
             return fnt, lines, size
     # Nothing fits, even at the smallest size. Fail loud instead of drawing
     # off-card (deliberately unconditional, not gated behind --check: that flag
@@ -191,8 +192,20 @@ def build_page(slug: str, title: str, subtitles: list[str]) -> Path:
     # wordmark
     draw.text((MARGIN, 54), BRAND_NAME, font=font(True, 30), fill=TITLE_COL)
 
-    # title
-    fnt, lines, size = fit_title(draw, title, text_w)
+    # title: shrink until the title and the subtitles under it end above the footer url
+    sub_font = font(False, 30)
+    subs = subtitles[:2]
+    probe = "Agjpqy"  # tall and deep letters: the lowest ink a line can have
+
+    def fits_height(fnt, lines, size):
+        top = 196 + 30
+        if subs:
+            bottom = top + len(lines) * round(size * 1.12) + 10 + (len(subs) - 1) * 40 + sub_font.getbbox(probe)[3]
+        else:
+            bottom = top + (len(lines) - 1) * round(size * 1.12) + fnt.getbbox(probe)[3]
+        return bottom <= H - 52 - 16
+
+    fnt, lines, size = fit_title(draw, title, text_w, fits_height=fits_height)
     lh = round(size * 1.12)
     y = 196
     draw.rounded_rectangle((MARGIN, y, MARGIN + 64, y + 7), radius=3, fill=ACCENT)
@@ -203,8 +216,7 @@ def build_page(slug: str, title: str, subtitles: list[str]) -> Path:
 
     # subtitles — same width rule as the title: never draw past the text area
     # (long German compounds clip here just as silently as they did in titles).
-    sub_font = font(False, 30)
-    for i, sub in enumerate(subtitles[:2]):
+    for i, sub in enumerate(subs):
         if draw.textlength(sub, font=sub_font) > text_w:
             sys.exit(
                 f"OG card OVERFLOW: subtitle {sub!r} is wider than the {text_w}px "
