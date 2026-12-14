@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -452,6 +453,39 @@ class HiddenTextSkippedByDefault(Base):
         self.assertEqual(r.returncode, 0)
         flat = " ".join(r.stdout.split())
         self.assertIn("nav,footer,aside,.vh,.sr-only,.visually-hidden", flat)
+
+
+class FaqHeadingNames(Base):
+    def heading_changed(self, heading):
+        draft = self.changed_draft("## Frequently asked questions", "## " + heading)
+        page = self.changed_page(">Frequently asked questions<", ">" + heading + "<")
+        return self.run_check(draft, page)
+
+    def test_a_german_faq_heading_is_compared_with_the_schema(self):
+        # Why: the toolkit builds German sites too; a draft FAQ the script does not read leaves the
+        # schema unchecked for every German page.
+        for heading in ("Häufige Fragen", "Häufig gestellte Fragen", "HÄUFIGE FRAGEN", "FAQs", "FAQ",
+                        unicodedata.normalize("NFD", "Häufige Fragen")):
+            code, out, err = self.heading_changed(heading)
+            self.assertEqual((code, err), (0, ""), heading + out)
+            self.assertIn("draft: 25 sentences, 2 FAQ; built: 25 sentences, 2 FAQ in the schema", out)
+
+    def test_a_german_faq_that_differs_from_the_schema_is_reported(self):
+        # Why: reading the pairs is only useful if a difference then shows.
+        draft = self.changed_draft("## Frequently asked questions", "## Häufige Fragen")
+        page = self.changed_page("Frequently asked questions", "Häufige Fragen")
+        page = self.write("p2.html", read(page).replace("How often should I feed", "How seldom should I feed"))
+        code, out, _ = self.run_check(draft, page)
+        self.assertEqual(code, 1, out)
+        self.assertIn('FAQ schema: draft has "How often should I feed my starter?"', out)
+
+    def test_another_heading_about_questions_is_not_a_faq_section(self):
+        # Why: only the named headings open a FAQ; a looser match would swallow ordinary sections.
+        for heading in ("Fragen und Antworten zur Preisgestaltung", "Häufige Fragen zu Preisen",
+                        "Questions fréquentes"):
+            code, out, _ = self.heading_changed(heading)
+            self.assertEqual(code, 1, heading + out)
+            self.assertIn("draft: 25 sentences, 0 FAQ;", out)
 
 
 if __name__ == "__main__":
