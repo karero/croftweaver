@@ -162,13 +162,14 @@ def fit_title(draw, text, max_w, max_lines=3, hi=84, lo=52, fits_height=lambda f
             f"even at the smallest size ({lo}pt). Shorten the title, or insert a "
             f"space at a natural compound boundary (e.g. 'Suchmaschinen Optimierung')."
         )
-    # Same fail-loud rule vertically: > max_lines at the smallest size would push
-    # the title into the subtitles/footer and off the card bottom.
+    # Lines that fit the width and the count failed only fits_height: text would reach the footer.
     if len(lines) <= max_lines:
         sys.exit(
             f"OG card OVERFLOW: the title and its subtitles reach the footer even at {lo}pt. "
             f"Shorten the title or a subtitle."
         )
+    # Same fail-loud rule vertically: > max_lines at the smallest size would push
+    # the title into the subtitles/footer and off the card bottom.
     sys.exit(
         f"OG card OVERFLOW: title needs {len(lines)} lines even at {lo}pt "
         f"(max {max_lines}). Shorten the title — it will not fit the card."
