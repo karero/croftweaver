@@ -15,7 +15,7 @@ automatically and don't need this.)
 Tell the site owner what you're about to do and why (a build-tooling version bump, not a
 content or design change), and confirm they want it now rather than later.
 
-Check the computer's Node first. `node --version` must be 22.23.5 or newer on Node 22, 24.22.3 or newer on Node 24, or 26.13.1 or newer (Node 23 and 25 are not supported).
+Check the computer's Node first. `node --version` must be 22.24.0 or newer on Node 22, 24.24.0 or newer on Node 24, or 26.15.0 or newer (Node 23 and 25 are not supported).
 SETUP.md has the details; update Node before the bump when it is older.
 
 ## Steps
