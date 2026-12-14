@@ -1,16 +1,18 @@
 # DIFF review: share cards keep the subtitles above the footer (2026-12-14)
 
-Base `04247b01` (origin/main). Normal depth, Codex alone (`--seat codex`, REVIEW-RULES). The change
-edits a script every new site's starter ships, so it is never Light. The script's warning that the
-standard pair was not met applies.
+Base `04247b01` (origin/main). Normal depth, Codex alone (`--seat codex`, REVIEW-RULES), plus the
+host's fresh-eyes pass (a Sonnet subagent that did not write the change). The change edits a script
+every new site's starter ships, so it is never Light. The script's warning that the standard pair was
+not met applies. The fresh-eyes pass belongs in round 1; it ran late, after round 3, on the final diff.
 
 | Round | Reviewer | BUG / RISK / NIT | What came back |
 |---|---|---|---|
 | 1 | Codex | 1 / 0 / 0 | a fixed probe string did not bound every string: stacked marks below a letter still reached the footer |
 | 2 | Codex | 1 / 0 / 0 | the round-1 fix crashed on an empty title with no subtitles, where the old layout drew a brand-only card |
 | 3 | Codex | 0 / 0 / 0 | no findings; earned by round 2's BUG, which this change had introduced |
+| late | fresh-eyes | 0 / 0 / 2 | a comment above the wrong exit; this trail's open `make check` line |
 
-Tokens and time: Codex 41,628 (126 s), 33,042 (96 s), 32,188 (75 s).
+Tokens and time: Codex 41,628 (126 s), 33,042 (96 s), 32,188 (75 s). Fresh-eyes 85,510 (23 s).
 
 ## Findings
 
@@ -18,6 +20,8 @@ Tokens and time: Codex 41,628 (126 s), 33,042 (96 s), 32,188 (75 s).
 |---|---|---|---|---|
 | F1-01 | BUG | Codex | `"Agjpqy"` does not bound all text; a subtitle of `g` with eight combining dots below reached the footer and `--check` passed | fixed: the height test measures the real title lines and subtitles where they are drawn; a test runs the reviewer's case, and a card that cannot clear the footer at 52pt stops with a message (tested) |
 | F2-01 | BUG | Codex | `max(bottoms)` raised `ValueError` for an empty title with no subtitles | fixed: `max(bottoms, default=0)`; a test runs `main()` on that card |
+| F4-01 | NIT | fresh-eyes | the "more than three lines" comment sat above the new height-only exit | fixed: each exit has its own comment |
+| F4-02 | NIT | fresh-eyes | the trail's `make check` line was still open | fixed: the result is below |
 
 Each round listed one UNVERIFIABLE item: the full test runs were reported, not rerun by the
 reviewer. The repo's own checks below settle them.
