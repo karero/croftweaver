@@ -25,7 +25,7 @@
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",
     "astro": "^7.4.13",
-    "node-html-parser": "^9.0.7"
+    "node-html-parser": "^9.0.22"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
@@ -34,6 +34,11 @@
     "@types/node": "^26.6.11",
     "typescript": "^6.0.3",
     "wrangler": "4.171.0"
+  },
+  "overrides": {
+    "svgo": {
+      "css-what": "^8.1.0"
+    }
   },
   "allowScripts": {
     "fsevents@2.3.3": true,
