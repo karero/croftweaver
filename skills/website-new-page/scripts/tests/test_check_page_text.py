@@ -462,8 +462,8 @@ class FaqHeadingNames(Base):
         return self.run_check(draft, page)
 
     def test_a_german_faq_heading_is_compared_with_the_schema(self):
-        # Why: the toolkit builds German sites too; a draft FAQ the script does not read leaves the
-        # schema unchecked for every German page.
+        # Why: the toolkit builds German sites too; a draft FAQ the script does not read fails a
+        # German page whose schema matches, and passes one whose schema is missing.
         for heading in ("Häufige Fragen", "Häufig gestellte Fragen", "HÄUFIGE FRAGEN", "FAQs", "FAQ",
                         unicodedata.normalize("NFD", "Häufige Fragen")):
             code, out, err = self.heading_changed(heading)
