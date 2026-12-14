@@ -10,8 +10,9 @@ standard pair was not met applies. Gate `20261214T150357Z-11652`.
 | 1 | Codex | 1 / 2 / 0 | the release-notes row's manual fix left `node-html-parser`'s old path; its removal condition was too weak; svgo with `css-what` 8 unmeasured |
 | 1 | fresh-eyes | 0 / 1 / 2 | svgo with `css-what` 8 unmeasured; "no fixed svgo release yet" undated; the advisory not readable from the sandbox |
 | 2 | Codex | 1 / 1 / 0 | the row said a sync brings the fix; the svgo comparison was a summary, not kept |
+| 3 | Codex | 0 / 1 / 0 | earned by F2-01; the comparison ran on Node 26 only |
 
-Tokens and time: Codex 63,055 (93 s), 58,528 (78 s). Fresh-eyes 93,075 (46 s).
+Tokens and time: Codex 63,055 (93 s), 58,528 (78 s), 46,753 (81 s). Fresh-eyes 93,075 (46 s).
 
 ## Findings
 
@@ -24,6 +25,9 @@ Tokens and time: Codex 63,055 (93 s), 58,528 (78 s). Fresh-eyes 93,075 (46 s).
 | F1-05 | NIT | fresh-eyes | the Node advisory's content rests on a page the reviewer could not read | refuted: the session read it on 2026-12-14 (title "Wednesday, December 9, 2026 Security Releases"; 17 CVEs, 4 High; fixed in 22.24.0, 24.24.0, 26.15.0) |
 | F2-01 | BUG | Codex | the row said an existing site takes the fix with the next sync; `whats-new.sh` leaves a site's own `package.json` alone | fixed: the row says the owner makes the change by hand |
 | F2-02 | RISK | Codex | the comparison was a summary, not kept | fixed: the script and its output are in `svgo-css-what-2026-12-14/` |
+| F3-01 | RISK | Codex | the comparison ran on Node 26 only, not on 22 or 24 | re-sorted: rare. Both libraries are plain JavaScript, loaded through the same ESM import on every line, and CI builds the starter on 22 and 24. BUGLOG row of 2026-12-14 |
+
+Round 3 had no BUG and its one RISK was re-sorted as rare, so no round 4 is owed.
 
 ## The svgo comparison
 
