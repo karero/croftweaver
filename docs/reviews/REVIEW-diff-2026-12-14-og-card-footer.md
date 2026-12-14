@@ -1,0 +1,36 @@
+# DIFF review: share cards keep the subtitles above the footer (2026-12-14)
+
+Base `04247b01` (origin/main). Normal depth, Codex alone (`--seat codex`, REVIEW-RULES). The change
+edits a script every new site's starter ships, so it is never Light. The script's warning that the
+standard pair was not met applies.
+
+| Round | Reviewer | BUG / RISK / NIT | What came back |
+|---|---|---|---|
+| 1 | Codex | 1 / 0 / 0 | a fixed probe string did not bound every string: stacked marks below a letter still reached the footer |
+| 2 | Codex | 1 / 0 / 0 | the round-1 fix crashed on an empty title with no subtitles, where the old layout drew a brand-only card |
+| 3 | Codex | 0 / 0 / 0 | no findings; earned by round 2's BUG, which this change had introduced |
+
+Tokens and time: Codex 41,628 (126 s), 33,042 (96 s), 32,188 (75 s).
+
+## Findings
+
+| Id | Sev | Source | Finding | Status |
+|---|---|---|---|---|
+| F1-01 | BUG | Codex | `"Agjpqy"` does not bound all text; a subtitle of `g` with eight combining dots below reached the footer and `--check` passed | fixed: the height test measures the real title lines and subtitles where they are drawn; a test runs the reviewer's case, and a card that cannot clear the footer at 52pt stops with a message (tested) |
+| F2-01 | BUG | Codex | `max(bottoms)` raised `ValueError` for an empty title with no subtitles | fixed: `max(bottoms, default=0)`; a test runs `main()` on that card |
+
+Each round listed one UNVERIFIABLE item: the full test runs were reported, not rerun by the
+reviewer. The repo's own checks below settle them.
+
+## Why
+
+A three-line title at the largest size with two subtitles drew the second subtitle over the footer
+url, and `--check` passed the card. Found while drafting a share card for one of the maintainer's
+sites. `docs/BUGLOG.md` row of 2026-12-11.
+
+## Tests
+
+- `python3 skills/new-website/scripts/tests/test_og_fonts.py`: 9 tests, OK. With main's generator
+  swapped back in, the layout tests fail (subtitle ink to y=593, footer from y=583).
+- Brand-kit tests `test_site_edits.py` and `test_e2e_site.py`: OK (their skips need a Node install).
+- `make check` on the reviewed change: see the pull request.
