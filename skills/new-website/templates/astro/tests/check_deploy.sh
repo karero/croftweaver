@@ -294,7 +294,7 @@ for e in "$site"/node_modules/.bin/*; do
   ln -s "$target" "$copy/node_modules/.bin/$(basename "$e")"
 done
 # Each call also appends to wrangler-calls.log, which the banner check reads: a call whose output is hidden still counts.
-printf '#!/bin/sh\nif [ "${WRANGLER_HIDE_BANNER-}" = true ]; then h=true; else h=no; fi\necho "stand-in wrangler $* (banner hidden: $h)" | tee -a "%s/wrangler-calls.log"\n' "$work" > "$copy/node_modules/.bin/wrangler"
+printf '#!/bin/sh\nif [ "${WRANGLER_HIDE_BANNER-}" = true ]; then h=true; else h=no; fi\nprintf "stand-in wrangler %%s (banner hidden: %%s)\\n" "$*" "$h" | tee -a "%s/wrangler-calls.log"\n' "$work" > "$copy/node_modules/.bin/wrangler"
 chmod +x "$copy/node_modules/.bin/wrangler"
 fakebin="$work/fakebin"
 mkdir "$fakebin"
@@ -302,12 +302,13 @@ printf '#!/bin/sh\nexit 0\n' > "$fakebin/sleep"
 printf '#!/bin/sh\nfor a; do u="$a"; done\necho "$u" >> "%s/curl.log"\ngit -C "%s" rev-parse HEAD\n' "$work" "$copy" > "$fakebin/curl"
 chmod +x "$fakebin/sleep" "$fakebin/curl"
 
-# deploy.sh runs every Wrangler call of both commands with WRANGLER_HIDE_BANNER=true (run() removes the caller's own).
+# deploy.sh runs every Wrangler call of both commands through node_modules/.bin with WRANGLER_HIDE_BANNER=true
+# (run() removes the caller's own). A call that reaches Wrangler another way is not seen here.
 for m in live preview; do
   if [ "$m" = live ]; then w=deploy; else w=preview; fi
   rm -f "$work/wrangler-calls.log"
   run "banner-$m" "PATH=$fakebin:$PATH" -- "deploy:$m"
-  if [ "$rc" = 0 ] && grep -qF "stand-in wrangler $w (banner hidden: true)" "$work/wrangler-calls.log" && ! grep -qF "(banner hidden: no)" "$work/wrangler-calls.log"; then ok "deploy:$m runs wrangler $w with its banner hidden"; else bad "deploy:$m did not run wrangler $w with WRANGLER_HIDE_BANNER=true (exit $rc):"; sed 's/^/  | /' "$work/banner-$m.log"; echo "  calls the stand-in recorded:"; sed 's/^/  | /' "$work/wrangler-calls.log"; fi
+  if [ "$rc" = 0 ] && grep -qF "stand-in wrangler $w (banner hidden: true)" "$work/wrangler-calls.log" && ! grep -qF "(banner hidden: no)" "$work/wrangler-calls.log"; then ok "deploy:$m runs wrangler $w with its banner hidden"; else bad "deploy:$m did not run wrangler $w with WRANGLER_HIDE_BANNER=true (exit $rc):"; sed 's/^/  | /' "$work/banner-$m.log"; echo "  calls the stand-in recorded:"; [ -f "$work/wrangler-calls.log" ] && sed 's/^/  | /' "$work/wrangler-calls.log"; fi
 done
 
 # live_site <label> <expected curl log> <message part>: the live check on the copy as it is now.

@@ -103,7 +103,8 @@ packages. So this gets the PLAN gate (Codex and GLM 5.3), then the DIFF gate, as
   - the same second call sets `WRANGLER_HIDE_BANNER=false`, `true)false`, or `false`, a newline and
     `x` (each records `banner hidden: no`);
   - a second call without the variable, its output sent to `/dev/null` (the record still holds
-    its `no`).
+    its `no`);
+  - a second call without the variable whose arguments hold `\c`, which an `echo` would cut short.
 - `bash scripts/test_wrangler_banner.sh`: the check passes on the files as they are and fails on a
   bumped pin, a moved header, a range in place of the exact pin, and a missing or doubled header
   line. With the check's version comparison disabled, 2 of its 6 cases fail
@@ -112,6 +113,9 @@ packages. So this gets the PLAN gate (Codex and GLM 5.3), then the DIFF gate, as
 
 ## Not covered
 
+- The deploy check sees only Wrangler calls that go through the site's `node_modules/.bin`, as
+  `npx --no-install` does; a call that reaches Wrangler another way (a global install, `node`
+  on Wrangler's own file) is not seen.
 - No real, logged-in `wrangler deploy` or `wrangler preview` with 4.173.1: no session has a
   Cloudflare login. `--dry-run` stops before Wrangler; `check_deploy.sh` uses a stand-in; the
   captures run the real Wrangler only up to its dry-run exit or its login check.

@@ -22,12 +22,14 @@ Gate `20261215T031911Z-48463`.
 | 5 | GLM 5.3 | 0 / 1 / 1 | the same newline case; the plan's case list leaves out M5 |
 | 6 | Codex | 0 / 1 / 0 | a second call whose output goes to `/dev/null` is not seen by the check |
 | 6 | GLM 5.3 | 0 / 1 / 0 | the same: the check reads only the run's captured output |
+| 7 | Codex | 1 / 0 / 0 | the stand-in's `echo` cuts its line short at a `\c` in the arguments, losing the `no` |
+| 7 | GLM 5.3 | 0 / 1 / 2 | a call that reaches Wrangler outside `node_modules/.bin` is not seen; missing-file noise on failure; the evidence file's header |
 
 Tokens and time: round 1 Codex 66,480 (133 s), GLM 20,923 (116 s), fresh-eyes 135,863 (196 s;
 logged without its token figure, which arrived after the log line). Round 2 Codex 51,297 (88 s),
 GLM 21,389 (89 s), fresh-eyes 139,992 (188 s). Round 3 Codex 63,614 (118 s), GLM 46,635 (237 s),
 fresh-eyes 141,554 (185 s). Round 4 (no fresh-eyes at High past round 3) Codex 71,994 (141 s),
-GLM 27,499 (85 s). Round 5 Codex 50,530 (92 s), GLM 28,069 (122 s). Round 6 Codex 43,416 (88 s), GLM 28,598 (118 s).
+GLM 27,499 (85 s). Round 5 Codex 50,530 (92 s), GLM 28,069 (122 s). Round 6 Codex 43,416 (88 s), GLM 28,598 (118 s). Round 7 Codex 50,123 (121 s), GLM 34,403 (144 s).
 
 ## Findings
 
@@ -76,3 +78,7 @@ GLM 27,499 (85 s). Round 5 Codex 50,530 (92 s), GLM 28,069 (122 s). Round 6 Code
 | F5-01 | BUG | Codex; RISK GLM | a value such as `false`, a newline and `x` prints a line the check does not read, so it passes | fixed: the stand-in compares the variable with `true` itself and prints only `true` or `no`, so no value reaches the check in another shape (M6) |
 | F5-02 | NIT | GLM | the plan's case list leaves out M5 | fixed: M4 to M6 named |
 | F6-01 | RISK | Codex, GLM | a Wrangler call whose output is sent to `/dev/null` escapes the check, which read only the run's output | fixed: the stand-in also appends each call to `wrangler-calls.log`, which the check reads (M7) |
+| F7-01 | BUG | Codex | `echo` in the stand-in reads `\c` in a call's arguments and stops, so the `no` marker is lost | fixed: `printf` with `%s` prints the arguments as they are (M8) |
+| F7-02 | RISK | GLM | the check sees only calls through `node_modules/.bin` | fixed in the claim: the check's comment and the plan's Not covered say so. The round-7 request told the reviewers this was already in Not covered; it was not, and was added only in this fix |
+| F7-03 | NIT | GLM | the failure output names a missing file when no call was made | fixed |
+| F7-04 | NIT | GLM | the evidence file's header undercounts what it keeps | fixed |
