@@ -1,4 +1,4 @@
-tests/check_deploy.sh mutation runs, 2026-12-15, on this commit's check_deploy.sh, with deploy.sh edited as named; only the banner lines, the recorded-calls lists and the verdict are kept. Each run's exit: unchanged 0, M1 to M8 1.
+tests/check_deploy.sh mutation runs, 2026-12-15, on check_deploy.sh as of 2c65f19c, with deploy.sh edited as named; only the banner lines, the recorded-calls lists and the verdict are kept. Each run's exit: unchanged 0, M1 to M8 1.
 
 === deploy.sh unchanged
 ✓ check_deploy: deploy:live runs wrangler deploy with its banner hidden
@@ -96,3 +96,5 @@ tests/check_deploy.sh mutation runs, 2026-12-15, on this commit's check_deploy.s
   | stand-in wrangler whoami \c (banner hidden: no)
   | stand-in wrangler preview (banner hidden: true)
 ✗ check_deploy: failed
+
+Rerun on d32108f3 (the anchored match from the diff review), M1 to M4, M7 and M8, same edits: unchanged 0, each mutation 1; M8 recorded "whoami \c (banner hidden: no)". M5 and M6 not rerun.

@@ -18,4 +18,22 @@ BUG/RISK/NIT: Codex 1/0/0, GLM 0/1/1, fresh-eyes 0/0/6. Evidence: `make check` e
 | D1-05 | NIT | fresh-eyes | `lockfile-changes.txt` | "required by" on second copies lists every dependent of the name, not of the copy | fixed | the four second-copy lines now say "packages that depend on the name (not only this copy)" |
 | D1-06 | NIT | fresh-eyes | plan trail, last line | the red-team skip reason covers the variable, not the Wrangler bump | fixed | the line now gives a reason for the bump too, marked as a judgment |
 
-Fresh-eyes: 223,529 tokens, 627 s (logged as 216,290 and 551 s from its interim notice).
+Tokens: Codex 142,619 (212 s), GLM 91,456 (307 s), fresh-eyes 223,529 (627 s; logged as 216,290
+and 551 s from its interim notice).
+
+## Round 2 (head d32108f3, the round 1 fixes only)
+
+BUG/RISK/NIT: Codex 0/0/0, GLM 0/0/1, fresh-eyes 0/0/4. Fresh-eyes reran the banner pattern on
+sample lines and `check_deploy.sh` with added arguments (exit 0) and with M3 and M8 (exit 1).
+
+| ID | Sev | Source | Where | Finding | Status | Evidence |
+|---|---|---|---|---|---|---|
+| D2-01 | NIT | fresh-eyes | `check-deploy-mutations.txt` header | "on this commit's check_deploy.sh" no longer names the test the runs used | fixed | header names 2c65f19c; M1 to M4, M7 and M8 rerun on d32108f3, each exit 1, unchanged exit 0, added to the file |
+| D2-02 | NIT | fresh-eyes | PLAN.md Rollback | "a site that synced in between" repeats D1-01's claim | fixed | "a site whose owner merged the new `deploy.sh` in between" |
+| D2-03 | NIT | fresh-eyes | plan trail, last line | "reaches Cloudflare's login code" cites a changes file with no login entry | fixed | now: the bump replaces Wrangler's code, login included, though its changes list nothing about login |
+| D2-04 | NIT | fresh-eyes | this trail | round 1 gave fresh-eyes tokens only | fixed | round 1 tokens line above |
+| D2-05 | NIT | GLM | `docs/BUGLOG.md` row | "A site gets it" can read as the whole bundle; the pins come from a site's own Dependabot | fixed | "A site gets the new `scripts/deploy.sh` only when…" |
+
+Tokens: Codex 51,752 (91 s), GLM 16,913 (161 s), fresh-eyes 125,442 (253 s). `make check` failed
+on 25,414 untracked files under the starter's `node_modules` (an `npm ci` made for the evidence);
+the template-coverage check counts them. Removed before the next run.

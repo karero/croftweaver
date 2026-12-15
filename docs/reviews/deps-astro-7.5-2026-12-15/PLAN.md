@@ -135,5 +135,5 @@ packages. So this gets the PLAN gate (Codex and GLM 5.3), then the DIFF gate, as
 
 ## Rollback
 
-Revert the merge commit. A site that synced in between keeps a `deploy.sh` that sets one more
+Revert the merge commit. A site whose owner merged the new `deploy.sh` in between keeps a `deploy.sh` that sets one more
 environment variable for Wrangler; removing that line restores Wrangler's full banner.
