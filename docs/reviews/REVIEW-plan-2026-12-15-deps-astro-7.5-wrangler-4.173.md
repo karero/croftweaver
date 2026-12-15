@@ -24,12 +24,15 @@ Gate `20261215T031911Z-48463`.
 | 6 | GLM 5.3 | 0 / 1 / 0 | the same: the check reads only the run's captured output |
 | 7 | Codex | 1 / 0 / 0 | the stand-in's `echo` cuts its line short at a `\c` in the arguments, losing the `no` |
 | 7 | GLM 5.3 | 0 / 1 / 2 | a call that reaches Wrangler outside `node_modules/.bin` is not seen; missing-file noise on failure; the evidence file's header |
+| 8 | Codex | 0 / 0 / 1 | `grep` still names a missing file when no call was made |
+| 8 | GLM 5.3 | 0 / 0 / 0 | No BUG/RISK/NIT findings (one note on unchanged code: the stand-in could write through a symlink to the site's own wrangler; the linking loop skips `wrangler`, so it cannot) |
 
 Tokens and time: round 1 Codex 66,480 (133 s), GLM 20,923 (116 s), fresh-eyes 135,863 (196 s;
 logged without its token figure, which arrived after the log line). Round 2 Codex 51,297 (88 s),
 GLM 21,389 (89 s), fresh-eyes 139,992 (188 s). Round 3 Codex 63,614 (118 s), GLM 46,635 (237 s),
 fresh-eyes 141,554 (185 s). Round 4 (no fresh-eyes at High past round 3) Codex 71,994 (141 s),
-GLM 27,499 (85 s). Round 5 Codex 50,530 (92 s), GLM 28,069 (122 s). Round 6 Codex 43,416 (88 s), GLM 28,598 (118 s). Round 7 Codex 50,123 (121 s), GLM 34,403 (144 s).
+GLM 27,499 (85 s). Round 5 Codex 50,530 (92 s), GLM 28,069 (122 s). Round 6 Codex 43,416 (88 s), GLM 28,598 (118 s). Round 7 Codex 50,123 (121 s), GLM 34,403 (144 s). Round 8 Codex 44,376 (123 s), GLM 28,975 (141 s).
+Gate total: 19 seat runs, 959,867 tokens logged, plus fresh-eyes 417,409 in rounds 1-3.
 
 ## Findings
 
@@ -82,3 +85,6 @@ GLM 27,499 (85 s). Round 5 Codex 50,530 (92 s), GLM 28,069 (122 s). Round 6 Code
 | F7-02 | RISK | GLM | the check sees only calls through `node_modules/.bin` | fixed in the claim: the check's comment and the plan's Not covered say so. The round-7 request told the reviewers this was already in Not covered; it was not, and was added only in this fix |
 | F7-03 | NIT | GLM | the failure output names a missing file when no call was made | fixed |
 | F7-04 | NIT | GLM | the evidence file's header undercounts what it keeps | fixed |
+| F8-01 | NIT | Codex | `grep` reports a missing `wrangler-calls.log` when `deploy.sh` makes no call | fixed: the file is emptied, not removed, before each run |
+
+**Gate closed after round 8: no BUG or RISK open.** Red team not run: the change sets one display variable on the owner's own Wrangler calls; it touches no login, permission, data or deletion.
