@@ -8,7 +8,8 @@
 # The build runs as Workers Builds runs it: WORKERS_CI=1, and for `live` WORKERS_CI_BRANCH set
 # to PROD_BRANCH (src/config.ts), which is what switches analytics on. Every CF_* and
 # CLOUDFLARE_* variable and WORKERS_CI_COMMIT_SHA is removed first, so no build package can read
-# a token from them, and build-marker.mjs takes the commit from git. Wrangler itself runs with your own environment.
+# a token from them, and build-marker.mjs takes the commit from git. Wrangler itself runs with your own environment,
+# plus WRANGLER_HIDE_BANNER=true: since 4.173 its banner tells an AI session, on every run, to install another CLI.
 #
 # The body is the function `deploy`, called on the last line: bash reads a script as it runs
 # it, and an edit saved mid-deploy would otherwise run. Nothing here may replace the shell with
@@ -205,7 +206,7 @@ deploy() {
     return 0
   fi
   echo "→ $cmd"
-  npx --no-install $cmd || { echo "✗ $cmd failed (its own message is above). The site was not changed by this run."; return 1; }
+  WRANGLER_HIDE_BANNER=true npx --no-install $cmd || { echo "✗ $cmd failed (its own message is above). The site was not changed by this run."; return 1; }
   [ "$mode" = live ] || return 0
 
   if [ "$domain" != yes ]; then

@@ -1,0 +1,22 @@
+=== wrangler@4.172.0
+Open a shell in a Container with `wrangler containers ssh` without SSH keys or OpenSSH
+Add the `otlp` binding
+Export `PlatformProxyCfProperties`, the default Cloudflare request metadata type for `getPlatformProxy()`. Inferred proxy results now emit portable TypeScript declarations, including in projects that 
+Install Vite plugin v1 when configuring a project for Wrangler
+Update `DEFAULT_COMPAT_DATE` to 2026-12-07
+Update dependencies of "miniflare", "wrangler"
+Fix production builds in newly configured Qwik Workers projects
+Stop the startup sweep from deleting temp directories that a running session still uses
+Label Worker secrets as `Secret` in the bindings table
+Fix `wrangler containers images list` being slow or failing on accounts with many images
+=== wrangler@4.173.0
+Add the `federated_credentials` binding
+Stop `wrangler flagship flags rollout` and `wrangler flagship flags split` from deleting a flag's other rules
+Upgrade Undici to v8 and require Node.js 22.19.0 or later
+List every namespace in the `wrangler ai-search create` interactive picker
+Update `DEFAULT_COMPAT_DATE` to 2026-12-08
+Update dependencies of "miniflare", "wrangler"
+Keep `wrangler preview --json` output parseable for Workers with static assets
+Recommend using `cf`, the Cloudflare CLI
+=== wrangler@4.173.1
+Remove session-based suppression of the `cf` recommendation

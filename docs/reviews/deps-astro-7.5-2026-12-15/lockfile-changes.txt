@@ -1,0 +1,91 @@
+Starter package-lock.json, origin/main 393940a5 against this branch (Dependabot's #684 commit).
+
+Added entries (lockfile paths; new names are marked):
+  @emnapi/core 2.0.0-beta.3 prod optional  required by: @astrojs/astro2tsx, @astrojs/compiler-binding-wasm32-wasi, @bruits/satteri-wasm32-wasi, @napi-rs/wasm-runtime   [second copy; the name is already in the tree]
+  @emnapi/runtime 2.0.0-beta.3 prod optional  required by: @astrojs/compiler-binding-wasm32-wasi, @bruits/satteri-wasm32-wasi, @img/sharp-wasm32, @napi-rs/wasm-runtime   [second copy; the name is already in the tree]
+  @emnapi/wasi-threads 2.2.0 prod optional  required by: @emnapi/core   [second copy; the name is already in the tree]
+  @cloudflare/workers-types 5.20261208.1 dev  required by: miniflare, wrangler   [new name]
+  @types/ws 8.5.10 dev  required by: miniflare   [new name]
+  esrap 2.4.2 prod  required by: @astrojs/compiler-rs   [new name]
+  zod 4.6.6 dev  required by: @astrojs/sitemap, @astrojs/vite-plugin-astro, astro, miniflare   [second copy; the name is already in the tree]
+  napi-windows-process-start-time 0.1.0 prod optional  required by: vite   [new name]
+
+Removed entries: ['@emnapi/core', '@emnapi/core', '@emnapi/runtime', '@emnapi/runtime', '@emnapi/wasi-threads', '@emnapi/wasi-threads', '@napi-rs/wasm-runtime', '@napi-rs/wasm-runtime', '@oxc-project/types', '@rolldown/binding-android-arm-eabi', '@rolldown/binding-android-arm64', '@rolldown/binding-darwin-arm64', '@rolldown/binding-darwin-x64', '@rolldown/binding-freebsd-x64', '@rolldown/binding-linux-arm-gnueabihf', '@rolldown/binding-linux-arm64-gnu', '@rolldown/binding-linux-arm64-musl', '@rolldown/binding-linux-ppc64-gnu', '@rolldown/binding-linux-s390x-gnu', '@rolldown/binding-linux-x64-gnu', '@rolldown/binding-linux-x64-musl', '@rolldown/binding-openharmony-arm64', '@rolldown/binding-wasm32-wasi', '@rolldown/binding-win32-arm64-msvc', '@rolldown/binding-win32-x64-msvc', 'rolldown', 'undici', 'undici', 'undici']
+
+Changed versions: 73
+  prod @astrojs/compiler-binding 0.5.3 -> 0.6.0
+  prod @astrojs/compiler-binding-android-arm64 0.5.3 -> 0.6.0
+  prod @astrojs/compiler-binding-darwin-arm64 0.5.3 -> 0.6.0
+  prod @astrojs/compiler-binding-darwin-x64 0.5.3 -> 0.6.0
+  prod @astrojs/compiler-binding-linux-arm64-gnu 0.5.3 -> 0.6.0
+  prod @astrojs/compiler-binding-linux-arm64-musl 0.5.3 -> 0.6.0
+  prod @astrojs/compiler-binding-linux-x64-gnu 0.5.3 -> 0.6.0
+  prod @astrojs/compiler-binding-linux-x64-musl 0.5.3 -> 0.6.0
+  prod @astrojs/compiler-binding-wasm32-wasi 0.5.3 -> 0.6.0
+  prod @astrojs/compiler-binding-wasm32-wasi/node_modules/@napi-rs/wasm-runtime 1.2.7 -> 1.3.0
+  prod @astrojs/compiler-binding-win32-arm64-msvc 0.5.3 -> 0.6.0
+  prod @astrojs/compiler-binding-win32-x64-msvc 0.5.3 -> 0.6.0
+  prod @astrojs/compiler-rs 0.5.3 -> 0.6.0
+  prod @astrojs/internal-helpers 0.13.2 -> 0.14.0
+  prod @astrojs/markdown-satteri 0.4.10 -> 0.5.0
+  prod @astrojs/runtime 0.1.2 -> 0.1.4
+  prod @astrojs/sitemap 3.7.6 -> 3.7.8
+  prod @astrojs/vite-plugin-astro 0.1.3 -> 0.1.6
+  prod @bruits/satteri-wasm32-wasi/node_modules/@napi-rs/wasm-runtime 1.2.7 -> 1.3.0
+  dev  @cloudflare/workerd-darwin-64 1.20261201.1 -> 1.20261208.1
+  dev  @cloudflare/workerd-darwin-arm64 1.20261201.1 -> 1.20261208.1
+  dev  @cloudflare/workerd-linux-64 1.20261201.1 -> 1.20261208.1
+  dev  @cloudflare/workerd-linux-arm64 1.20261201.1 -> 1.20261208.1
+  dev  @cloudflare/workerd-windows-64 1.20261201.1 -> 1.20261208.1
+  dev  @cloudflare/workers-utils 0.61.0 -> 0.64.0
+  prod @oxc-project/types 0.156.0 -> 0.161.0
+  dev  @playwright/test 1.65.1 -> 1.66.0
+  prod @rolldown/binding-android-arm-eabi 1.2.19 -> 1.4.0
+  prod @rolldown/binding-android-arm64 1.2.19 -> 1.4.0
+  prod @rolldown/binding-darwin-arm64 1.2.19 -> 1.4.0
+  prod @rolldown/binding-darwin-x64 1.2.19 -> 1.4.0
+  prod @rolldown/binding-freebsd-x64 1.2.19 -> 1.4.0
+  prod @rolldown/binding-linux-arm-gnueabihf 1.2.19 -> 1.4.0
+  prod @rolldown/binding-linux-arm64-gnu 1.2.19 -> 1.4.0
+  prod @rolldown/binding-linux-arm64-musl 1.2.19 -> 1.4.0
+  prod @rolldown/binding-linux-ppc64-gnu 1.2.19 -> 1.4.0
+  prod @rolldown/binding-linux-s390x-gnu 1.2.19 -> 1.4.0
+  prod @rolldown/binding-linux-x64-gnu 1.2.19 -> 1.4.0
+  prod @rolldown/binding-linux-x64-musl 1.2.19 -> 1.4.0
+  prod @rolldown/binding-openharmony-arm64 1.2.19 -> 1.4.0
+  prod @rolldown/binding-wasm32-wasi 1.2.19 -> 1.4.0
+  prod @rolldown/binding-win32-arm64-msvc 1.2.19 -> 1.4.0
+  prod @rolldown/binding-win32-x64-msvc 1.2.19 -> 1.4.0
+  prod @rolldown/pluginutils 1.0.1 -> 1.1.2
+  prod @shikijs/core 4.6.0 -> 4.6.1
+  prod @shikijs/engine-javascript 4.6.0 -> 4.6.1
+  prod @shikijs/engine-oniguruma 4.6.0 -> 4.6.1
+  prod @shikijs/langs 4.6.0 -> 4.6.1
+  prod @shikijs/primitive 4.6.0 -> 4.6.1
+  prod @shikijs/themes 4.6.0 -> 4.6.1
+  prod @shikijs/types 4.6.0 -> 4.6.1
+  prod @types/estree 1.0.10 -> 1.0.11
+  prod @types/node 26.6.11 -> 26.6.12
+  prod astro 7.4.13 -> 7.5.1
+  prod devalue 6.0.3 -> 6.0.4
+  prod es-module-lexer 3.0.4 -> 3.0.5
+  prod get-tsconfig 5.0.0-beta.6 -> 5.0.0-beta.7
+  prod hast-util-to-html 9.0.6 -> 9.0.7
+  dev  miniflare 5.20261201.0-beta -> 5.20261208.1
+  prod package-manager-detector 1.9.0 -> 1.10.0
+  dev  playwright 1.65.1 -> 1.66.0
+  dev  playwright-core 1.65.1 -> 1.66.0
+  prod postcss 8.5.32 -> 8.5.35
+  prod rolldown 1.2.19 -> 1.4.0
+  prod shiki 4.6.0 -> 4.6.1
+  prod source-map-js 1.2.2 -> 1.3.0
+  prod stringify-entities 4.0.4 -> 4.0.5
+  prod tinyexec 1.3.1 -> 1.5.1
+  prod undici 8.12.3 -> 8.13.1
+  prod vite 8.3.8 -> 8.4.2
+  prod vitefu 1.1.3 -> 1.1.4
+  dev  workerd 1.20261201.1 -> 1.20261208.1
+  dev  wrangler 4.171.0 -> 4.173.1
+
+Every resolved URL is on https://registry.npmjs.org/: True
+Every resolved entry has an integrity hash: True

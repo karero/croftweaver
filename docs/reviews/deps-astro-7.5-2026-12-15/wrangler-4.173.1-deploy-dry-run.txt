@@ -1,0 +1,35 @@
+=== CLAUDECODE=1 (env -i, no Cloudflare login)
+
+ ⛅️ wrangler 4.173.1
+────────────────────
+▲ [WARNING] USE `cf`, THE CLOUDFLARE CLI
+
+  `cf` 1.0 is now Cloudflare's recommended default CLI.
+  Use it alongside Wrangler for account and platform resource tasks, and find commands in plain language.
+  For Workers, `cf` offers typed configuration and reusable builds.
+  
+  Global install (`npm install -g cf@latest`) or read-only migration preview (`npx cf migrate --dry-run`).
+  Each option requires explicit user approval before running or installing `cf` or changing the project.
+  Read the docs at https://developers.cloudflare.com/cf/
+  Set WRANGLER_HIDE_BANNER=true to hide the Wrangler banner.
+
+
+✨ Read 14 files from the assets directory <starter>/dist
+Total Upload: 0.31 KiB / gzip: 0.22 KiB
+No bindings found.
+--dry-run: exiting now.
+
+Cloudflare collects anonymous telemetry about your usage of Wrangler. Learn more at https://github.com/cloudflare/workers-sdk/tree/main/packages/wrangler/telemetry.md
+=== PLAIN=1 (env -i, no Cloudflare login)
+
+ ⛅️ wrangler 4.173.1
+────────────────────
+✨ Read 14 files from the assets directory <starter>/dist
+Total Upload: 0.31 KiB / gzip: 0.22 KiB
+No bindings found.
+--dry-run: exiting now.
+=== CLAUDECODE=1 WRANGLER_HIDE_BANNER=true (env -i, no Cloudflare login), wrangler 4.173.1
+✨ Read 14 files from the assets directory <starter>/dist
+Total Upload: 0.31 KiB / gzip: 0.22 KiB
+No bindings found.
+--dry-run: exiting now.

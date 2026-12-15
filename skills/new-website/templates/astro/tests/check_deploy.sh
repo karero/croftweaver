@@ -18,7 +18,8 @@
 #   - a comma before a closing } or ] in wrangler.jsonc is read (Wrangler accepts it), and the live
 #     check, run against a stand-in wrangler, curl and sleep, asks for the address of the one
 #     site: line in code, and for none when two lines or only a comment hold one; deploy.sh's
-#     readers for that line are ship.sh's, word for word.
+#     readers for that line are ship.sh's, word for word. It runs that wrangler with
+#     WRANGLER_HIDE_BANNER=true.
 # What it does not check: Wrangler, Cloudflare, or that the build works through the link to this
 # folder's node_modules (it is used as it is). A site with no Workers config (a .json or .jsonc
 # holding "assets" and no "pages_build_output_dir") is on Pages, so it skips and says so.
@@ -291,7 +292,7 @@ for e in "$site"/node_modules/.bin/*; do
   fi
   ln -s "$target" "$copy/node_modules/.bin/$(basename "$e")"
 done
-printf '#!/bin/sh\necho "stand-in wrangler $*"\n' > "$copy/node_modules/.bin/wrangler"
+printf '#!/bin/sh\necho "stand-in wrangler $* (banner hidden: ${WRANGLER_HIDE_BANNER:-no})"\n' > "$copy/node_modules/.bin/wrangler"
 chmod +x "$copy/node_modules/.bin/wrangler"
 fakebin="$work/fakebin"
 mkdir "$fakebin"
@@ -317,6 +318,8 @@ if [ -z "$own_site" ] || [ "$site_lines" != 1 ]; then
   echo "· check_deploy: astro.config.mjs needs exactly one line starting with  site:  and holding only  site: 'https://…',  so the live-check cases were not run."
 else
   live_site site-one "$own_site/build.txt" "LIVE — verified: $own_site is serving build"
+  # Wrangler's banner tells an AI session to install another CLI: deploy.sh hides it.
+  if grep -qF 'stand-in wrangler deploy (banner hidden: true)' "$work/site-one.log"; then ok "site-one: wrangler ran with its banner hidden"; else bad "site-one: wrangler did not run with WRANGLER_HIDE_BANNER=true:"; sed 's/^/  | /' "$work/site-one.log"; fi
 
 # Each case writes its whole `site:` line itself, so none depends on how the site quotes its own.
 # The same address in double quotes, as a formatter may write it: still one address, still checked.
