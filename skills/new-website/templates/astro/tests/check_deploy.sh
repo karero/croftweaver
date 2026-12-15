@@ -19,6 +19,8 @@
 #     check, run against a stand-in wrangler, curl and sleep, asks for the address of the one
 #     site: line in code, and for none when two lines or only a comment hold one; deploy.sh's
 #     readers for that line are ship.sh's, word for word.
+#   - against the same stand-in wrangler, deploy:live and deploy:preview run it, every time, with
+#     WRANGLER_HIDE_BANNER=true (unset or any other value fails), whatever the caller's shell sets.
 # What it does not check: Wrangler, Cloudflare, or that the build works through the link to this
 # folder's node_modules (it is used as it is). A site with no Workers config (a .json or .jsonc
 # holding "assets" and no "pages_build_output_dir") is on Pages, so it skips and says so.
@@ -136,8 +138,8 @@ run() {
   shift
   rc=0
   rm -rf "$copy/dist" "$envlog"
-  # The caller's own Workers/Pages variables never leak into a case that does not set them.
-  (cd "$copy" && env -u CF_PAGES_BRANCH -u CF_PAGES_COMMIT_SHA -u WORKERS_CI -u WORKERS_CI_BRANCH -u WORKERS_CI_COMMIT_SHA -u CF_API_TOKEN -u CLOUDFLARE_API_TOKEN \
+  # The caller's own Workers/Pages variables and WRANGLER_HIDE_BANNER never leak into a case that does not set them.
+  (cd "$copy" && env -u CF_PAGES_BRANCH -u CF_PAGES_COMMIT_SHA -u WORKERS_CI -u WORKERS_CI_BRANCH -u WORKERS_CI_COMMIT_SHA -u CF_API_TOKEN -u CLOUDFLARE_API_TOKEN -u WRANGLER_HIDE_BANNER \
      ${envs[@]+"${envs[@]}"} npm run "$@" >"$work/$log.log" 2>&1) || rc=$?
 }
 
@@ -291,13 +293,23 @@ for e in "$site"/node_modules/.bin/*; do
   fi
   ln -s "$target" "$copy/node_modules/.bin/$(basename "$e")"
 done
-printf '#!/bin/sh\necho "stand-in wrangler $*"\n' > "$copy/node_modules/.bin/wrangler"
+# Each call also appends to wrangler-calls.log, which the banner check reads: a call whose output is hidden still counts.
+printf '#!/bin/sh\nif [ "${WRANGLER_HIDE_BANNER-}" = true ]; then h=true; else h=no; fi\nprintf "stand-in wrangler %%s (banner hidden: %%s)\\n" "$*" "$h" | tee -a "%s/wrangler-calls.log"\n' "$work" > "$copy/node_modules/.bin/wrangler"
 chmod +x "$copy/node_modules/.bin/wrangler"
 fakebin="$work/fakebin"
 mkdir "$fakebin"
 printf '#!/bin/sh\nexit 0\n' > "$fakebin/sleep"
 printf '#!/bin/sh\nfor a; do u="$a"; done\necho "$u" >> "%s/curl.log"\ngit -C "%s" rev-parse HEAD\n' "$work" "$copy" > "$fakebin/curl"
 chmod +x "$fakebin/sleep" "$fakebin/curl"
+
+# deploy.sh runs every Wrangler call of both commands through node_modules/.bin with WRANGLER_HIDE_BANNER=true
+# (run() removes the caller's own). A call that reaches Wrangler another way is not seen here.
+for m in live preview; do
+  if [ "$m" = live ]; then w=deploy; else w=preview; fi
+  : > "$work/wrangler-calls.log"
+  run "banner-$m" "PATH=$fakebin:$PATH" -- "deploy:$m"
+  if [ "$rc" = 0 ] && grep -qE "^stand-in wrangler $w( .*)? \(banner hidden: true\)\$" "$work/wrangler-calls.log" && ! grep -qF "(banner hidden: no)" "$work/wrangler-calls.log"; then ok "deploy:$m runs wrangler $w with its banner hidden"; else bad "deploy:$m did not run wrangler $w with WRANGLER_HIDE_BANNER=true (exit $rc):"; sed 's/^/  | /' "$work/banner-$m.log"; echo "  calls the stand-in recorded:"; sed 's/^/  | /' "$work/wrangler-calls.log"; fi
+done
 
 # live_site <label> <expected curl log> <message part>: the live check on the copy as it is now.
 live_site() {

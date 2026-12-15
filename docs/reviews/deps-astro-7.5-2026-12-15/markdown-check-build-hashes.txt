@@ -1,0 +1,31 @@
+Markdown check: SHA-256 of every built file, starter at origin/main (astro 7.4.13) and at this branch's first commit (astro 7.5.1), each with markdown-check-page.md added as src/pages/md-check.md; built on Node 26.15.0, 2026-12-15.
+
+=== main
+56a5da4efbdb589029dbe507db208df1d4f36b6d515c530c8dd235da55723a64  ./_headers
+863f6653b2e83a6ef2b26b425e10717aa23bd4d78107ad3d031177d50437f1f2  ./404.html
+39dd69193262a83d217c29f01a593770a294a92a08eaae33fcb41b7cd9a9e7fe  ./build.txt
+a525a05dc9b2f50a26fb3ae289236d8068dec81103611f93276c8d52cc90b76c  ./images/og/default.jpg
+6bccf3b1af0be71e7509a8d07be206db3dcbab476a0fcbb75f54ed9ae495347c  ./index.html
+19b3cde7e0f95c603e166738fd38ae7aa9c791549cdcd291a75a1822fb467247  ./legal-notice.html
+df709340af2232d30022770e3b9e2042782ff9f559509cc1138f7ff835bf3faf  ./llms.txt
+b54d0bd11a0e1a2a3682939851cbab1fee0d4c50d714f53a7187d8ab38862639  ./manifest.webmanifest
+f824ad84692e64ee48a73105fc186db9e9cda746a4c8ed11a5f338ebdd2c0c5b  ./md-check.html
+8f0b2515f42c443e10e42709d17cd18c7b4ef7b14109b1a5c193dae4a9fd9c04  ./privacy.html
+53478139fabb95d4fabe116f38dde46b0eac0ccec4cfbe99b382704b5e78d2f0  ./robots.txt
+5e7fc722ed04a8fd7be4864416a076cacd6cd15a24fba6933a2926e2ba2e6233  ./sitemap-0.xml
+8c55ed2edb12e5ada4998c7be5355ff701ca0273c82e8ca434baa25bba435421  ./sitemap-index.xml
+
+=== branch
+56a5da4efbdb589029dbe507db208df1d4f36b6d515c530c8dd235da55723a64  ./_headers
+863f6653b2e83a6ef2b26b425e10717aa23bd4d78107ad3d031177d50437f1f2  ./404.html
+099165b72612c38ab151993a0595953c07974d6d4ded52550abe26e9fb0f8d19  ./build.txt
+a525a05dc9b2f50a26fb3ae289236d8068dec81103611f93276c8d52cc90b76c  ./images/og/default.jpg
+6bccf3b1af0be71e7509a8d07be206db3dcbab476a0fcbb75f54ed9ae495347c  ./index.html
+19b3cde7e0f95c603e166738fd38ae7aa9c791549cdcd291a75a1822fb467247  ./legal-notice.html
+df709340af2232d30022770e3b9e2042782ff9f559509cc1138f7ff835bf3faf  ./llms.txt
+b54d0bd11a0e1a2a3682939851cbab1fee0d4c50d714f53a7187d8ab38862639  ./manifest.webmanifest
+f824ad84692e64ee48a73105fc186db9e9cda746a4c8ed11a5f338ebdd2c0c5b  ./md-check.html
+8f0b2515f42c443e10e42709d17cd18c7b4ef7b14109b1a5c193dae4a9fd9c04  ./privacy.html
+53478139fabb95d4fabe116f38dde46b0eac0ccec4cfbe99b382704b5e78d2f0  ./robots.txt
+5e7fc722ed04a8fd7be4864416a076cacd6cd15a24fba6933a2926e2ba2e6233  ./sitemap-0.xml
+8c55ed2edb12e5ada4998c7be5355ff701ca0273c82e8ca434baa25bba435421  ./sitemap-index.xml

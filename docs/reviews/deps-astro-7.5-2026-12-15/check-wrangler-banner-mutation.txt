@@ -1,0 +1,21 @@
+scripts/test_wrangler_banner.sh, 2026-12-15, on this branch: first as it is, then with check_wrangler_banner.sh's version comparison replaced by a comparison that always holds.
+
+=== as it is
+ok   the starter as it is passes
+ok   a Wrangler bump with the header line unmoved fails
+ok   a header moved without the pin fails
+ok   a range in place of an exact pin fails
+ok   a deploy.sh with no header line fails
+ok   a second header line fails
+test_wrangler_banner.sh: all 6 cases passed
+exit 0
+
+=== comparison disabled
+ok   the starter as it is passes
+FAIL — a Wrangler bump with the header line unmoved fails: expected fail, got exit 0:
+FAIL — a header moved without the pin fails: expected fail, got exit 0:
+ok   a range in place of an exact pin fails
+ok   a deploy.sh with no header line fails
+ok   a second header line fails
+test_wrangler_banner.sh: 2 of 6 cases failed
+exit 1

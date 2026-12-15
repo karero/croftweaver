@@ -49,6 +49,7 @@ SCRIPTS=(
   scripts/test_package_leak.sh
   scripts/test_pre_push_hook.sh
   scripts/test_node_floor.sh
+  scripts/test_wrangler_banner.sh
   scripts/test_template_coverage.sh
   scripts/test_whats_new_removed_skill.sh
   scripts/test_buglog_rows.sh

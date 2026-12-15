@@ -1,0 +1,122 @@
+Excerpts of wrangler 4.173.1, node_modules/wrangler/wrangler-dist/cli.js (installed from this branch's lockfile, read 2026-12-15). Line numbers are that file's.
+
+--- lines 10297,10300
+	getWranglerHideBanner = getBooleanEnvironmentVariableFactory({
+		variableName: "WRANGLER_HIDE_BANNER",
+		defaultValue: false
+	});
+
+--- lines 81612,81641
+// src/wrangler-banner.ts
+async function printWranglerBanner(performUpdateCheck = true, showActiveProfile = true) {
+	if (getWranglerHideBanner()) return;
+	let text = typeof WRANGLER_PRERELEASE_LABEL === "undefined" ? ` ⛅️ wrangler ${version$8}` : ` ⛅️ wrangler ${version$8} (${chalk.blue(WRANGLER_PRERELEASE_LABEL)})`;
+	if (performUpdateCheck) {
+		const updateResult = await Promise.race([updateCheck(), new Promise((resolve) => {
+			setTimeout(() => resolve(void 0), UPDATE_CHECK_GRACE_MS).unref();
+		})]);
+		if (updateResult?.status === "update-available") text += ` (update available ${chalk.green(updateResult.latest)})`;
+	}
+	logger$4.log("\n" + text + "\n" + (supportsColor.stdout ? chalk.hex("#FF8800")("─".repeat((0, node_util.stripVTControlCharacters)(text).length)) : "─".repeat(text.length)));
+	if (showActiveProfile && getAuthFromEnv() === void 0) {
+		const resolvedProfile = getActiveProfile();
+		if (resolvedProfile !== "default") logger$4.log(`Active profile: ${chalk.blue(resolvedProfile)}`);
+	}
+	if (semiver_default(process.versions.node, MIN_NODE_VERSION) < 0) logger$4.warn(`Wrangler requires at least Node.js v${MIN_NODE_VERSION}. You are using v${process.versions.node}. Please update your version of Node.js.`);
+	const { isAgent } = detectAgent();
+	if (isAgent) logger$4.warn(`USE \`cf\`, THE CLOUDFLARE CLI
+${CF_RECOMMENDATION}
+
+Global install (\`npm install -g cf@latest\`) or read-only migration preview (\`npx cf migrate --dry-run\`).
+Each option requires explicit user approval before running or installing \`cf\` or changing the project.
+${CF_DOCS}
+Set WRANGLER_HIDE_BANNER=true to hide the Wrangler banner.`);
+	else if (process.stderr.isTTY) logger$4.warn(`${CF_RECOMMENDATION}
+Install globally with \`npm install -g cf@latest\`.
+Preview migrating this Worker with \`npx cf migrate --dry-run\`.
+${CF_DOCS}`);
+}
+var MIN_NODE_VERSION, UPDATE_CHECK_GRACE_MS, CF_DOCS, CF_RECOMMENDATION;
+
+--- lines 120116,120125
+			const bannerEnabled = shouldPrintBanner === true || typeof shouldPrintBanner === "function" && shouldPrintBanner(args) === true;
+			if (bannerEnabled) await printWranglerBanner(true, def.behaviour?.printActiveProfile ?? true);
+			if (args.installSkills) await runSkillsInstallFlow({
+				force: true,
+				command: sanitizedCommand
+			});
+			if (!getWranglerHideBanner()) {
+				if (def.metadata.deprecated) logger$4.warn(def.metadata.deprecatedMessage);
+				if ((typeof shouldPrintBanner !== "function" || bannerEnabled) && def.metadata.statusMessage) logger$4.warn(def.metadata.statusMessage);
+			}
+
+--- lines 55440,55456
+function detectAgent() {
+	try {
+		const detection = detectAgenticEnvironment({
+			env: process.env,
+			processAncestry: NO_PROCESS_ANCESTRY
+		});
+		return {
+			isAgent: detection.type === "agent",
+			id: detection.id
+		};
+	} catch {
+		return {
+			isAgent: false,
+			id: null
+		};
+	}
+}
+
+--- lines 55211,55215
+function detectAgenticEnvironment(envOrOptions, legacyAncestry) {
+	const { env, processAncestry, checkProcesses } = normalizeOptions(envOrOptions, legacyAncestry);
+	for (const provider of providers) if (provider.envVars?.some((group) => checkEnvVars(group, env))) return createDetectedResult(provider);
+	for (const provider of providers) if (runCustomDetectors(provider)) return createDetectedResult(provider);
+	if (checkProcesses) {
+
+--- lines 55457,55461
+var NO_PROCESS_ANCESTRY;
+var init_detect_agent = __esmMin((() => {
+	init_dist$3();
+	NO_PROCESS_ANCESTRY = [];
+}));
+
+--- lines 55196,55210
+function normalizeOptions(envOrOptions, legacyAncestry) {
+	if (envOrOptions != null && typeof envOrOptions === "object" && ("env" in envOrOptions || "processAncestry" in envOrOptions || "checkProcesses" in envOrOptions)) {
+		const opts = envOrOptions;
+		return {
+			env: opts.env ?? process.env,
+			processAncestry: opts.processAncestry,
+			checkProcesses: opts.checkProcesses ?? opts.processAncestry !== void 0
+		};
+	}
+	return {
+		env: envOrOptions ?? process.env,
+		processAncestry: legacyAncestry,
+		checkProcesses: legacyAncestry !== void 0
+	};
+}
+
+--- lines 165382,165388 (deployCommand metadata)
+	deployCommand = createCommand({
+		metadata: {
+			description: "🆙 Deploy a Worker to Cloudflare",
+			owner: "Workers: Deploy and Config",
+			status: "stable",
+			category: "Compute & AI"
+		},
+
+--- lines 201224,201230 (previewCommand metadata)
+	previewCommand = createCommand({
+		metadata: {
+			description: "👀 Create a Preview deployment of the current Worker",
+			owner: "Workers: Deploy and Config",
+			category: "Compute & AI",
+			status: "open beta"
+		},
+
+--- every deprecatedMessage in the file (grep -n)
+108678:			deprecatedMessage: "`wrangler cloudchamber apply` is deprecated and will be removed in the next major version.\nPlease use `wrangler deploy` instead."

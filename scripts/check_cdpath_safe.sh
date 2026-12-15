@@ -34,6 +34,8 @@ SUBJECTS=(
   scripts/check_buglog_rows.sh
   scripts/check_package_scripts.sh
   scripts/check_node_floor.sh
+  scripts/check_wrangler_banner.sh
+  scripts/test_wrangler_banner.sh
   scripts/check_skill_budgets.sh
   scripts/check_pipefail_pipes.sh
   scripts/check_lf_checkout.sh

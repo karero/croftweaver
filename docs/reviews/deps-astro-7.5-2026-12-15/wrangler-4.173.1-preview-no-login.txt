@@ -1,0 +1,46 @@
+=== wrangler preview, CLAUDECODE=1 (env -i, no Cloudflare login, no terminal)
+
+ ⛅️ wrangler 4.173.1
+────────────────────
+▲ [WARNING] USE `cf`, THE CLOUDFLARE CLI
+
+  `cf` 1.0 is now Cloudflare's recommended default CLI.
+  Use it alongside Wrangler for account and platform resource tasks, and find commands in plain language.
+  For Workers, `cf` offers typed configuration and reusable builds.
+  
+  Global install (`npm install -g cf@latest`) or read-only migration preview (`npx cf migrate --dry-run`).
+  Each option requires explicit user approval before running or installing `cf` or changing the project.
+  Read the docs at https://developers.cloudflare.com/cf/
+  Set WRANGLER_HIDE_BANNER=true to hide the Wrangler banner.
+
+
+▲ [WARNING] 🚧 `wrangler preview` is an open beta command. Please report any issues to https://github.com/cloudflare/workers-sdk/issues/new/choose
+
+
+
+✘ [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-started/create-token/ for instructions on how to create an api token, and assign its value to CLOUDFLARE_API_TOKEN.
+
+
+🪵  Logs were written to "<home>/Library/Preferences/.wrangler/logs/wrangler-2026-12-15_03-23-45_153.log"
+exit 1
+=== wrangler preview, CLAUDECODE=1 WRANGLER_HIDE_BANNER=true (env -i, no Cloudflare login, no terminal)
+
+✘ [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-started/create-token/ for instructions on how to create an api token, and assign its value to CLOUDFLARE_API_TOKEN.
+
+
+🪵  Logs were written to "<home>/Library/Preferences/.wrangler/logs/wrangler-2026-12-15_03-23-50_788.log"
+exit 1
+
+=== wrangler preview, no agent variable (env -i, no Cloudflare login, no terminal)
+
+ ⛅️ wrangler 4.173.1
+────────────────────
+▲ [WARNING] 🚧 `wrangler preview` is an open beta command. Please report any issues to https://github.com/cloudflare/workers-sdk/issues/new/choose
+
+
+
+✘ [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-started/create-token/ for instructions on how to create an api token, and assign its value to CLOUDFLARE_API_TOKEN.
+
+
+🪵  Logs were written to "<home>/Library/Preferences/.wrangler/logs/wrangler-2026-12-15_03-35-42_036.log"
+exit 1
