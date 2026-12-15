@@ -1,4 +1,4 @@
-tests/check_deploy.sh mutation runs, 2026-12-15, on this commit's check_deploy.sh, with deploy.sh edited as named; only the banner lines and the verdict are kept. Each run's exit: unchanged 0, M1 to M6 1.
+tests/check_deploy.sh mutation runs, 2026-12-15, on this commit's check_deploy.sh, with deploy.sh edited as named; only the banner lines and the verdict are kept. Each run's exit: unchanged 0, M1 to M7 1.
 
 === deploy.sh unchanged
 ✓ check_deploy: deploy:live runs wrangler deploy with its banner hidden
@@ -7,17 +7,29 @@ tests/check_deploy.sh mutation runs, 2026-12-15, on this commit's check_deploy.s
 
 === M1: deploy.sh's WRANGLER_HIDE_BANNER=true removed; the caller's shell exports WRANGLER_HIDE_BANNER=true
   | stand-in wrangler deploy (banner hidden: no)
+  calls the stand-in recorded:
+  | stand-in wrangler deploy (banner hidden: no)
+  | stand-in wrangler preview (banner hidden: no)
+  calls the stand-in recorded:
   | stand-in wrangler preview (banner hidden: no)
 ✗ check_deploy: failed
 
 === M2: the variable set for live only
 ✓ check_deploy: deploy:live runs wrangler deploy with its banner hidden
   | stand-in wrangler preview (banner hidden: no)
+  calls the stand-in recorded:
+  | stand-in wrangler preview (banner hidden: no)
 ✗ check_deploy: failed
 
 === M3: a second Wrangler call (wrangler whoami) added before the real one, without the variable
   | stand-in wrangler whoami (banner hidden: no)
   | stand-in wrangler deploy (banner hidden: true)
+  calls the stand-in recorded:
+  | stand-in wrangler whoami (banner hidden: no)
+  | stand-in wrangler deploy (banner hidden: true)
+  | stand-in wrangler whoami (banner hidden: no)
+  | stand-in wrangler preview (banner hidden: true)
+  calls the stand-in recorded:
   | stand-in wrangler whoami (banner hidden: no)
   | stand-in wrangler preview (banner hidden: true)
 ✗ check_deploy: failed
@@ -25,6 +37,12 @@ tests/check_deploy.sh mutation runs, 2026-12-15, on this commit's check_deploy.s
 === M4: the same second call, with WRANGLER_HIDE_BANNER=false
   | stand-in wrangler whoami (banner hidden: no)
   | stand-in wrangler deploy (banner hidden: true)
+  calls the stand-in recorded:
+  | stand-in wrangler whoami (banner hidden: no)
+  | stand-in wrangler deploy (banner hidden: true)
+  | stand-in wrangler whoami (banner hidden: no)
+  | stand-in wrangler preview (banner hidden: true)
+  calls the stand-in recorded:
   | stand-in wrangler whoami (banner hidden: no)
   | stand-in wrangler preview (banner hidden: true)
 ✗ check_deploy: failed
@@ -32,6 +50,12 @@ tests/check_deploy.sh mutation runs, 2026-12-15, on this commit's check_deploy.s
 === M5: the same second call, with WRANGLER_HIDE_BANNER='true)false'
   | stand-in wrangler whoami (banner hidden: no)
   | stand-in wrangler deploy (banner hidden: true)
+  calls the stand-in recorded:
+  | stand-in wrangler whoami (banner hidden: no)
+  | stand-in wrangler deploy (banner hidden: true)
+  | stand-in wrangler whoami (banner hidden: no)
+  | stand-in wrangler preview (banner hidden: true)
+  calls the stand-in recorded:
   | stand-in wrangler whoami (banner hidden: no)
   | stand-in wrangler preview (banner hidden: true)
 ✗ check_deploy: failed
@@ -39,6 +63,23 @@ tests/check_deploy.sh mutation runs, 2026-12-15, on this commit's check_deploy.s
 === M6: the same second call, with WRANGLER_HIDE_BANNER set to false, a newline and x
   | stand-in wrangler whoami (banner hidden: no)
   | stand-in wrangler deploy (banner hidden: true)
+  calls the stand-in recorded:
+  | stand-in wrangler whoami (banner hidden: no)
+  | stand-in wrangler deploy (banner hidden: true)
+  | stand-in wrangler whoami (banner hidden: no)
+  | stand-in wrangler preview (banner hidden: true)
+  calls the stand-in recorded:
+  | stand-in wrangler whoami (banner hidden: no)
+  | stand-in wrangler preview (banner hidden: true)
+✗ check_deploy: failed
+
+=== M7: the second call without the variable, its output sent to /dev/null
+  | stand-in wrangler deploy (banner hidden: true)
+  calls the stand-in recorded:
+  | stand-in wrangler whoami (banner hidden: no)
+  | stand-in wrangler deploy (banner hidden: true)
+  | stand-in wrangler preview (banner hidden: true)
+  calls the stand-in recorded:
   | stand-in wrangler whoami (banner hidden: no)
   | stand-in wrangler preview (banner hidden: true)
 ✗ check_deploy: failed

@@ -20,12 +20,14 @@ Gate `20261215T031911Z-48463`.
 | 4 | GLM 5.3 | 0 / 1 / 2 | `deploy.sh`'s header still says the toolkit re-reads the list; plan and test-header wording behind the fixes |
 | 5 | Codex | 1 / 0 / 0 | a value holding a newline still passes the check |
 | 5 | GLM 5.3 | 0 / 1 / 1 | the same newline case; the plan's case list leaves out M5 |
+| 6 | Codex | 0 / 1 / 0 | a second call whose output goes to `/dev/null` is not seen by the check |
+| 6 | GLM 5.3 | 0 / 1 / 0 | the same: the check reads only the run's captured output |
 
 Tokens and time: round 1 Codex 66,480 (133 s), GLM 20,923 (116 s), fresh-eyes 135,863 (196 s;
 logged without its token figure, which arrived after the log line). Round 2 Codex 51,297 (88 s),
 GLM 21,389 (89 s), fresh-eyes 139,992 (188 s). Round 3 Codex 63,614 (118 s), GLM 46,635 (237 s),
 fresh-eyes 141,554 (185 s). Round 4 (no fresh-eyes at High past round 3) Codex 71,994 (141 s),
-GLM 27,499 (85 s). Round 5 Codex 50,530 (92 s), GLM 28,069 (122 s).
+GLM 27,499 (85 s). Round 5 Codex 50,530 (92 s), GLM 28,069 (122 s). Round 6 Codex 43,416 (88 s), GLM 28,598 (118 s).
 
 ## Findings
 
@@ -73,3 +75,4 @@ GLM 27,499 (85 s). Round 5 Codex 50,530 (92 s), GLM 28,069 (122 s).
 | F4-05 | NIT | GLM | `test_wrangler_banner.sh`'s header credited the check with the re-read | fixed |
 | F5-01 | BUG | Codex; RISK GLM | a value such as `false`, a newline and `x` prints a line the check does not read, so it passes | fixed: the stand-in compares the variable with `true` itself and prints only `true` or `no`, so no value reaches the check in another shape (M6) |
 | F5-02 | NIT | GLM | the plan's case list leaves out M5 | fixed: M4 to M6 named |
+| F6-01 | RISK | Codex, GLM | a Wrangler call whose output is sent to `/dev/null` escapes the check, which read only the run's output | fixed: the stand-in also appends each call to `wrangler-calls.log`, which the check reads (M7) |
