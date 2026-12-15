@@ -9,9 +9,10 @@
 # to PROD_BRANCH (src/config.ts), which is what switches analytics on. Every CF_* and
 # CLOUDFLARE_* variable and WORKERS_CI_COMMIT_SHA is removed first, so no build package can read
 # a token from them, and build-marker.mjs takes the commit from git. Wrangler itself runs with your own environment,
-# plus WRANGLER_HIDE_BANNER=true: since 4.173 its banner suggests Cloudflare's `cf` CLI to an AI session on every run.
-# In 4.173.1 the variable also hides Wrangler's version line, its Node-version and update notes, and command status and
-# deprecation warnings: re-read what it hides when Wrangler's pinned version moves.
+# plus WRANGLER_HIDE_BANNER=true: since 4.173.1 its banner suggests Cloudflare's `cf` CLI to an AI session on every run.
+# Read in Wrangler 4.173.1, the variable also hides its version line, update and active-profile notes, Node-version
+# warning, and command status and deprecation warnings; errors still show. scripts/check_wrangler_banner.sh in the toolkit
+# fails when the pin moves, until this list is read again.
 #
 # The body is the function `deploy`, called on the last line: bash reads a script as it runs
 # it, and an edit saved mid-deploy would otherwise run. Nothing here may replace the shell with

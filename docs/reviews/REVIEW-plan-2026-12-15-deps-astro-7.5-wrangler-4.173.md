@@ -10,9 +10,13 @@ Gate `20261215T031911Z-48463`.
 | 1 | Codex | 3 / 2 / 0 | the guard passes when the caller exports the variable, and skips with an unusual `site:` line; three overclaims (Markdown coverage, "up to the upload", "changes nothing else") |
 | 1 | GLM 5.3 | 0 / 2 / 3 | Node minimums not in the evidence; the variable may hide later warnings; the croftweaver.com build used another vite; per-call check; "every run" wider than the capture |
 | 1 | fresh-eyes | 1 / 4 / 2 | the variable also hides the version line; the env leak; Pages uploads still show the warning; no test builds Markdown; `preview` neither captured nor tested |
+| 2 | Codex | 0 / 1 / 0 | one hidden call per command passes the check; quote and runs not in the evidence |
+| 2 | GLM 5.3 | 0 / 0 / 1 | the same per-call gap |
+| 2 | fresh-eyes | 2 / 2 / 5 | the quote is not in the cited file; no `preview` run without the agent variable; the re-read note cannot fire on a Dependabot bump; more Wrangler commands outside `deploy.sh`; wording |
 
-Tokens and time: Codex 66,480 (133 s), GLM 20,923 (116 s), fresh-eyes 135,863 (196 s; logged
-without its token figure, which arrived after the log line).
+Tokens and time: round 1 Codex 66,480 (133 s), GLM 20,923 (116 s), fresh-eyes 135,863 (196 s;
+logged without its token figure, which arrived after the log line). Round 2 Codex 51,297 (88 s),
+GLM 21,389 (89 s), fresh-eyes 139,992 (188 s).
 
 ## Findings
 
@@ -32,3 +36,14 @@ without its token figure, which arrived after the log line).
 | F1-12 | NIT | GLM, fresh-eyes | "every run in a coding-agent session" is wider than the capture | fixed: quotes the release note and names what the captures show |
 | F1-13 | NIT | fresh-eyes | the test header described the check as the test's own behaviour | fixed |
 | F1-14 | NIT | fresh-eyes | `deploy.sh`'s header said the banner tells the AI to install a CLI | fixed: "suggests" |
+| F2-01 | RISK | Codex, GLM | one call per command printing `true` passes even if another prints `no` | fixed: no call may print `no`; a second, unhidden `wrangler whoami` now fails the test (`check-deploy-mutations.txt`, M3) |
+| F2-02 | BUG | fresh-eyes | the quoted release-note words are not in the cited file | fixed: `wrangler-cf-release-notes.txt` holds both entries in full |
+| F2-03 | BUG | fresh-eyes | no `preview` run without the agent variable | fixed: added to the preview capture; no warning there |
+| F2-04 | RISK | fresh-eyes | the header's re-read note cannot fire: a Dependabot bump touches only `package.json` and the lockfile | fixed: `scripts/check_wrangler_banner.sh` fails when the pin differs from the header's "Read in Wrangler X.Y.Z", in `make check` and CI; `scripts/test_wrangler_banner.sh` pins it |
+| F2-05 | RISK | fresh-eyes | more Wrangler commands run outside `deploy.sh` (`whoami`, `pages dev`, `pages project create`, `deployment list`, `deploy --config`) | fixed in the claim: Not covered and the BUGLOG row point to `docs/WHAT-THE-SKILLS-RUN.md` and name the main ones; which print the banner was not captured |
+| F2-06 | NIT | fresh-eyes | the BUGLOG row still said the banner tells the AI to install a CLI | fixed: "suggests" |
+| F2-07 | NIT | fresh-eyes | the header's list left out the active-profile line | fixed |
+| F2-08 | NIT | fresh-eyes | "since 4.173": 4.173.0 still showed it once per session | fixed: "since 4.173.1" |
+| F2-09 | NIT | fresh-eyes | "yellow": the captures carry no colour | fixed |
+| F2-10 | NIT | fresh-eyes | `run()`'s comment did not name the new variable | fixed |
+| F2-11 | BUG | host | the plan said `detectAgent()` reads the process's ancestry; its call passes an empty ancestry | fixed: the plan gives the real reason for the variable over clearing agent variables (`wrangler-4.173.1-cli-excerpts.txt`) |

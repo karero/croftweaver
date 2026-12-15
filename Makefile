@@ -34,6 +34,8 @@ check-run:  ## internal, use `make check`: run every suite guard: no personal da
 	@bash scripts/test_buglog_rows.sh
 	@bash scripts/check_node_floor.sh
 	@bash scripts/test_node_floor.sh
+	@bash scripts/check_wrangler_banner.sh
+	@bash scripts/test_wrangler_banner.sh
 	@bash scripts/check_skill_budgets.sh
 	@bash skills/independent-review/scripts/test_failed_tier_report.sh
 	@bash skills/independent-review/scripts/test_base_check.sh

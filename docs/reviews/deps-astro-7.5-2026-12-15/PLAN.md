@@ -15,11 +15,14 @@ Take Dependabot's karero/croftweaver#684 (its commit, cherry-picked unchanged) i
 
 Plus three changes of our own:
 
-1. `scripts/deploy.sh` runs Wrangler with `WRANGLER_HIDE_BANNER=true`; its header says why, what
-   else the variable hides, and to re-read that when Wrangler's pinned version moves.
+1. `scripts/deploy.sh` runs Wrangler with `WRANGLER_HIDE_BANNER=true`; its header says why and
+   what else the variable hides, in a line "Read in Wrangler 4.173.1, …".
    `tests/check_deploy.sh` removes the caller's own `WRANGLER_HIDE_BANNER` in `run()`, and runs
    `deploy:live` and `deploy:preview` against its stand-in wrangler, which prints the variable's
-   value; each must print `true`.
+   value on every call; each command must print `true` and no call may print `no`.
+   A new toolkit check, `scripts/check_wrangler_banner.sh` (in `make check` and a CI job of its
+   own, with `scripts/test_wrangler_banner.sh`), fails when the starter's pinned Wrangler differs
+   from the version in that header line, so a Dependabot bump stops until the list is read again.
 2. `docs/UPGRADING.md` names the new floor, `"astro": "^7.5.1"`.
 3. `skills/website-motion/SKILL.md`'s Playwright note names 1.66.0, the version the lockfile now
    resolves.
@@ -32,21 +35,26 @@ hidden banner, and names the paths that still show it.
 - Keeps new sites on current Astro and Wrangler; the maintainer chose to take it before release 0.41.
 - Wrangler 4.173.0 added a warning that recommends Cloudflare's `cf` CLI, and 4.173.1's release
   note says it is now shown "on each invocation in coding-agent sessions"
-  (`wrangler-4.171-to-4.173.1-changes.txt`). The captures show it for `wrangler deploy --dry-run`
-  and for `wrangler preview` with `CLAUDECODE=1`, and not without it: a yellow `WARNING` with an
+  (`wrangler-cf-release-notes.txt`). The captures show it for `wrangler deploy --dry-run` and for
+  `wrangler preview` with `CLAUDECODE=1`, and not without it: a `WARNING` with an
   `npm install -g cf@latest` line, which says each option needs the user's approval. The kit's
   deploy commands run Wrangler inside the owner's AI session, so every deploy would put that
   suggestion, for a CLI the kit does not use, in front of a non-technical owner's agent.
 - `WRANGLER_HIDE_BANNER=true` removes it in both captures. Read in 4.173.1's
-  `wrangler-dist/cli.js` (`printWranglerBanner` and the command runner), the variable also hides:
+  `wrangler-dist/cli.js` (`printWranglerBanner` and the command runner; the lines are in
+  `wrangler-4.173.1-cli-excerpts.txt`), the variable also hides:
   the version line and its "update available" note, the active-profile line, Wrangler's own
   "requires at least Node.js 22.19.0" warning, and a command's status and deprecation messages
   (`wrangler preview`'s "open beta" note shows in the capture without the variable and not with it).
-  None of these is needed here: the starter's Node floor is above 22.19.0, neither `deploy` nor
-  `preview` is deprecated in 4.173.1, and a moved pin comes through review, where the header asks
-  for a re-read. Errors still show (the capture's login error does).
-- No narrower switch: in `cli.js`, `detectAgent()` also looks at the process's ancestry, so
-  clearing agent variables for the call would not reliably stop the warning.
+  None of these is needed here: the starter's Node floor is above 22.19.0, and neither `deploy`
+  nor `preview` is deprecated in 4.173.1 (the file's one `deprecatedMessage` is for
+  `cloudchamber apply`). `check_wrangler_banner.sh` makes the next pin re-read the list. Errors
+  still show (the capture's login error does).
+- A narrower route exists but is worse: `detectAgent()` reads only environment variables (it
+  passes an empty process ancestry), so clearing them for the call would also stop the warning.
+  But the list is Wrangler's own (many agents, some matched by several variables or by `HOME` and
+  `USER`, plus custom detectors) and changes with it, while `WRANGLER_HIDE_BANNER` is the switch
+  the warning itself names.
 
 ## Why not a plain bump
 
@@ -59,6 +67,8 @@ packages. So this gets the PLAN gate (Codex and GLM 5.3), then the DIFF gate, as
   (dev, from wrangler and miniflare), `esrap` (from Astro's compiler 0.6) and
   `napi-windows-process-start-time` (optional, Windows only, from Vite). Every resolved URL is on
   registry.npmjs.org and has an integrity hash.
+- `wrangler-cf-release-notes.txt`, `wrangler-4.173.1-cli-excerpts.txt`, the two capture files and
+  `check-deploy-mutations.txt`: the Wrangler facts above.
 - `registry-facts.txt`: the three Node minimums; `esrap` is published by the Svelte team's accounts
   since 2023; `napi-windows-process-start-time` has one maintainer and was first published
   2026-11-13.
@@ -71,7 +81,7 @@ packages. So this gets the PLAN gate (Codex and GLM 5.3), then the DIFF gate, as
     `build.txt`, which names the commit.
   - The same two starters with one Markdown page added (`markdown-check-page.md`: heading, list,
     table, footnote, code block, quote, inline HTML, text with colons): identical except
-    `build.txt`. This is the only Markdown page either build has; no kit test builds Markdown.
+    `build.txt` (`markdown-check-build-hashes.txt`). This is the only Markdown page either build has; no kit test builds Markdown.
   - croftweaver.com (karero/croftweaver-site at its origin/main, 110 built files, same starting
     versions) built with its own lockfile, then with astro 7.5.1, sitemap 3.7.8 and wrangler
     4.173.1 installed: all 110 files identical. That install resolved vite 8.4.3, not this
@@ -83,10 +93,14 @@ packages. So this gets the PLAN gate (Codex and GLM 5.3), then the DIFF gate, as
 
 ## How it is tested
 
-- `bash tests/check_deploy.sh` passes, and fails (run 2026-12-15) when:
+- `bash tests/check_deploy.sh` passes, and fails (run 2026-12-15, `check-deploy-mutations.txt`) when:
   - `deploy.sh`'s variable is removed and the caller's shell exports `WRANGLER_HIDE_BANNER=true`
     (both commands print `banner hidden: no`);
-  - the variable is set for `live` only (`preview` prints `banner hidden: no`).
+  - the variable is set for `live` only (`preview` prints `banner hidden: no`);
+  - a second Wrangler call without the variable is added (it prints `banner hidden: no`).
+- `bash scripts/test_wrangler_banner.sh`: the check passes on the files as they are and fails on a
+  bumped pin, a moved header, a range in place of the exact pin, and a missing or doubled header
+  line. With the check's version comparison disabled, 2 of its 6 cases fail.
 - `make check`, `npm audit`, `npm run build`, and CI on the PR head.
 
 ## Not covered
@@ -95,11 +109,14 @@ packages. So this gets the PLAN gate (Codex and GLM 5.3), then the DIFF gate, as
   Cloudflare login. `--dry-run` stops before Wrangler; `check_deploy.sh` uses a stand-in; the
   captures run the real Wrangler only up to its dry-run exit or its login check.
 - The comparisons ran on Node 26 only; CI builds the starter on Node 22 and 24.
-- Commands that run Wrangler outside `deploy.sh` still show the warning in an AI session:
-  `npx wrangler login`, and on a site still on Pages, `npx wrangler pages deploy`
-  (`templates/PUBLISHING.md`, `references/CLOUDFLARE_FIRST_DEPLOY.md`), which runs on every upload.
-  Left as they are here: Pages is the older path sites are moving off, and the warning itself says
-  installing `cf` needs the owner's approval. The BUGLOG row names them for the release notes.
+- Every Wrangler command the kit runs outside `deploy:preview` and `deploy:live` (listed in
+  `docs/WHAT-THE-SKILLS-RUN.md`) runs without the variable, and those that print Wrangler's banner
+  show the warning in an AI session. Among them: `npx wrangler login`; `wrangler whoami` and
+  `wrangler pages dev`, which the site's `.claude/settings.json` allows without asking; and on a
+  site still on Pages, `npx wrangler pages deploy` on every upload. Which of these print the
+  banner was not captured. Left as they are here: they are run by hand or are on the older Pages
+  path, and the warning itself says installing `cf` needs the owner's approval. The BUGLOG row
+  tells the release notes.
 
 ## Rollback
 

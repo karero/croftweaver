@@ -30,3 +30,17 @@ exit 1
 
 🪵  Logs were written to "<home>/Library/Preferences/.wrangler/logs/wrangler-2026-12-15_03-23-50_788.log"
 exit 1
+
+=== wrangler preview, no agent variable (env -i, no Cloudflare login, no terminal)
+
+ ⛅️ wrangler 4.173.1
+────────────────────
+▲ [WARNING] 🚧 `wrangler preview` is an open beta command. Please report any issues to https://github.com/cloudflare/workers-sdk/issues/new/choose
+
+
+
+✘ [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-started/create-token/ for instructions on how to create an api token, and assign its value to CLOUDFLARE_API_TOKEN.
+
+
+🪵  Logs were written to "<home>/Library/Preferences/.wrangler/logs/wrangler-2026-12-15_03-35-42_036.log"
+exit 1

@@ -19,7 +19,7 @@
 #     check, run against a stand-in wrangler, curl and sleep, asks for the address of the one
 #     site: line in code, and for none when two lines or only a comment hold one; deploy.sh's
 #     readers for that line are ship.sh's, word for word.
-#   - against the same stand-in wrangler, deploy:live and deploy:preview run it with
+#   - against the same stand-in wrangler, deploy:live and deploy:preview run it, every time, with
 #     WRANGLER_HIDE_BANNER=true, whatever the caller's shell sets.
 # What it does not check: Wrangler, Cloudflare, or that the build works through the link to this
 # folder's node_modules (it is used as it is). A site with no Workers config (a .json or .jsonc
@@ -138,7 +138,7 @@ run() {
   shift
   rc=0
   rm -rf "$copy/dist" "$envlog"
-  # The caller's own Workers/Pages variables never leak into a case that does not set them.
+  # The caller's own Workers/Pages variables and WRANGLER_HIDE_BANNER never leak into a case that does not set them.
   (cd "$copy" && env -u CF_PAGES_BRANCH -u CF_PAGES_COMMIT_SHA -u WORKERS_CI -u WORKERS_CI_BRANCH -u WORKERS_CI_COMMIT_SHA -u CF_API_TOKEN -u CLOUDFLARE_API_TOKEN -u WRANGLER_HIDE_BANNER \
      ${envs[@]+"${envs[@]}"} npm run "$@" >"$work/$log.log" 2>&1) || rc=$?
 }
@@ -301,11 +301,11 @@ printf '#!/bin/sh\nexit 0\n' > "$fakebin/sleep"
 printf '#!/bin/sh\nfor a; do u="$a"; done\necho "$u" >> "%s/curl.log"\ngit -C "%s" rev-parse HEAD\n' "$work" "$copy" > "$fakebin/curl"
 chmod +x "$fakebin/sleep" "$fakebin/curl"
 
-# deploy.sh runs both Wrangler commands with WRANGLER_HIDE_BANNER=true (run() removes the caller's own).
+# deploy.sh runs every Wrangler call of both commands with WRANGLER_HIDE_BANNER=true (run() removes the caller's own).
 for m in live preview; do
   if [ "$m" = live ]; then w=deploy; else w=preview; fi
   run "banner-$m" "PATH=$fakebin:$PATH" -- "deploy:$m"
-  if [ "$rc" = 0 ] && grep -qF "stand-in wrangler $w (banner hidden: true)" "$work/banner-$m.log"; then ok "deploy:$m runs wrangler $w with its banner hidden"; else bad "deploy:$m did not run wrangler $w with WRANGLER_HIDE_BANNER=true (exit $rc):"; sed 's/^/  | /' "$work/banner-$m.log"; fi
+  if [ "$rc" = 0 ] && grep -qF "stand-in wrangler $w (banner hidden: true)" "$work/banner-$m.log" && ! grep -qF "(banner hidden: no)" "$work/banner-$m.log"; then ok "deploy:$m runs wrangler $w with its banner hidden"; else bad "deploy:$m did not run wrangler $w with WRANGLER_HIDE_BANNER=true (exit $rc):"; sed 's/^/  | /' "$work/banner-$m.log"; fi
 done
 
 # live_site <label> <expected curl log> <message part>: the live check on the copy as it is now.
