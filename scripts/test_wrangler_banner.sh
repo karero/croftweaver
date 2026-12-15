@@ -4,7 +4,7 @@
 # package.json and scripts/deploy.sh, each changed one way, and judges its exit status.
 #
 # Why: the check makes a Dependabot Wrangler bump fail until deploy.sh's header line names the new
-# version, so someone looks again at what WRANGLER_HIDE_BANNER hides. These cases pin that it fails on the bump itself, on a header moved
+# version; its failure message asks for the re-read. These cases pin that it fails on the bump itself, on a header moved
 # without the pin, on a range in place of an exact pin, and on a missing or doubled header line,
 # and that it passes on the files as they are.
 #

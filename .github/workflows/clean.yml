@@ -173,9 +173,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Check deploy.sh's banner note was read against the pinned Wrangler
+      - name: Check deploy.sh's "Read in Wrangler" line names the pinned Wrangler
         run: bash scripts/check_wrangler_banner.sh
-      - name: Check the guard fails on a Wrangler bump without a re-read
+      - name: Check the guard fails on a Wrangler bump with the header line unmoved
         run: bash scripts/test_wrangler_banner.sh
   node-floor:
     runs-on: ubuntu-latest

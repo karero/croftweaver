@@ -16,11 +16,14 @@ Gate `20261215T031911Z-48463`.
 | 3 | Codex | 1 / 2 / 0 | the new scripts are missing from three toolkit lists, so `make check` fails; a call set to `false` passes; the check proves a version match, not a re-read |
 | 3 | GLM 5.3 | 0 / 2 / 3 | the same `false` gap; the agent-detection claim beyond its excerpt; "stops until read again"; no terminal in the no-agent capture; no artifact for the check's mutation run |
 | 3 | fresh-eyes | 3 / 1 / 3 | the three missing list entries; a site's own Dependabot moves its pin with no check; the agent-detection claim; the `false` gap; the workflow header |
+| 4 | Codex | 1 / 0 / 1 | a value containing `(banner hidden: true)` passes the check; two CI step names still say "re-read" |
+| 4 | GLM 5.3 | 0 / 1 / 2 | `deploy.sh`'s header still says the toolkit re-reads the list; plan and test-header wording behind the fixes |
 
 Tokens and time: round 1 Codex 66,480 (133 s), GLM 20,923 (116 s), fresh-eyes 135,863 (196 s;
 logged without its token figure, which arrived after the log line). Round 2 Codex 51,297 (88 s),
 GLM 21,389 (89 s), fresh-eyes 139,992 (188 s). Round 3 Codex 63,614 (118 s), GLM 46,635 (237 s),
-fresh-eyes 141,554 (185 s).
+fresh-eyes 141,554 (185 s). Round 4 (no fresh-eyes at High past round 3) Codex 71,994 (141 s),
+GLM 27,499 (85 s).
 
 ## Findings
 
@@ -61,3 +64,8 @@ fresh-eyes 141,554 (185 s).
 | F3-08 | NIT | fresh-eyes | the workflow's header list does not name the new job | fixed |
 | F3-09 | BUG | host (`make check`) | F3-02's first fix piped `grep` into `grep -vq` under `pipefail`: an early exit could turn a failure into a pass, and `check_pipefail_pipes.sh` refused it | fixed: one `awk` reads each log whole (commit 2281b9c8); `make check` passes |
 | F3-10 | BUG | host (`make check`) | the plan named the site's private repository; `check_clean.sh` refused it | fixed: names the site only |
+| F4-01 | BUG | Codex | "any value but `true` fails" is wrong for a value such as `true)false`, which contains the passing text | fixed: the check compares the printed value exactly (M5) |
+| F4-02 | RISK | GLM | `deploy.sh`'s header said the toolkit re-reads the list | fixed: it says the check fails until the line names the new version |
+| F4-03 | NIT | Codex | CI step names said "re-read" | fixed |
+| F4-04 | NIT | GLM | the plan still described the old predicate and left out M4 | fixed |
+| F4-05 | NIT | GLM | `test_wrangler_banner.sh`'s header credited the check with the re-read | fixed |
