@@ -20,7 +20,7 @@
 #     site: line in code, and for none when two lines or only a comment hold one; deploy.sh's
 #     readers for that line are ship.sh's, word for word.
 #   - against the same stand-in wrangler, deploy:live and deploy:preview run it, every time, with
-#     WRANGLER_HIDE_BANNER=true, whatever the caller's shell sets.
+#     WRANGLER_HIDE_BANNER=true (unset or any other value fails), whatever the caller's shell sets.
 # What it does not check: Wrangler, Cloudflare, or that the build works through the link to this
 # folder's node_modules (it is used as it is). A site with no Workers config (a .json or .jsonc
 # holding "assets" and no "pages_build_output_dir") is on Pages, so it skips and says so.
@@ -305,7 +305,7 @@ chmod +x "$fakebin/sleep" "$fakebin/curl"
 for m in live preview; do
   if [ "$m" = live ]; then w=deploy; else w=preview; fi
   run "banner-$m" "PATH=$fakebin:$PATH" -- "deploy:$m"
-  if [ "$rc" = 0 ] && grep -qF "stand-in wrangler $w (banner hidden: true)" "$work/banner-$m.log" && ! grep -qF "(banner hidden: no)" "$work/banner-$m.log"; then ok "deploy:$m runs wrangler $w with its banner hidden"; else bad "deploy:$m did not run wrangler $w with WRANGLER_HIDE_BANNER=true (exit $rc):"; sed 's/^/  | /' "$work/banner-$m.log"; fi
+  if [ "$rc" = 0 ] && grep -qF "stand-in wrangler $w (banner hidden: true)" "$work/banner-$m.log" && ! grep -F "(banner hidden: " "$work/banner-$m.log" | grep -vqF "(banner hidden: true)"; then ok "deploy:$m runs wrangler $w with its banner hidden"; else bad "deploy:$m did not run wrangler $w with WRANGLER_HIDE_BANNER=true (exit $rc):"; sed 's/^/  | /' "$work/banner-$m.log"; fi
 done
 
 # live_site <label> <expected curl log> <message part>: the live check on the copy as it is now.

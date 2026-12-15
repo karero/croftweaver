@@ -15,7 +15,8 @@ name: clean
 # unzipped zip but the zip would lack it (see scripts/check_package_scripts.sh and its test) —
 # if the starter's Node floor drifts from Astro's (its engines inside Astro's range, the
 # lockfile and the docs' phrases agreeing, .nvmrc and ci.yml on one major, the set of Node lines pinned: see scripts/check_node_floor.sh and
-# its test), or if a skill's frontmatter description exceeds the skill-spec hard
+# its test), if the starter's pinned Wrangler differs from deploy.sh's "Read in Wrangler" line
+# (scripts/check_wrangler_banner.sh and its test), or if a skill's frontmatter description exceeds the skill-spec hard
 # limit: limit values, the shrink-only allowlist for pre-existing overages, and the
 # warn-only SKILL.md line budget all live in scripts/check_skill_budgets.sh. It also runs
 # independent-review's own checks, in skills/independent-review/scripts/: whether a reviewer that

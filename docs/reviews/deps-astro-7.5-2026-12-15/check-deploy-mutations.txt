@@ -21,3 +21,10 @@ tests/check_deploy.sh mutation runs, 2026-12-15, with this branch's check_deploy
   | stand-in wrangler whoami (banner hidden: no)
   | stand-in wrangler preview (banner hidden: true)
 ✗ check_deploy: failed
+
+=== M4: the same second call, with WRANGLER_HIDE_BANNER=false
+  | stand-in wrangler whoami (banner hidden: false)
+  | stand-in wrangler deploy (banner hidden: true)
+  | stand-in wrangler whoami (banner hidden: false)
+  | stand-in wrangler preview (banner hidden: true)
+✗ check_deploy: failed

@@ -13,10 +13,14 @@ Gate `20261215T031911Z-48463`.
 | 2 | Codex | 0 / 1 / 0 | one hidden call per command passes the check; quote and runs not in the evidence |
 | 2 | GLM 5.3 | 0 / 0 / 1 | the same per-call gap |
 | 2 | fresh-eyes | 2 / 2 / 5 | the quote is not in the cited file; no `preview` run without the agent variable; the re-read note cannot fire on a Dependabot bump; more Wrangler commands outside `deploy.sh`; wording |
+| 3 | Codex | 1 / 2 / 0 | the new scripts are missing from three toolkit lists, so `make check` fails; a call set to `false` passes; the check proves a version match, not a re-read |
+| 3 | GLM 5.3 | 0 / 2 / 3 | the same `false` gap; the agent-detection claim beyond its excerpt; "stops until read again"; no terminal in the no-agent capture; no artifact for the check's mutation run |
+| 3 | fresh-eyes | 3 / 1 / 3 | the three missing list entries; a site's own Dependabot moves its pin with no check; the agent-detection claim; the `false` gap; the workflow header |
 
 Tokens and time: round 1 Codex 66,480 (133 s), GLM 20,923 (116 s), fresh-eyes 135,863 (196 s;
 logged without its token figure, which arrived after the log line). Round 2 Codex 51,297 (88 s),
-GLM 21,389 (89 s), fresh-eyes 139,992 (188 s).
+GLM 21,389 (89 s), fresh-eyes 139,992 (188 s). Round 3 Codex 63,614 (118 s), GLM 46,635 (237 s),
+fresh-eyes 141,554 (185 s).
 
 ## Findings
 
@@ -47,3 +51,11 @@ GLM 21,389 (89 s), fresh-eyes 139,992 (188 s).
 | F2-09 | NIT | fresh-eyes | "yellow": the captures carry no colour | fixed |
 | F2-10 | NIT | fresh-eyes | `run()`'s comment did not name the new variable | fixed |
 | F2-11 | BUG | host | the plan said `detectAgent()` reads the process's ancestry; its call passes an empty ancestry | fixed: the plan gives the real reason for the variable over clearing agent variables (`wrangler-4.173.1-cli-excerpts.txt`) |
+| F3-01 | BUG | Codex, fresh-eyes | the two new scripts are in none of `check_cdpath_safe.sh`'s, `test_mktemp_guard.sh`'s or `package.sh`'s lists, so `make check` fails (the session's earlier run of those checks passed only because the scripts were not yet tracked) | fixed: added to all three |
+| F3-02 | RISK | Codex, GLM, fresh-eyes | a second call with `WRANGLER_HIDE_BANNER=false` passes the check | fixed: any value but `true` fails (`check-deploy-mutations.txt`, M4) |
+| F3-03 | RISK | Codex; NIT GLM | version equality does not show the list was re-read | fixed in the claim: the plan, the script's header and its success message say it checks the version line; the re-read is a person's step its failure message names |
+| F3-04 | RISK | GLM; NIT fresh-eyes | "`detectAgent()` reads only environment variables" goes beyond the excerpt (`checkProcesses` and custom detectors not shown) | fixed: claim dropped; the reason kept is that the detection list is Wrangler's own and the variable is the switch the warning names |
+| F3-05 | RISK | fresh-eyes | a site's own Dependabot moves its Wrangler pin with no re-read | fixed in the claim: `deploy.sh`'s header and Not covered say a site's own bump is not checked |
+| F3-06 | NIT | GLM | the no-agent capture also had no terminal | fixed: the claim is scoped to non-interactive runs, and names the shorter note a terminal gets |
+| F3-07 | NIT | GLM | no artifact for the check's mutation run | fixed: `check-wrangler-banner-mutation.txt` |
+| F3-08 | NIT | fresh-eyes | the workflow's header list does not name the new job | fixed |

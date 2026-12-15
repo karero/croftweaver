@@ -22,7 +22,9 @@ Plus three changes of our own:
    value on every call; each command must print `true` and no call may print `no`.
    A new toolkit check, `scripts/check_wrangler_banner.sh` (in `make check` and a CI job of its
    own, with `scripts/test_wrangler_banner.sh`), fails when the starter's pinned Wrangler differs
-   from the version in that header line, so a Dependabot bump stops until the list is read again.
+   from the version in that header line, so a Dependabot bump of the starter fails until someone
+   moves that line to the new version. The check cannot tell that the list was read again: that
+   stays a person's step, which its failure message names.
 2. `docs/UPGRADING.md` names the new floor, `"astro": "^7.5.1"`.
 3. `skills/website-motion/SKILL.md`'s Playwright note names 1.66.0, the version the lockfile now
    resolves.
@@ -36,7 +38,8 @@ hidden banner, and names the paths that still show it.
 - Wrangler 4.173.0 added a warning that recommends Cloudflare's `cf` CLI, and 4.173.1's release
   note says it is now shown "on each invocation in coding-agent sessions"
   (`wrangler-cf-release-notes.txt`). The captures show it for `wrangler deploy --dry-run` and for
-  `wrangler preview` with `CLAUDECODE=1`, and not without it: a `WARNING` with an
+  `wrangler preview` with `CLAUDECODE=1`, and not in the same non-interactive runs without it (in
+  a terminal, Wrangler shows a shorter `cf` note to anyone): a `WARNING` with an
   `npm install -g cf@latest` line, which says each option needs the user's approval. The kit's
   deploy commands run Wrangler inside the owner's AI session, so every deploy would put that
   suggestion, for a CLI the kit does not use, in front of a non-technical owner's agent.
@@ -48,13 +51,11 @@ hidden banner, and names the paths that still show it.
   (`wrangler preview`'s "open beta" note shows in the capture without the variable and not with it).
   None of these is needed here: the starter's Node floor is above 22.19.0, and neither `deploy`
   nor `preview` is deprecated in 4.173.1 (the file's one `deprecatedMessage` is for
-  `cloudchamber apply`). `check_wrangler_banner.sh` makes the next pin re-read the list. Errors
+  `cloudchamber apply`). `check_wrangler_banner.sh` fails on the next pin until its version line is moved. Errors
   still show (the capture's login error does).
-- A narrower route exists but is worse: `detectAgent()` reads only environment variables (it
-  passes an empty process ancestry), so clearing them for the call would also stop the warning.
-  But the list is Wrangler's own (many agents, some matched by several variables or by `HOME` and
-  `USER`, plus custom detectors) and changes with it, while `WRANGLER_HIDE_BANNER` is the switch
-  the warning itself names.
+- Not a narrower switch: which sessions count as an agent is Wrangler's own list (many agents, plus
+  custom detectors) and changes with it, while `WRANGLER_HIDE_BANNER` is the switch the warning
+  itself names.
 
 ## Why not a plain bump
 
@@ -100,7 +101,8 @@ packages. So this gets the PLAN gate (Codex and GLM 5.3), then the DIFF gate, as
   - a second Wrangler call without the variable is added (it prints `banner hidden: no`).
 - `bash scripts/test_wrangler_banner.sh`: the check passes on the files as they are and fails on a
   bumped pin, a moved header, a range in place of the exact pin, and a missing or doubled header
-  line. With the check's version comparison disabled, 2 of its 6 cases fail.
+  line. With the check's version comparison disabled, 2 of its 6 cases fail
+  (`check-wrangler-banner-mutation.txt`).
 - `make check`, `npm audit`, `npm run build`, and CI on the PR head.
 
 ## Not covered
@@ -109,6 +111,10 @@ packages. So this gets the PLAN gate (Codex and GLM 5.3), then the DIFF gate, as
   Cloudflare login. `--dry-run` stops before Wrangler; `check_deploy.sh` uses a stand-in; the
   captures run the real Wrangler only up to its dry-run exit or its login check.
 - The comparisons ran on Node 26 only; CI builds the starter on Node 22 and 24.
+- A site's own Dependabot (the template's `.github/dependabot.yml`) moves the site's Wrangler pin
+  with no re-read; its `deploy.sh` keeps the toolkit's "Read in Wrangler" line until its next
+  toolkit sync, so a warning a later Wrangler adds under the variable stays hidden on that site
+  until then. The header says so.
 - Every Wrangler command the kit runs outside `deploy:preview` and `deploy:live` (listed in
   `docs/WHAT-THE-SKILLS-RUN.md`) runs without the variable, and those that print Wrangler's banner
   show the warning in an AI session. Among them: `npx wrangler login`; `wrangler whoami` and

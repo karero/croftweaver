@@ -11,8 +11,8 @@
 # a token from them, and build-marker.mjs takes the commit from git. Wrangler itself runs with your own environment,
 # plus WRANGLER_HIDE_BANNER=true: since 4.173.1 its banner suggests Cloudflare's `cf` CLI to an AI session on every run.
 # Read in Wrangler 4.173.1, the variable also hides its version line, update and active-profile notes, Node-version
-# warning, and command status and deprecation warnings; errors still show. scripts/check_wrangler_banner.sh in the toolkit
-# fails when the pin moves, until this list is read again.
+# warning, and command status and deprecation warnings; errors still show. The toolkit re-reads this list when its
+# starter's pin moves (its scripts/check_wrangler_banner.sh); a site's own Wrangler bump is not checked.
 #
 # The body is the function `deploy`, called on the last line: bash reads a script as it runs
 # it, and an edit saved mid-deploy would otherwise run. Nothing here may replace the shell with
