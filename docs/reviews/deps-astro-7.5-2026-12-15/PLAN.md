@@ -83,7 +83,7 @@ packages. So this gets the PLAN gate (Codex and GLM 5.3), then the DIFF gate, as
   - The same two starters with one Markdown page added (`markdown-check-page.md`: heading, list,
     table, footnote, code block, quote, inline HTML, text with colons): identical except
     `build.txt` (`markdown-check-build-hashes.txt`). This is the only Markdown page either build has; no kit test builds Markdown.
-  - croftweaver.com (karero/croftweaver-site at its origin/main, 110 built files, same starting
+  - croftweaver.com (its own source at its main branch, 110 built files, same starting
     versions) built with its own lockfile, then with astro 7.5.1, sitemap 3.7.8 and wrangler
     4.173.1 installed: all 110 files identical. That install resolved vite 8.4.3, not this
     lockfile's 8.4.2, so it supports the Astro change on a larger site, not this exact tree.
