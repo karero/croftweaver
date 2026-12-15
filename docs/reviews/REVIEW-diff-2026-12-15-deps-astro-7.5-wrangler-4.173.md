@@ -37,3 +37,11 @@ sample lines and `check_deploy.sh` with added arguments (exit 0) and with M3 and
 Tokens: Codex 51,752 (91 s), GLM 16,913 (161 s), fresh-eyes 125,442 (253 s). `make check` failed
 on 25,414 untracked files under the starter's `node_modules` (an `npm ci` made for the evidence);
 the template-coverage check counts them. Removed before the next run.
+
+## Wording pass (head 8f1e9dfd, the round 2 fixes; Codex alone)
+
+`make check` exit 0 after removing the starter's `node_modules`.
+
+| ID | Sev | Source | Where | Finding | Status | Evidence |
+|---|---|---|---|---|---|---|
+| W-01 | RISK | Codex | plan trail, last line | "a red team could only reread the changes" is unsupported: nobody compared Wrangler's login code | fixed | the line now says the login code was not compared and stays unassessed, and leaves the red team to the maintainer |
