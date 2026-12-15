@@ -18,8 +18,9 @@ Plus three changes of our own:
 1. `scripts/deploy.sh` runs Wrangler with `WRANGLER_HIDE_BANNER=true`; its header says why and
    what else the variable hides, in a line "Read in Wrangler 4.173.1, …".
    `tests/check_deploy.sh` removes the caller's own `WRANGLER_HIDE_BANNER` in `run()`, and runs
-   `deploy:live` and `deploy:preview` against its stand-in wrangler, which prints the variable's
-   value on every call; each command must print `true`, and no call may print anything else.
+   `deploy:live` and `deploy:preview` against its stand-in wrangler, which on every call compares
+   the variable with `true` itself and prints `true` or `no`; each command must print `true`, and
+   no call may print `no`.
    A new toolkit check, `scripts/check_wrangler_banner.sh` (in `make check` and a CI job of its
    own, with `scripts/test_wrangler_banner.sh`), fails when the starter's pinned Wrangler differs
    from the version in that header line, so a Dependabot bump of the starter fails until someone
@@ -99,7 +100,8 @@ packages. So this gets the PLAN gate (Codex and GLM 5.3), then the DIFF gate, as
     (both commands print `banner hidden: no`);
   - the variable is set for `live` only (`preview` prints `banner hidden: no`);
   - a second Wrangler call without the variable is added (it prints `banner hidden: no`);
-  - the same second call sets `WRANGLER_HIDE_BANNER=false` (it prints `banner hidden: false`).
+  - the same second call sets `WRANGLER_HIDE_BANNER=false`, `true)false`, or `false`, a newline and
+    `x` (each prints `banner hidden: no`).
 - `bash scripts/test_wrangler_banner.sh`: the check passes on the files as they are and fails on a
   bumped pin, a moved header, a range in place of the exact pin, and a missing or doubled header
   line. With the check's version comparison disabled, 2 of its 6 cases fail

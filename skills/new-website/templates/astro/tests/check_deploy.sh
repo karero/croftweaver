@@ -293,7 +293,7 @@ for e in "$site"/node_modules/.bin/*; do
   fi
   ln -s "$target" "$copy/node_modules/.bin/$(basename "$e")"
 done
-printf '#!/bin/sh\necho "stand-in wrangler $* (banner hidden: ${WRANGLER_HIDE_BANNER:-no})"\n' > "$copy/node_modules/.bin/wrangler"
+printf '#!/bin/sh\nif [ "${WRANGLER_HIDE_BANNER-}" = true ]; then h=true; else h=no; fi\necho "stand-in wrangler $* (banner hidden: $h)"\n' > "$copy/node_modules/.bin/wrangler"
 chmod +x "$copy/node_modules/.bin/wrangler"
 fakebin="$work/fakebin"
 mkdir "$fakebin"
@@ -305,7 +305,7 @@ chmod +x "$fakebin/sleep" "$fakebin/curl"
 for m in live preview; do
   if [ "$m" = live ]; then w=deploy; else w=preview; fi
   run "banner-$m" "PATH=$fakebin:$PATH" -- "deploy:$m"
-  if [ "$rc" = 0 ] && grep -qF "stand-in wrangler $w (banner hidden: true)" "$work/banner-$m.log" && ! awk 'match($0, /\(banner hidden: .*\)$/) && substr($0, RSTART + 16, RLENGTH - 17) != "true" { f = 1 } END { exit !f }' "$work/banner-$m.log"; then ok "deploy:$m runs wrangler $w with its banner hidden"; else bad "deploy:$m did not run wrangler $w with WRANGLER_HIDE_BANNER=true (exit $rc):"; sed 's/^/  | /' "$work/banner-$m.log"; fi
+  if [ "$rc" = 0 ] && grep -qF "stand-in wrangler $w (banner hidden: true)" "$work/banner-$m.log" && ! grep -qF "(banner hidden: no)" "$work/banner-$m.log"; then ok "deploy:$m runs wrangler $w with its banner hidden"; else bad "deploy:$m did not run wrangler $w with WRANGLER_HIDE_BANNER=true (exit $rc):"; sed 's/^/  | /' "$work/banner-$m.log"; fi
 done
 
 # live_site <label> <expected curl log> <message part>: the live check on the copy as it is now.
