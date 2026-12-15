@@ -249,6 +249,10 @@ def inline_md(text):
     return text
 
 
+# The headings that open a draft's FAQ section: English and German only.
+FAQ_HEADING = r"(?i)faqs?|frequently asked questions|häufige fragen|häufig gestellte fragen"
+
+
 def draft_of(doc):
     """(title, description, blocks, faq) from a page document's "## Draft" section."""
     doc = re.sub(r"<!--.*?-->", "", doc, flags=re.S)
@@ -313,7 +317,7 @@ def draft_of(doc):
             if faq_level is not None:           # inside the FAQ section every heading is a question
                 end_question()
                 question = text
-            elif re.fullmatch(r"(?i)faq|frequently asked questions", text):
+            elif re.fullmatch(FAQ_HEADING, text):
                 faq_level = level
             blocks.append(text)
             continue
