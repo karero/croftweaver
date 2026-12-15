@@ -59,3 +59,5 @@ fresh-eyes 141,554 (185 s).
 | F3-06 | NIT | GLM | the no-agent capture also had no terminal | fixed: the claim is scoped to non-interactive runs, and names the shorter note a terminal gets |
 | F3-07 | NIT | GLM | no artifact for the check's mutation run | fixed: `check-wrangler-banner-mutation.txt` |
 | F3-08 | NIT | fresh-eyes | the workflow's header list does not name the new job | fixed |
+| F3-09 | BUG | host (`make check`) | F3-02's first fix piped `grep` into `grep -vq` under `pipefail`: an early exit could turn a failure into a pass, and `check_pipefail_pipes.sh` refused it | fixed: one `awk` reads each log whole (commit 2281b9c8); `make check` passes |
+| F3-10 | BUG | host (`make check`) | the plan named the site's private repository; `check_clean.sh` refused it | fixed: names the site only |

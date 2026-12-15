@@ -1,4 +1,4 @@
-tests/check_deploy.sh mutation runs, 2026-12-15, with this branch's check_deploy.sh and deploy.sh edited as named; only the banner lines and the verdict are kept.
+tests/check_deploy.sh mutation runs, 2026-12-15, with deploy.sh edited as named; only the banner lines and the verdict are kept. M1 to M3 ran with the check's earlier grep form; "deploy.sh unchanged" and M4 were run again with the awk form of commit 2281b9c8 and are shown from that run.
 
 === deploy.sh unchanged
 ✓ check_deploy: deploy:live runs wrangler deploy with its banner hidden
