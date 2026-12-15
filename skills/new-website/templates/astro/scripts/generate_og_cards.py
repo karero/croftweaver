@@ -135,8 +135,8 @@ def wrap(draw, text, fnt, max_w):
     return lines
 
 
-def fit_title(draw, text, max_w, max_lines=3, hi=84, lo=52):
-    """Largest bold size that wraps `text` into ≤ max_lines AND fits max_w.
+def fit_title(draw, text, max_w, max_lines=3, hi=84, lo=52, fits_height=lambda fnt, lines, size: True):
+    """Largest bold size that wraps `text` into ≤ max_lines, fits max_w and passes fits_height.
 
     Line count alone is not enough: wrap() splits on whitespace, so one long
     unbreakable word (a German compound like "Suchmaschinenoptimierung") becomes
@@ -146,7 +146,8 @@ def fit_title(draw, text, max_w, max_lines=3, hi=84, lo=52):
     for size in range(hi, lo - 1, -2):
         fnt = font(True, size)
         lines = wrap(draw, text, fnt, max_w)
-        if len(lines) <= max_lines and all(draw.textlength(ln, font=fnt) <= max_w for ln in lines):
+        if (len(lines) <= max_lines and all(draw.textlength(ln, font=fnt) <= max_w for ln in lines)
+                and fits_height(fnt, lines, size)):
             return fnt, lines, size
     # Nothing fits, even at the smallest size. Fail loud instead of drawing
     # off-card (deliberately unconditional, not gated behind --check: that flag
@@ -160,6 +161,12 @@ def fit_title(draw, text, max_w, max_lines=3, hi=84, lo=52):
             f"OG card OVERFLOW: {overflow!r} is wider than the {max_w}px text area "
             f"even at the smallest size ({lo}pt). Shorten the title, or insert a "
             f"space at a natural compound boundary (e.g. 'Suchmaschinen Optimierung')."
+        )
+    # Lines that fit the width and the count failed only fits_height: text would reach the footer.
+    if len(lines) <= max_lines:
+        sys.exit(
+            f"OG card OVERFLOW: the title and its subtitles reach the footer even at {lo}pt. "
+            f"Shorten the title or a subtitle."
         )
     # Same fail-loud rule vertically: > max_lines at the smallest size would push
     # the title into the subtitles/footer and off the card bottom.
@@ -191,8 +198,18 @@ def build_page(slug: str, title: str, subtitles: list[str]) -> Path:
     # wordmark
     draw.text((MARGIN, 54), BRAND_NAME, font=font(True, 30), fill=TITLE_COL)
 
-    # title
-    fnt, lines, size = fit_title(draw, title, text_w)
+    # title: shrink until the title and the subtitles under it end above the footer url
+    sub_font = font(False, 30)
+    subs = subtitles[:2]
+
+    def fits_height(fnt, lines, size):
+        # the lowest ink of the real strings, drawn where the code below draws them
+        lh, top = round(size * 1.12), 196 + 30
+        bottoms = [top + i * lh + fnt.getbbox(ln)[3] for i, ln in enumerate(lines)]
+        bottoms += [top + len(lines) * lh + 10 + i * 40 + sub_font.getbbox(sub)[3] for i, sub in enumerate(subs)]
+        return max(bottoms, default=0) <= H - 52 - 16  # no text at all: a brand-only card
+
+    fnt, lines, size = fit_title(draw, title, text_w, fits_height=fits_height)
     lh = round(size * 1.12)
     y = 196
     draw.rounded_rectangle((MARGIN, y, MARGIN + 64, y + 7), radius=3, fill=ACCENT)
@@ -203,8 +220,7 @@ def build_page(slug: str, title: str, subtitles: list[str]) -> Path:
 
     # subtitles — same width rule as the title: never draw past the text area
     # (long German compounds clip here just as silently as they did in titles).
-    sub_font = font(False, 30)
-    for i, sub in enumerate(subtitles[:2]):
+    for i, sub in enumerate(subs):
         if draw.textlength(sub, font=sub_font) > text_w:
             sys.exit(
                 f"OG card OVERFLOW: subtitle {sub!r} is wider than the {text_w}px "
