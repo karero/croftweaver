@@ -121,8 +121,8 @@ packages. So this gets the PLAN gate (Codex and GLM 5.3), then the DIFF gate, as
   captures run the real Wrangler only up to its dry-run exit or its login check.
 - The comparisons ran on Node 26 only; CI builds the starter on Node 22 and 24.
 - A site's own Dependabot (the template's `.github/dependabot.yml`) moves the site's Wrangler pin
-  with no re-read; its `deploy.sh` keeps the toolkit's "Read in Wrangler" line until its next
-  toolkit sync, so a warning a later Wrangler adds under the variable stays hidden on that site
+  with no re-read; its `deploy.sh` keeps the toolkit's "Read in Wrangler" line until its owner
+  merges the `deploy.sh` change that `whats-new.sh` reports (refreshing the skills does not), so a warning a later Wrangler adds under the variable stays hidden on that site
   until then. The header says so.
 - Every Wrangler command the kit runs outside `deploy:preview` and `deploy:live` (listed in
   `docs/WHAT-THE-SKILLS-RUN.md`) runs without the variable, and those that print Wrangler's banner

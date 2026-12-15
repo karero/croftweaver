@@ -53,3 +53,4 @@
 - Fixes text after a colon (e.g. `12:30`, `16:9`, `key:value`) disappearing when `features.directive` is enabled. Text directives that no plugin handles are now kept as plain text
 - Updated dependencies [[`9c5a4a3`](https://github.com/withastro/astro/commit/9c5a4a39f7e988e69502a08d5d625b8484b1725f), [`f11a768`](https://github.com/withastro/astro/commit/f11a768bf790aff1ea099b579b4321631e7
 === @astrojs/compiler-rs@0.6.0
+- No entries captured. The 0.6.0 package ships no CHANGELOG.md (its installed folder checked on 2026-12-15).

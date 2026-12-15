@@ -32,7 +32,7 @@ logged without its token figure, which arrived after the log line). Round 2 Code
 GLM 21,389 (89 s), fresh-eyes 139,992 (188 s). Round 3 Codex 63,614 (118 s), GLM 46,635 (237 s),
 fresh-eyes 141,554 (185 s). Round 4 (no fresh-eyes at High past round 3) Codex 71,994 (141 s),
 GLM 27,499 (85 s). Round 5 Codex 50,530 (92 s), GLM 28,069 (122 s). Round 6 Codex 43,416 (88 s), GLM 28,598 (118 s). Round 7 Codex 50,123 (121 s), GLM 34,403 (144 s). Round 8 Codex 44,376 (123 s), GLM 28,975 (141 s).
-Gate total: 19 seat runs, 959,867 tokens logged, plus fresh-eyes 417,409 in rounds 1-3.
+Gate total: 19 seat runs, 959,867 tokens logged (fresh-eyes rounds 2 and 3 included; round 1 was logged with no token figure), plus round 1 fresh-eyes 135,863: 1,095,730 in all.
 
 ## Findings
 
@@ -87,4 +87,4 @@ Gate total: 19 seat runs, 959,867 tokens logged, plus fresh-eyes 417,409 in roun
 | F7-04 | NIT | GLM | the evidence file's header undercounts what it keeps | fixed |
 | F8-01 | NIT | Codex | `grep` reports a missing `wrangler-calls.log` when `deploy.sh` makes no call | fixed: the file is emptied, not removed, before each run |
 
-**Gate closed after round 8: no BUG or RISK open.** Red team not run: the change sets one display variable on the owner's own Wrangler calls; it touches no login, permission, data or deletion.
+**Gate closed after round 8: no BUG or RISK open.** Red team not run: the change sets one display variable on the owner's own Wrangler calls; it touches no login, permission, data or deletion. The Wrangler bump itself reaches Cloudflare's login code, but that change is Cloudflare's, not ours: a red team of this plan could only reread the release notes and changes the review already read (`wrangler-4.171-to-4.173.1-changes.txt`). A judgment, for the maintainer to overrule.

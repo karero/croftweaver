@@ -1,13 +1,13 @@
 Starter package-lock.json, origin/main 393940a5 against this branch (Dependabot's #684 commit).
 
 Added entries (lockfile paths; new names are marked):
-  @emnapi/core 2.0.0-beta.3 prod optional  required by: @astrojs/astro2tsx, @astrojs/compiler-binding-wasm32-wasi, @bruits/satteri-wasm32-wasi, @napi-rs/wasm-runtime   [second copy; the name is already in the tree]
-  @emnapi/runtime 2.0.0-beta.3 prod optional  required by: @astrojs/compiler-binding-wasm32-wasi, @bruits/satteri-wasm32-wasi, @img/sharp-wasm32, @napi-rs/wasm-runtime   [second copy; the name is already in the tree]
-  @emnapi/wasi-threads 2.2.0 prod optional  required by: @emnapi/core   [second copy; the name is already in the tree]
+  @emnapi/core 2.0.0-beta.3 prod optional  packages that depend on the name (not only this copy): @astrojs/astro2tsx, @astrojs/compiler-binding-wasm32-wasi, @bruits/satteri-wasm32-wasi, @napi-rs/wasm-runtime   [second copy; the name is already in the tree]
+  @emnapi/runtime 2.0.0-beta.3 prod optional  packages that depend on the name (not only this copy): @astrojs/compiler-binding-wasm32-wasi, @bruits/satteri-wasm32-wasi, @img/sharp-wasm32, @napi-rs/wasm-runtime   [second copy; the name is already in the tree]
+  @emnapi/wasi-threads 2.2.0 prod optional  packages that depend on the name (not only this copy): @emnapi/core   [second copy; the name is already in the tree]
   @cloudflare/workers-types 5.20261208.1 dev  required by: miniflare, wrangler   [new name]
   @types/ws 8.5.10 dev  required by: miniflare   [new name]
   esrap 2.4.2 prod  required by: @astrojs/compiler-rs   [new name]
-  zod 4.6.6 dev  required by: @astrojs/sitemap, @astrojs/vite-plugin-astro, astro, miniflare   [second copy; the name is already in the tree]
+  zod 4.6.6 dev  packages that depend on the name (not only this copy): @astrojs/sitemap, @astrojs/vite-plugin-astro, astro, miniflare   [second copy; the name is already in the tree]
   napi-windows-process-start-time 0.1.0 prod optional  required by: vite   [new name]
 
 Removed entries: ['@emnapi/core', '@emnapi/core', '@emnapi/runtime', '@emnapi/runtime', '@emnapi/wasi-threads', '@emnapi/wasi-threads', '@napi-rs/wasm-runtime', '@napi-rs/wasm-runtime', '@oxc-project/types', '@rolldown/binding-android-arm-eabi', '@rolldown/binding-android-arm64', '@rolldown/binding-darwin-arm64', '@rolldown/binding-darwin-x64', '@rolldown/binding-freebsd-x64', '@rolldown/binding-linux-arm-gnueabihf', '@rolldown/binding-linux-arm64-gnu', '@rolldown/binding-linux-arm64-musl', '@rolldown/binding-linux-ppc64-gnu', '@rolldown/binding-linux-s390x-gnu', '@rolldown/binding-linux-x64-gnu', '@rolldown/binding-linux-x64-musl', '@rolldown/binding-openharmony-arm64', '@rolldown/binding-wasm32-wasi', '@rolldown/binding-win32-arm64-msvc', '@rolldown/binding-win32-x64-msvc', 'rolldown', 'undici', 'undici', 'undici']
