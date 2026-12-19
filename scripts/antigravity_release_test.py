@@ -638,7 +638,7 @@ def check_interview(results):
 def refused_rm(tools, site, skill, rel):
     """True when a run_command step agy refused is a simple removal of this site's copy of skill/rel: `rm`
     with flags and that one path, alone or after one `cd` into this site joined by `&&` or a newline, and
-    after at most a first line `export PROJECT_SKILLS_DIR=.agents/skills`. The path, with an
+    after at most a first `export PROJECT_SKILLS_DIR=.agents/skills` line or `&&` part. The path, with an
     optional `./` and double quotes read as the shell does, is `$PROJECT_SKILLS_DIR/...`, `.agents/skills/...`,
     the site's folder name before that (only without a `cd`) or an absolute path that resolves to it. A single
     quote and any other shell syntax is not read: it does not count, and the scaffold check fails loudly."""
@@ -667,7 +667,8 @@ def refused_rm(tools, site, skill, rel):
             if target is None or not (target in (name, "./" + name) or (os.path.isabs(target) and os.path.realpath(target) == os.path.realpath(site))):
                 continue
         rm = parts[0]
-        paths = [w.rstrip("/") for w in rm[1:] if not w.startswith("-")]
+        args = rm[1:]  # after `--` every word is a path, `-x` too
+        paths = [w.rstrip("/") for w in (args[args.index("--") + 1:] if "--" in args else [w for w in args if not w.startswith("-")])]
         if rm[0].rsplit("/", 1)[-1] == "rm" and len(paths) == 1 and \
                 (paths[0] in plain or (cd is None and paths[0] in from_websites) or (os.path.isabs(paths[0]) and os.path.realpath(paths[0]) == real)):
             return True
