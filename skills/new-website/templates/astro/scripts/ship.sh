@@ -2,7 +2,7 @@
 # Publish: promote the current preview (`main`) to the live site (`production`).
 # Two-stage sites only. Validates BEFORE doing anything so a beginner can't half-publish.
 #
-# template-version: 0.38
+# template-version: 0.39
 #   This file's own revision number, counted apart from the toolkit's release numbers. Sites get
 #   their copy at scaffold time and then diverge, so this is how you tell whether a site is current:
 #   `grep template-version scripts/ship.sh`. Bump it when this file changes, and keep
@@ -53,7 +53,7 @@ looks_like_local_or_auth_failure() { # <git's output, as text>
 }
 
 looks_like_network_failure() { # <git's output, as text>
-  grep -qE '^(ssh: connect to host |Connection (closed|reset) by |fatal: Could not read from remote repository)' <<<"$1" \
+  grep -qE '^(ssh: connect to host |Connection (closed|reset) by |Connection to [^[:space:]]+ closed by remote host\.|Timeout, server [^[:space:]]+ not responding\.|fatal: Could not read from remote repository)' <<<"$1" \
     || grep -qE '^fatal: unable to access .*(Could not resolve host|Failed to connect|Connection (timed out|refused|reset)|Operation timed out|Recv failure|Send failure|Empty reply)' <<<"$1" \
     || grep -qE '^(error: RPC failed; curl [0-9]+|fatal: early EOF|send-pack: unexpected disconnect|fatal: [Tt]he remote end hung up)' <<<"$1"
 }
@@ -462,7 +462,21 @@ check_script() {
   exit 1
 }
 
+# git opens the SSH connection before the pre-push gate runs for minutes, and GitHub probably closes
+# it while it sits idle (one run showed it; not traced). Keepalives should hold it open. They are
+# a command-line option, so they win over a ServerAliveInterval in ~/.ssh/config. Prints nothing
+# when the owner set their own ssh command (GIT_SSH_COMMAND, GIT_SSH or core.sshCommand).
+push_ssh_command() { # <folder whose git config is read>
+  if [ -n "${GIT_SSH_COMMAND:-}${GIT_SSH:-}" ] || [ -n "$(git -C "$1" config --get core.sshCommand 2>/dev/null)" ]; then
+    return 0
+  fi
+  echo 'ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=8'
+}
+
 push_once() {
+  local ssh_cmd
+  ssh_cmd="$(push_ssh_command "${wt:-.}")"
+  if [ -n "$ssh_cmd" ]; then export GIT_SSH_COMMAND="$ssh_cmd"; fi
   if [ "$from_github" = 1 ]; then
     # The hooks folder is pinned for this one command, so the worktree's own committed pre-push
     # gate runs whatever the clone's shared core.hooksPath says: another session may have set it
@@ -979,9 +993,15 @@ for attempt in $(seq 1 "$push_tries"); do
     # repository", so take it out of the connectivity arms below: re-running changes
     # nothing, and "your network blipped" would be its own misdiagnosis.
     kind=auth
-  elif grep -qE '^(fatal: ([Tt]he remote end hung up|early EOF)|error: RPC failed; curl [0-9]+|send-pack: unexpected disconnect)' <<<"$view"; then
+  elif grep -qE '^(fatal: ([Tt]he remote end hung up|early EOF)|error: RPC failed; curl [0-9]+|send-pack: unexpected disconnect)' <<<"$view" \
+       || { grep -q '^✓ pre-push gate passed' <<<"$view" && looks_like_network_failure "$view"; }; then
     # Dropped MID-TRANSFER: the connection was alive, so GitHub may already have taken
-    # the update. Note WHY this doesn't retry, because the obvious reason is wrong — a
+    # the update. So is any network-looking line once the gate has passed: the connection was
+    # opened before the gate ran, so a connect-time retry would cost a second gate and claim
+    # "nothing was published". ssh's "Connection to <host> closed by remote host." and its
+    # keepalive "Timeout, server <host> not responding." end a connection that was up; both are
+    # network lines, so before the gate they are still a blip.
+    # Note WHY this doesn't retry, because the obvious reason is wrong — a
     # repeated non-force push of the same ref IS idempotent (it lands, or says
     # "Everything up-to-date", or is rejected if someone else moved the branch), so a
     # retry would be safe. It is not free: the pre-push gate has already run by this
