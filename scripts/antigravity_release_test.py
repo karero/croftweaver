@@ -667,8 +667,9 @@ def refused_rm(tools, site, skill, rel):
             if target is None or not (target in (name, "./" + name) or (os.path.isabs(target) and os.path.realpath(target) == os.path.realpath(site))):
                 continue
         rm = parts[0]
-        args = rm[1:]  # after `--` every word is a path, `-x` too
-        paths = [w.rstrip("/") for w in (args[args.index("--") + 1:] if "--" in args else [w for w in args if not w.startswith("-")])]
+        args = rm[1:]  # a word is a flag only before `--`: after it every word is a path, `-x` too
+        cut = args.index("--") if "--" in args else len(args)
+        paths = [w.rstrip("/") for w in [w for w in args[:cut] if not w.startswith("-")] + args[cut + 1:]]
         if rm[0].rsplit("/", 1)[-1] == "rm" and len(paths) == 1 and \
                 (paths[0] in plain or (cd is None and paths[0] in from_websites) or (os.path.isabs(paths[0]) and os.path.realpath(paths[0]) == real)):
             return True

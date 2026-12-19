@@ -340,7 +340,7 @@ class RealSessionCaptures(unittest.TestCase):
                     "export PROJECT_SKILLS_DIR=.agents/skills", "export PROJECT_SKILLS_DIR=.agents/skills\n\ncd linden-bakery\nrm -rf " + tail,
                     "cd linden-bakery\nrm -rf " + tail + "\nrm -rf other", "cd linden-bakery\nrm -rf " + tail + " \\\n  other",
                     "cd linden-bakery\nrm -rf " + tail + "\necho done > out",
-                    "rm -rf -- " + tail + " -unrelated", "cd linden-bakery\nrm -- " + tail + " -unrelated",
+                    "rm -rf -- " + tail + " -unrelated", "rm -rf other -- " + tail, "cd linden-bakery\nrm other -- " + tail, "cd linden-bakery\nrm -- " + tail + " -unrelated",
                     "cd " + site + " && rm -rf linden-bakery/" + tail, "cd linden-bakery && rm -rf linden-bakery/" + tail, "&& rm -rf " + tail,
                     'echo "cd /tmp && rm -rf ' + tail + '"', "rm -rf other-site/" + tail, "rm -rf /tmp/other-site/" + tail):
             self.assertFalse(t.refused_rm([step(cmd)], site, "website-brand-kit", "scripts/tests"), cmd)
