@@ -582,15 +582,17 @@ fatal: Could not read from remote repository.
 EOF
 expect resetaftergate 1 1 "may or may not have completed"
 
+# The line is ssh's own: captured with OpenSSH_10.5p1 (`-o ServerAliveInterval=1 -o ServerAliveCountMax=2`
+# to a local sshd whose processes were stopped), stderr `Timeout, server localhost not responding.`, exit 255.
 attempt keepalivegaveup 1 1 <<'EOF'
 ✓ pre-push gate passed
-Timeout, server ssh.github.com not responding.
+Timeout, server localhost not responding.
 EOF
 expect keepalivegaveup 1 1 "may or may not have completed"
 
 # ...and before any gate output (the same for ssh's closed-by-remote line) it is a blip on a connection that never got to the hook: retried.
 attempt keepalivebefore 1 1 <<'EOF'
-Timeout, server ssh.github.com not responding.
+Timeout, server localhost not responding.
 EOF
 attempt keepalivebefore 2 0 <<'EOF'
 To github.com:you/your-site.git
