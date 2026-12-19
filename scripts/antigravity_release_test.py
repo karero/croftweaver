@@ -637,7 +637,8 @@ def check_interview(results):
 
 def refused_rm(tools, site, skill, rel):
     """True when a run_command step agy refused is a simple removal of this site's copy of skill/rel: `rm`
-    with flags and that one path, alone or after one `cd` into this site joined by `&&`. The path, with an
+    with flags and that one path, alone or after one `cd` into this site joined by `&&` or a newline, and
+    after at most a first line `export PROJECT_SKILLS_DIR=.agents/skills`. The path, with an
     optional `./` and double quotes read as the shell does, is `$PROJECT_SKILLS_DIR/...`, `.agents/skills/...`,
     the site's folder name before that (only without a `cd`) or an absolute path that resolves to it. A single
     quote and any other shell syntax is not read: it does not count, and the scaffold check fails loudly."""
@@ -649,14 +650,16 @@ def refused_rm(tools, site, skill, rel):
     for s in tools:
         if s.get("tool_name") != "run_command" or not refused(s):
             continue
-        cmd = tool_param(s, "CommandLine")
-        if re.search(r"[;|`<>(){}#\n\\$&']", re.sub(r"\$\{?PROJECT_SKILLS_DIR\}?", "", cmd).replace("&&", "")):
+        cmd = " && ".join(line.strip() for line in tool_param(s, "CommandLine").strip().split("\n"))  # a newline is `&&`
+        if re.search(r"[;|`<>(){}#\\$&']", re.sub(r"\$\{?PROJECT_SKILLS_DIR\}?", "", cmd).replace("&&", "")):
             continue
         try:
             parts = [shlex.split(p) for p in re.split(r"\s*&&\s*", cmd.strip())]
         except ValueError:
             continue
-        if len(parts) > 2 or not all(parts):
+        if parts and parts[0] == ["export", "PROJECT_SKILLS_DIR=.agents/skills"]:
+            parts.pop(0)
+        if not parts or len(parts) > 2 or not all(parts):
             continue
         cd = parts.pop(0) if len(parts) == 2 else None
         if cd is not None:

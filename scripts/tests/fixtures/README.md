@@ -57,3 +57,9 @@ of `new-website/SKILL.md`), 24 (`git add && git commit`, refused), 28 (`git -C .
 through), 51 (`write_file` in the site, refused), 55 (`edit_file`, refused) and 71 (the scaffold's
 `rm -rf`, refused). Both states of each step; the `init` event's tool list shortened; the run's folder
 is `/W`, `/Users/matt` is `/Users/test`, conversation ids are zeros. Nothing else was edited.
+
+
+`agy-1.5.25-export-cd-rm-refused.ndjson` is step 67 of run 2 of the 0.41 full test (agy CLI 1.5.25,
+`gemini-4-hydrogen-high`, 2026-12-16), the scaffold's `rm` sent as three lines (`export
+PROJECT_SKILLS_DIR=.agents/skills`, `cd linden-bakery`, the `rm -rf`) and refused. Both states of the
+step, with no `init` event. Changed: conversation ids are zeros. Nothing else was edited.
