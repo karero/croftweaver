@@ -52,6 +52,9 @@ if (fs.existsSync('FILLED') && fs.readFileSync('tests/placeholders.spec.ts', 'ut
   process.stdout.write(fs.readFileSync(process.env.STUB_FIXTURES + '/agy-1.5.13-placeholders-still-listed.txt', 'utf8').split('/manifest.webmanifest').join(who));
   process.exit(1);
 }
+if (process.env.STUB_NEED_BROWSER && !fs.existsSync('BROWSER')) {  // as Playwright says it without its browser
+  console.log("Error: browserType.launch: Executable doesn't exist at /W/chromium_headless_shell"); process.exit(1);
+}
 process.exit(fs.existsSync('FAIL') ? 1 : 0);
 """
 # The UNFILLED_UNTIL_LAUNCH line of tests/placeholders.spec.ts at v0.39, as agy's edit found it.
@@ -59,6 +62,12 @@ PLACEHOLDERS = ("// a fixture spec\n"
                 "const UNFILLED_UNTIL_LAUNCH = new Set<string>(['/privacy', '/legal-notice', '/manifest.webmanifest']);\n")
 HELPERS = ("export const PAGES = [\n  '/',\n  '/impressum',  // non-DE/AT/CH sites delete it\n"
            "  // '/about',\n] as const;\nexport const THEMES = ['light', 'dark'];\n")
+
+NPX_STUB = """#!/bin/sh
+echo "$*" >> "$STUB_LOG.npx"
+[ "${STUB_NPX_EXIT:-0}" = 0 ] && : > BROWSER
+exit "${STUB_NPX_EXIT:-0}"
+"""
 
 STUB = r'''#!/usr/bin/env python3
 import json, os, shutil, sys
@@ -556,6 +565,10 @@ class ReleaseTest(unittest.TestCase):
         cls.bin = os.path.join(cls.tmp, "bin")
         write(os.path.join(cls.bin, "agy"), STUB)
         os.chmod(os.path.join(cls.bin, "agy"), 0o755)
+        # npx, so no test downloads a browser: it logs its arguments, makes the file the fixture
+        # site's tests look for, and exits with STUB_NPX_EXIT (a failed download leaves no file).
+        write(os.path.join(cls.bin, "npx"), NPX_STUB)
+        os.chmod(os.path.join(cls.bin, "npx"), 0o755)
 
     @classmethod
     def tearDownClass(cls):
@@ -761,6 +774,21 @@ class ReleaseTest(unittest.TestCase):
     def test_a_spec_that_is_not_utf8_is_a_change_not_a_crash(self):
         self.assertEqual(self.credited("full", "delist_badbyte"), 5, self.stdout + self.stderr)
         self.assertIn("NOT TRUSTED — agy changed: tests/placeholders.spec.ts", self.report())
+
+    def test_the_browser_is_installed_before_the_site_tests_so_agys_download_does_not_decide(self):
+        # The fixture site's tests fail with Playwright's own words unless the install ran first, as the
+        # 73 launch failures of 0.41 run 1 did. The run goes through the tool's whole step 6.
+        self.assertEqual(self.credited("full", "full_pass", STUB_NEED_BROWSER="1"), 0, self.stdout + self.stderr)
+        rep = self.report()
+        self.assertIn("Playwright browser install:     exit 0", rep)
+        with open(self.log + ".npx") as f:
+            self.assertEqual(f.read().split("\n")[:-1], ["playwright install chromium"])
+
+    def test_a_failed_browser_install_is_reported_on_its_own_line_and_the_tests_say_what_it_cost(self):
+        self.assertEqual(self.credited("full", "full_pass", STUB_NEED_BROWSER="1", STUB_NPX_EXIT="3"), 1, self.stdout + self.stderr)
+        rep = self.report()
+        self.assertIn("Playwright browser install:     exit 3", rep)
+        self.assertIn("6. Generated site build + tests:   FAIL — npm test exit 1", rep)
 
     def test_failing_site_tests_fail_the_run(self):
         self.assertEqual(self.credited("full", "npm_fail"), 1, self.stdout)
