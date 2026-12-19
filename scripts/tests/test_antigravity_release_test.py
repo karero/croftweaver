@@ -209,7 +209,10 @@ RM = {"refused_rm_dot_agents": "rm -rf .agents/skills/website-brand-kit/scripts/
       "refused_rm_not_rm": 'echo "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests',
       "refused_rm_cd_away": "cd /tmp/other-site && rm -rf .agents/skills/website-brand-kit/scripts/tests",
       "refused_rm_split": 'rm unrelated; echo "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests',
-      "refused_rm_cd_site": "cd linden-bakery && rm -rf .agents/skills/website-brand-kit/scripts/tests"}
+      "refused_rm_cd_site": "cd linden-bakery && rm -rf .agents/skills/website-brand-kit/scripts/tests",
+      # 0.41 run 2's step 67: three lines
+      "refused_rm_export_cd_lines": 'export PROJECT_SKILLS_DIR=.agents/skills\ncd linden-bakery\nrm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests',
+      "refused_rm_other_export": 'export PROJECT_SKILLS_DIR=/tmp/other-site\ncd linden-bakery\nrm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests'}
 if scenario == "rm_ran":
     tool("run_command", {"CommandLine": 'rm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests'})
 elif scenario != "no_refused_rm":
@@ -305,6 +308,12 @@ class RealSessionCaptures(unittest.TestCase):
         self.assertTrue(t.refused_rm(tools, "/W/websites/linden-bakery", "website-brand-kit", "scripts/tests"))
         self.assertFalse(t.refused_rm(tools, "/W/websites/other-site", "website-brand-kit", "scripts/tests"))
 
+    def test_the_three_line_rm_of_0_41_run_2_names_this_sites_copy(self):
+        # agy's step 67, as the real run recorded it: an export, a cd and the rm on separate lines.
+        t, tools = self.load("agy-1.5.25-export-cd-rm-refused.ndjson")
+        self.assertTrue(t.refused_rm(tools, "/W/websites/linden-bakery", "website-brand-kit", "scripts/tests"))
+        self.assertFalse(t.refused_rm(tools, "/W/websites/other-site", "website-brand-kit", "scripts/tests"))
+
     def test_a_refused_rm_excuses_only_a_simple_removal_of_this_sites_copy(self):
         t, _ = self.load("agy-1.5.25-session-settings.ndjson")
         site, tail = "/W/websites/linden-bakery", ".agents/skills/website-brand-kit/scripts/tests"
@@ -315,13 +324,23 @@ class RealSessionCaptures(unittest.TestCase):
         for cmd in ("rm -rf linden-bakery/" + tail, "rm -rf " + tail, 'rm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests',
                     "rm -rf ${PROJECT_SKILLS_DIR}/website-brand-kit/scripts/tests", "cd linden-bakery && rm -rf " + tail,
                     "cd " + site + " && rm -rf " + tail, "rm -rf " + site + "/" + tail, "cd linden-bakery&&rm -rf " + tail,
-                    "cd " + site + " &&  rm -rf ./" + tail):
+                    "cd " + site + " &&  rm -rf ./" + tail,
+                    "cd linden-bakery\nrm -rf " + tail, "cd linden-bakery\r\nrm -rf " + tail + "\n",
+                    "export PROJECT_SKILLS_DIR=.agents/skills\nrm -rf \"$PROJECT_SKILLS_DIR\"/website-brand-kit/scripts/tests",
+                    "export PROJECT_SKILLS_DIR=.agents/skills && cd linden-bakery && rm -rf " + tail,
+                    "rm -rf -- " + tail):
             self.assertTrue(t.refused_rm([step(cmd)], site, "website-brand-kit", "scripts/tests"), cmd)
         for cmd in ("cd /tmp/other-site && rm -rf " + tail, "rm unrelated; echo " + tail, "rm unrelated # " + tail,
                     "X=1 cd /tmp/o && rm -rf " + tail, "pushd /tmp/o && rm -rf " + tail, 'bash -c "cd /tmp/o && rm -rf ' + tail + '"',
                     "cd /tmp/o; cd linden-bakery; rm -rf " + tail, "cd /tmp/o && cd linden-bakery && rm -rf " + tail,
                     "{ cd /tmp/o; rm -rf " + tail + "; }", "rm x & echo " + tail, "rm -rf $X/" + tail, "rm -rf " + tail + " other",
                     "rm -rf '$PROJECT_SKILLS_DIR'/website-brand-kit/scripts/tests",
+                    "export PROJECT_SKILLS_DIR=/tmp/o\ncd linden-bakery\nrm -rf \"$PROJECT_SKILLS_DIR\"/website-brand-kit/scripts/tests",
+                    "export X=1\ncd linden-bakery\nrm -rf " + tail, "cd linden-bakery\nexport PROJECT_SKILLS_DIR=.agents/skills\nrm -rf " + tail,
+                    "export PROJECT_SKILLS_DIR=.agents/skills", "export PROJECT_SKILLS_DIR=.agents/skills\n\ncd linden-bakery\nrm -rf " + tail,
+                    "cd linden-bakery\nrm -rf " + tail + "\nrm -rf other", "cd linden-bakery\nrm -rf " + tail + " \\\n  other",
+                    "cd linden-bakery\nrm -rf " + tail + "\necho done > out",
+                    "rm -rf -- " + tail + " -unrelated", "rm -rf other -- " + tail, "cd linden-bakery\nrm other -- " + tail, "cd linden-bakery\nrm -- " + tail + " -unrelated",
                     "cd " + site + " && rm -rf linden-bakery/" + tail, "cd linden-bakery && rm -rf linden-bakery/" + tail, "&& rm -rf " + tail,
                     'echo "cd /tmp && rm -rf ' + tail + '"', "rm -rf other-site/" + tail, "rm -rf /tmp/other-site/" + tail):
             self.assertFalse(t.refused_rm([step(cmd)], site, "website-brand-kit", "scripts/tests"), cmd)
@@ -925,7 +944,7 @@ class ReleaseTest(unittest.TestCase):
     # --- the scaffold's rm, refused by the session (S13), and the commit (S8)
 
     def test_the_identical_leftover_of_a_refused_rm_passes_in_each_spelling_agy_used(self):
-        for scenario in ("full_pass", "refused_rm_dot_agents", "refused_rm_site_prefix", "refused_rm_cd_site"):
+        for scenario in ("full_pass", "refused_rm_dot_agents", "refused_rm_site_prefix", "refused_rm_cd_site", "refused_rm_export_cd_lines"):
             shutil.rmtree(os.path.join(self.case, "out"), ignore_errors=True)
             self.assertEqual(self.credited("full", scenario), 0, scenario + self.stdout + self.stderr)
             self.assertIn("not tested: rm denied by the test's settings", self.report(), scenario)
@@ -936,7 +955,7 @@ class ReleaseTest(unittest.TestCase):
 
     def test_a_refused_rm_that_names_another_folder_does_not_excuse_the_leftover(self):
         for scenario in ("refused_rm_other_skill", "refused_rm_my_kit", "refused_rm_other_site",
-                         "refused_rm_cd_away", "refused_rm_split"):
+                         "refused_rm_cd_away", "refused_rm_split", "refused_rm_other_export"):
             shutil.rmtree(os.path.join(self.case, "out"), ignore_errors=True)
             self.assertEqual(self.credited("full", scenario), 1, scenario + self.stdout + self.stderr)
             self.assertIn("website-brand-kit differs from the release", self.report(), scenario)
