@@ -537,7 +537,8 @@ Connection to ssh.github.com closed by remote host.
 EOF
 expect closedbyremote 1 1 "may or may not have completed"
 
-# The push gets SSH keepalives, so the idle connection does not drop; read from what the push saw.
+# The push gets the keepalive ssh command, read from what the push saw. That it stops the drop is
+# not tested: only a ship against GitHub shows it.
 if ! grep -qx 'ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=8' "$work/cases/closedbyremote/sshcmds"; then
   echo "✗ ship push gate [closedbyremote]: the push did not get SSH keepalives (saw: $(cat "$work/cases/closedbyremote/sshcmds"))"; fail=1
 fi
@@ -583,6 +584,17 @@ attempt keepalivegaveup 1 1 <<'EOF'
 Timeout, server ssh.github.com not responding.
 EOF
 expect keepalivegaveup 1 1 "may or may not have completed"
+
+# ...and before any gate output it is a blip on a connection that never got to the hook: retried.
+attempt keepalivebefore 1 1 <<'EOF'
+Timeout, server ssh.github.com not responding.
+EOF
+attempt keepalivebefore 2 0 <<'EOF'
+To github.com:you/your-site.git
+   16bf04a..5e78e56  main -> production
+EOF
+mark keepalivebefore news
+expect keepalivebefore 0 2 "✓ Pushed"
 
 # --- other transports, same verdict --------------------------------------------
 attempt kexclosed 1 1 <<'EOF'
