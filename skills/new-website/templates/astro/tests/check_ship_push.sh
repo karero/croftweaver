@@ -551,6 +551,14 @@ if [ "$(cat "$work/cases/ownsshenv/sshcmds")" != 'ssh -i /owner/key' ]; then
   echo "✗ ship push gate [ownsshenv]: the owner's GIT_SSH_COMMAND was replaced (saw: $(cat "$work/cases/ownsshenv/sshcmds"))"; fail=1
 fi
 
+attempt ownsshprog 1 1 <<'EOF'
+Connection to ssh.github.com closed by remote host.
+EOF
+GIT_SSH=/owner/ssh expect ownsshprog 1 1 "may or may not have completed"
+if [ "$(cat "$work/cases/ownsshprog/sshcmds")" != '<unset>' ]; then
+  echo "✗ ship push gate [ownsshprog]: the owner's GIT_SSH was overridden by GIT_SSH_COMMAND (saw: $(cat "$work/cases/ownsshprog/sshcmds"))"; fail=1
+fi
+
 mark ownsshcfg sshcommand 'ssh -i /owner/key'
 attempt ownsshcfg 1 1 <<'EOF'
 Connection to ssh.github.com closed by remote host.
@@ -559,6 +567,22 @@ expect ownsshcfg 1 1 "may or may not have completed"
 if [ "$(cat "$work/cases/ownsshcfg/sshcmds")" != '<unset>' ]; then
   echo "✗ ship push gate [ownsshcfg]: core.sshCommand was overridden by GIT_SSH_COMMAND (saw: $(cat "$work/cases/ownsshcfg/sshcmds"))"; fail=1
 fi
+
+# After a passed gate, any network-looking line is a drop of a connection that was up: a retry would
+# run the gate again and wrongly say nothing was published. Before the gate it is still a blip.
+attempt resetaftergate 1 1 <<'EOF'
+▶ pre-push gate: tests…
+✓ pre-push gate passed
+Connection reset by 140.82.121.4 port 22
+fatal: Could not read from remote repository.
+EOF
+expect resetaftergate 1 1 "may or may not have completed"
+
+attempt keepalivegaveup 1 1 <<'EOF'
+✓ pre-push gate passed
+Timeout, server ssh.github.com not responding.
+EOF
+expect keepalivegaveup 1 1 "may or may not have completed"
 
 # --- other transports, same verdict --------------------------------------------
 attempt kexclosed 1 1 <<'EOF'

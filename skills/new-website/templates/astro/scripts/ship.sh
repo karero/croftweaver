@@ -462,8 +462,10 @@ check_script() {
   exit 1
 }
 
-# GitHub closes an SSH connection that sits idle, and git opens it before the pre-push gate runs
-# for minutes. Keepalives hold it open. Prints nothing when the owner chose their own ssh command.
+# git opens the SSH connection before the pre-push gate runs for minutes, and GitHub probably closes
+# it while it sits idle (one run showed it; not traced). Keepalives should hold it open. They are
+# a command-line option, so they win over a ServerAliveInterval in ~/.ssh/config. Prints nothing
+# when the owner set their own ssh command (GIT_SSH_COMMAND, GIT_SSH or core.sshCommand).
 push_ssh_command() { # <folder whose git config is read>
   if [ -n "${GIT_SSH_COMMAND:-}${GIT_SSH:-}" ] || [ -n "$(git -C "$1" config --get core.sshCommand 2>/dev/null)" ]; then
     return 0
@@ -991,10 +993,13 @@ for attempt in $(seq 1 "$push_tries"); do
     # repository", so take it out of the connectivity arms below: re-running changes
     # nothing, and "your network blipped" would be its own misdiagnosis.
     kind=auth
-  elif grep -qE '^(fatal: ([Tt]he remote end hung up|early EOF)|error: RPC failed; curl [0-9]+|send-pack: unexpected disconnect|Connection to [^[:space:]]+ closed by remote host\.)' <<<"$view"; then
+  elif grep -qE '^(fatal: ([Tt]he remote end hung up|early EOF)|error: RPC failed; curl [0-9]+|send-pack: unexpected disconnect|Connection to [^[:space:]]+ closed by remote host\.|Timeout, server [^[:space:]]+ not responding\.)' <<<"$view" \
+       || { grep -q '^✓ pre-push gate passed' <<<"$view" && looks_like_network_failure "$view"; }; then
     # Dropped MID-TRANSFER: the connection was alive, so GitHub may already have taken
-    # the update. (ssh's "Connection to <host> closed by remote host." is this too: it ends a
-    # connection that was up, often while the pre-push gate ran.) Note WHY this doesn't retry, because the obvious reason is wrong — a
+    # the update. So is any network-looking line once the gate has passed: the connection was
+    # opened before the gate ran, so a connect-time retry would cost a second gate and claim
+    # "nothing was published". ssh's "Connection to <host> closed by remote host." and its
+    # keepalive "Timeout, server <host> not responding." end a connection that was up. Note WHY this doesn't retry, because the obvious reason is wrong — a
     # repeated non-force push of the same ref IS idempotent (it lands, or says
     # "Everything up-to-date", or is rejected if someone else moved the branch), so a
     # retry would be safe. It is not free: the pre-push gate has already run by this
