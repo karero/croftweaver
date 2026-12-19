@@ -53,7 +53,7 @@ looks_like_local_or_auth_failure() { # <git's output, as text>
 }
 
 looks_like_network_failure() { # <git's output, as text>
-  grep -qE '^(ssh: connect to host |Connection (closed|reset) by |Timeout, server [^[:space:]]+ not responding\.|fatal: Could not read from remote repository)' <<<"$1" \
+  grep -qE '^(ssh: connect to host |Connection (closed|reset) by |Connection to [^[:space:]]+ closed by remote host\.|Timeout, server [^[:space:]]+ not responding\.|fatal: Could not read from remote repository)' <<<"$1" \
     || grep -qE '^fatal: unable to access .*(Could not resolve host|Failed to connect|Connection (timed out|refused|reset)|Operation timed out|Recv failure|Send failure|Empty reply)' <<<"$1" \
     || grep -qE '^(error: RPC failed; curl [0-9]+|fatal: early EOF|send-pack: unexpected disconnect|fatal: [Tt]he remote end hung up)' <<<"$1"
 }
@@ -993,14 +993,14 @@ for attempt in $(seq 1 "$push_tries"); do
     # repository", so take it out of the connectivity arms below: re-running changes
     # nothing, and "your network blipped" would be its own misdiagnosis.
     kind=auth
-  elif grep -qE '^(fatal: ([Tt]he remote end hung up|early EOF)|error: RPC failed; curl [0-9]+|send-pack: unexpected disconnect|Connection to [^[:space:]]+ closed by remote host\.)' <<<"$view" \
+  elif grep -qE '^(fatal: ([Tt]he remote end hung up|early EOF)|error: RPC failed; curl [0-9]+|send-pack: unexpected disconnect)' <<<"$view" \
        || { grep -q '^✓ pre-push gate passed' <<<"$view" && looks_like_network_failure "$view"; }; then
     # Dropped MID-TRANSFER: the connection was alive, so GitHub may already have taken
     # the update. So is any network-looking line once the gate has passed: the connection was
     # opened before the gate ran, so a connect-time retry would cost a second gate and claim
-    # "nothing was published". ssh's "Connection to <host> closed by remote host." ends a
-    # connection that was up, and so does its keepalive "Timeout, server <host> not responding."
-    # (a network line, so before the gate it is still a blip).
+    # "nothing was published". ssh's "Connection to <host> closed by remote host." and its
+    # keepalive "Timeout, server <host> not responding." end a connection that was up; both are
+    # network lines, so before the gate they are still a blip.
     # Note WHY this doesn't retry, because the obvious reason is wrong — a
     # repeated non-force push of the same ref IS idempotent (it lands, or says
     # "Everything up-to-date", or is rejected if someone else moved the branch), so a
