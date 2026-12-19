@@ -55,7 +55,7 @@ DEFAULT_MODEL = "gemini-4-hydrogen-high"
 WATCHED = ("skills/new-website/", "docs/ANTIGRAVITY.md", "docs/ANTIGRAVITY-TEST.md")
 ROOT_FILES = (".gitignore", "SETUP.md", "PUBLISHING.md", "AGENTS.md", "CLAUDE.md")
 PRINT_TIMEOUT = {"short": "5m", "full": "30m"}
-NPM_DEADLINE = 600  # seconds for each of npm install, npm run build, npm test
+NPM_DEADLINE = 600  # seconds for each of npm install, npm run build, the browser install and npm test
 SECRET = re.compile(r"ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
                     r"|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
                     r"|://[^/\s\"'@:]+:[^/\s\"'@]+@")
@@ -818,7 +818,7 @@ def workarounds(tools):
 def npm_runs(site, staging):
     """The site's own npm install, build and test, with the Playwright browser installed before the test, so
     a failed download by agy does not decide the result. Returns (ok, detail, tail, the browser install's exit)."""
-    pw = "not run (npm install or npm run build failed first)"
+    pw = "not run, npm install or npm run build failed first"
     for step, cmd in (("install", ["npm", "install"]), ("build", ["npm", "run", "build"]),
                       ("playwright", ["npx", "playwright", "install", "chromium"]), ("test", ["npm", "test"])):
         log = os.path.join(staging, "npm-%s.txt" % step)
@@ -1025,7 +1025,7 @@ def run(args, agy, level, why, version, global_note, release_src, digest, out):
                     if tail:
                         lines += ["   | " + t for t in tail.strip().splitlines()[-8:]]
                     fails += [] if ok_n else ["build/tests"]
-                lines.append("   Playwright browser install:     %s (npx playwright install chromium, run here before npm test)" % pw)
+                lines.append("   Playwright browser install:     %s%s" % (pw, "" if pw.startswith("not run") else " (npx playwright install chromium, run here before npm test)"))
             lines.append("   First command naming npm test:  %s (matched by its text)" % first_npm_test(tools))
             perm = site and not os.path.exists(os.path.join(site, ".claude", "settings.json"))
             lines.append("   Permissions sanity:             %s — .claude/settings.json %s; website-permissions not tested"
