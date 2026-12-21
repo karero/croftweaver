@@ -72,7 +72,7 @@ to force it).
 
 ### 6. (Optional) build the generated site
 ```bash
-cd <site> && npm install && npm run build && npm test
+cd <site> && npm install && npm run build && npx playwright install chromium && npm test
 # <site> = the new folder inside your websites folder
 ```
 **Expected:** green (the bundled Playwright gate: a11y, seo, positioning, etc.).

@@ -443,6 +443,32 @@ class Spellings(unittest.TestCase):
             self.assertEqual(self.t.effects(cmd), set(), cmd)
 
 
+class BrowserInstallReport(unittest.TestCase):
+    """npm_runs' fourth value, for the two cases no stubbed run reaches: a timeout, and a step before it failing."""
+
+    def npm_runs(self, exits):
+        spec = importlib.util.spec_from_file_location("agytest", TOOL)
+        t = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(t)
+
+        def run_group(cmd, cwd, stdin_path, stdout_path, stderr_path, deadline, env=None):
+            open(stdout_path, "w").close()
+            open(stderr_path, "w").close()
+            return exits.get(" ".join(cmd[:3]), 0)
+
+        t.run_group = run_group
+        with tempfile.TemporaryDirectory() as d:
+            return t.npm_runs(d, d)
+
+    def test_a_browser_install_that_times_out_is_reported_and_the_tests_still_run(self):
+        ok, _, _, pw = self.npm_runs({"npx playwright install": None})
+        self.assertEqual((ok, pw), (True, "timed out"))
+
+    def test_a_failed_build_reports_the_browser_install_as_not_run(self):
+        ok, detail, _, pw = self.npm_runs({"npm run build": 1})
+        self.assertEqual((ok, detail, pw), (False, "npm build exit 1", "not run, npm install or npm run build failed first"))
+
+
 class RealCapacityCapture(unittest.TestCase):
     """The checks read agy 1.5.9 as the 0.35 trial saw it: the read tool is read_file with a Path,
     and Google's 503 cut turn 2 off (a trimmed capture of both its transcript and its stderr)."""
