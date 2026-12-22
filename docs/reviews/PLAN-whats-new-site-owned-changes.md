@@ -57,8 +57,8 @@ In `process_tests_stamp` (`scripts/whats-new.sh`):
    and a deleted one has nothing to merge.
 2. "Up to date" is printed only when `changed` and `owned_changed` are both empty. Its sentence
    names the files this report compares, not "site-owned files", since `package.json` is not one.
-3. The block for `changed` (the heading, the loop, MISSING, imports, the "Review + merge" hint and
-   the `_helpers.ts` note) is guarded by `[ -n "$changed" ]`. A second block follows it when
+3. The heading for `changed` is printed only when `changed` is not empty; the loop, MISSING and import
+   parts print nothing when it is empty, and the `_helpers.ts` note reads `changed`. A second block follows them when
    `owned_changed` is not empty: a heading ("Files your site edits by design changed in the kit — NOT
    compared; merge by hand if you want the change:"), one line per file, then the log lines of its change, read as `git log --oneline "$base..HEAD" -- <file>`.
 4. The final example (`git diff <base> HEAD -- <first path>`) takes the first path of `changed`,

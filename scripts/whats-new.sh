@@ -565,7 +565,8 @@ process_tests_stamp() {  # $1 = tests dir, $2 = baseline commit, $3 = baseline s
   print_left_out "$tests_dir"
 
   # A failed read must not look like "Up to date". Only a modified SITE_OWNED_REPORTED file counts:
-  # one added after the baseline is one the site never had, and a deleted one has nothing to merge.
+  # one added after the baseline is one the site never had, and a deleted or renamed one has nothing
+  # to merge into.
   # shellcheck disable=SC2086
   changed="$(git -C "$REPO_DIR" diff --name-only "$base" HEAD -- $TEMPLATE_TRACKED)" &&
     owned_changed="$(git -C "$REPO_DIR" diff --name-only --diff-filter=M "$base" HEAD -- $SITE_OWNED_REPORTED)" || {

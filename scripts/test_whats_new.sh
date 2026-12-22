@@ -568,7 +568,7 @@ o15() {
   $git -C "$S15" init -q && $git -C "$S15" add -A && $git -C "$S15" commit -qm "o15 base $1"
   BASE15="$($git -C "$S15" rev-parse HEAD)"
   stamp "$P15/.claude/skills/SUITE-VERSION" "$BASE15"; stamp "$P15/tests/TESTS-VERSION" "$BASE15"
-  echo "# the site's own copy" > "$P15/generate_og_cards.py"
+  mkdir -p "$P15/scripts"; echo "# the site's own copy" > "$P15/scripts/generate_og_cards.py"
 }
 o15 only
 for e in $REPORTED; do put "$S15/$e" v2; done
@@ -582,8 +582,9 @@ hasnt "O1 a changed reported file is not called up to date"   "Up to date — no
 for e in $REPORTED; do
   has "O2 the report names $e when it changed"                "  $e — changed in the kit, not compared: merge by hand"
   has "O1 the later commit is a log line of $e"               "    $($git -C "$S15" log --oneline -1 HEAD -- "$e")"
-  has "O1 the example diff names $e, not a bare --"           "  git -C $S15 diff $SB HEAD -- $e"
 done
+FIRST="${REPORTED%% *}"
+has   "O1 the example diff names the first reported file, not a bare --" "  git -C $S15 diff $SB HEAD -- $FIRST"
 hasnt "O1 the baseline commit is not a log line"              "    $($git -C "$S15" log --oneline -1 "$BASE15")"
 # The second block comes after the first, and the --stamp-tests advice is printed once.
 put "$S15/$A/tests/a.spec.ts" v2; $git -C "$S15" add -A && $git -C "$S15" commit -qm "o15 spec change"
@@ -628,7 +629,7 @@ for e in $REPORTED; do put "$S15/$e" v2; done
 $git -C "$S15" add -A && $git -C "$S15" commit -qm "o15 card fix"
 report "$S15" "$P15" "O8 a site copy as it was"
 cp "$T/out" "$T/out-a"
-printf 'BRAND_NAME = "A site"\nPAGES = []\n' > "$P15/generate_og_cards.py"
+printf 'BRAND_NAME = "A site"\nPAGES = []\n' > "$P15/scripts/generate_og_cards.py"
 report "$S15" "$P15" "O8 the site's copy edited"
 if cmp -s "$T/out-a" "$T/out"; then echo "ok   O8 editing the site's copy changes nothing in the report"; else echo "FAIL O8 the report differs with the site's copy"; fails=$((fails+1)); fi
 
