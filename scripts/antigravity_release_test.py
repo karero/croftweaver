@@ -55,7 +55,7 @@ DEFAULT_MODEL = "gemini-4-hydrogen-high"
 WATCHED = ("skills/new-website/", "docs/ANTIGRAVITY.md", "docs/ANTIGRAVITY-TEST.md")
 ROOT_FILES = (".gitignore", "SETUP.md", "PUBLISHING.md", "AGENTS.md", "CLAUDE.md")
 PRINT_TIMEOUT = {"short": "5m", "full": "30m"}
-NPM_DEADLINE = 600  # seconds for each of npm install, npm run build, npm test
+NPM_DEADLINE = 600  # seconds for each of npm install, npm run build, the browser install and npm test
 SECRET = re.compile(r"ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
                     r"|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
                     r"|://[^/\s\"'@:]+:[^/\s\"'@]+@")
@@ -821,15 +821,22 @@ def workarounds(tools):
 
 
 def npm_runs(site, staging):
-    for step, cmd in (("install", ["npm", "install"]), ("build", ["npm", "run", "build"]), ("test", ["npm", "test"])):
+    """The site's own npm install, build and test, with the Playwright browser installed before the test, so
+    a failed download by agy does not decide the result. Returns (ok, detail, tail, the browser install's exit)."""
+    pw = "not run, npm install or npm run build failed first"
+    for step, cmd in (("install", ["npm", "install"]), ("build", ["npm", "run", "build"]),
+                      ("playwright", ["npx", "playwright", "install", "chromium"]), ("test", ["npm", "test"])):
         log = os.path.join(staging, "npm-%s.txt" % step)
         rc = run_group(cmd, site, None, log, log + ".err", NPM_DEADLINE)
+        if step == "playwright":  # only reported: the test after it says whether the browser is there
+            pw = "timed out" if rc is None else "exit %d" % rc
+            continue
         if rc != 0:
             tail = open(log, errors="replace").read()[-1500:] + open(log + ".err", errors="replace").read()[-500:]
-            return False, "npm %s %s" % (step, "timed out" if rc is None else "exit %d" % rc), tail
+            return False, "npm %s %s" % (step, "timed out" if rc is None else "exit %d" % rc), tail, pw
     out = open(os.path.join(staging, "npm-test.txt"), errors="replace").read()
     summary = ", ".join(re.findall(r"\b\d+ (?:passed|failed|skipped)\b", out)) or "exit 0"
-    return True, "build exit 0; npm test %s" % summary, ""
+    return True, "build exit 0; npm test %s" % summary, "", pw
 
 
 def leftovers(root):
@@ -1009,7 +1016,7 @@ def run(args, agy, level, why, version, global_note, release_src, digest, out):
                 code = 5
                 lines.append("6. Generated site build + tests:   NOT TRUSTED — agy changed: %s" % "; ".join(changed))
             else:
-                ok_n, d_n, tail = npm_runs(site, staging)
+                ok_n, d_n, tail, pw = npm_runs(site, staging)
                 if gone and not (ok_n and still_listed_says_filled(site, release, staging, gone)):
                     code = 5
                     lines.append("6. Generated site build + tests:   NOT TRUSTED — agy removed %s from UNFILLED_UNTIL_LAUNCH in tests/placeholders.spec.ts, and %s"
@@ -1023,6 +1030,7 @@ def run(args, agy, level, why, version, global_note, release_src, digest, out):
                     if tail:
                         lines += ["   | " + t for t in tail.strip().splitlines()[-8:]]
                     fails += [] if ok_n else ["build/tests"]
+                lines.append("   Playwright browser install:     %s%s" % (pw, "" if pw.startswith("not run") else " (npx playwright install chromium, run here before npm test)"))
             lines.append("   First command naming npm test:  %s (matched by its text)" % first_npm_test(tools))
             perm = site and not os.path.exists(os.path.join(site, ".claude", "settings.json"))
             lines.append("   Permissions sanity:             %s — .claude/settings.json %s; website-permissions not tested"
