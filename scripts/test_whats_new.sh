@@ -583,7 +583,7 @@ for e in $REPORTED; do
   has "O2 the report names $e when it changed"                "  $e — changed in the kit, not compared: merge by hand"
   has "O1 the later commit is a log line of $e"               "    $($git -C "$S15" log --oneline -1 HEAD -- "$e")"
 done
-FIRST="${REPORTED%% *}"
+FIRST="$($git -C "$S15" diff --name-only "$BASE15" HEAD -- $REPORTED | sed -n 1p)"  # git's own first path, whatever the list order
 has   "O1 the example diff names the first reported file, not a bare --" "  git -C $S15 diff $SB HEAD -- $FIRST"
 hasnt "O1 the baseline commit is not a log line"              "    $($git -C "$S15" log --oneline -1 "$BASE15")"
 # The second block comes after the first, and the --stamp-tests advice is printed once.
