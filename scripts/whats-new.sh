@@ -548,7 +548,7 @@ site_has_module() {  # $1 = path in the site, as imported (extension optional)
 
 process_tests_stamp() {  # $1 = tests dir, $2 = baseline commit, $3 = baseline source label
   local tests_dir="$1" base="$2" src="$3" short_base changed f site_rel missing=""
-  local site_root spec_site spec path lacking="" specs_checked="" owned_changed names=""
+  local site_root spec_site spec path lacking="" specs_checked="" owned_changed names="" first
   site_root="$(dirname "$tests_dir")"
   if [ -z "$base" ] || [ "$base" = "unknown" ]; then
     echo "error: the tests baseline ($src) has no usable commit (zip install?). Compare by" >&2
@@ -728,7 +728,8 @@ OWNED
   fi
   echo
   echo "Review + merge each by hand, e.g.:"
-  echo "  git -C $REPO_DIR diff $short_base HEAD -- $(printf '%s\n%s\n' "$changed" "$owned_changed" | sed -n '/./{p;q;}')"
+  first="${changed:-$owned_changed}"
+  echo "  git -C $REPO_DIR diff $short_base HEAD -- ${first%%$'\n'*}"
   if grep -q '_helpers\.ts$' <<<"$changed"; then
     echo "NOTE: tests/_helpers.ts changed — specs import it (tone.spec.ts, i18n.spec.ts on"
     echo "multilingual sites, mail-form.spec.ts with a contact form), so merge the helpers together"
