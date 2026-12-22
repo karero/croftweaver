@@ -428,7 +428,7 @@ cp "$T/stamp-out" "$T/out"
 hasnt "L1 a usable baseline prints no warning"                "warning:"
 make -s --no-print-directory -C "$S6" -f "$HERE/../Makefile" whats-new PROJECT="$P6" > "$T/out" 2>&1; rc=$?
 if [ "$rc" -eq 0 ]; then echo "ok   L3 make whats-new exits 0"; else echo "FAIL L3 make whats-new exits $rc"; fails=$((fails+1)); fi
-has   "L3 the tests channel is up to date"                    "Up to date — no upstream changes to the template test suite / CONTENT_GUIDE / frozen root+infra files."
+has   "L3 the tests channel is up to date"                    "Up to date — no upstream changes to the template test suite / CONTENT_GUIDE / frozen root+infra files and generate_og_cards.py."
 has   "L3 the report lists the site's record"                 "  left_out: AGENTS.md — the site keeps its own rules"
 has   "L3 the report lists the kept file"                     "  kept: old.spec.ts — the starter dropped it; the site still needs it"
 has   "L3 the report lists the file not taken"                "  $AUTO_NEW"
@@ -546,6 +546,92 @@ for part in "tests/tables.spec.ts (site copy: tests/tables.spec.ts" "THEMES in t
   else printf 'FAIL S14 the note lacks: %s\n' "$part"; fails=$((fails+1)); fi
 done
 has "S14 the file is still listed as missing" "    MISSING: the site has no tests/tables.spec.ts"
+
+# O1 to O8 (BUGLOG 2026-12-17): a SITE_OWNED_REPORTED file (generate_og_cards.py, which every site
+# edits and the kit improves) that changed in the kit is named, and never compared with the site's
+# copy. The list is read out of the real script, so a mistyped or emptied entry fails here.
+OWNED="$(sed -n "s/^SITE_OWNED='\(.*\)'$/\1/p" "$HERE/whats-new.sh")"
+REPORTED="$(sed -n "s/^SITE_OWNED_REPORTED='\(.*\)'$/\1/p" "$HERE/whats-new.sh")"
+if [ -n "$REPORTED" ]; then echo "ok   O2 the list of reported files is not empty"; else echo "FAIL O2 SITE_OWNED_REPORTED is empty (an empty pathspec would report every modified file)"; fails=$((fails+1)); fi
+case " $REPORTED " in *" $A/scripts/generate_og_cards.py "*) echo "ok   O2 generate_og_cards.py is reported";; *) echo "FAIL O2 generate_og_cards.py is not in SITE_OWNED_REPORTED"; fails=$((fails+1));; esac
+for e in $REPORTED; do
+  case " $OWNED " in *" $e "*) echo "ok   O2 $e is in SITE_OWNED";; *) echo "FAIL O2 $e is not in SITE_OWNED"; fails=$((fails+1));; esac
+  if [ -f "$HERE/../$e" ]; then echo "ok   O2 $e exists in this checkout"; else echo "FAIL O2 $e does not exist in this checkout"; fails=$((fails+1)); fi
+done
+# o15 <name>: a suite with every reported file and a spec at v1, a site stamped at that commit.
+o15() {
+  S15="$T/suite-$1" P15="$T/site-$1"
+  mkdir -p "$S15/scripts" "$P15/.claude/skills" "$P15/tests"
+  cp "$HERE/whats-new.sh" "$S15/scripts/"
+  put "$S15/$A/tests/a.spec.ts" v1; put "$S15/$A/package.json" v1
+  for e in $REPORTED; do put "$S15/$e" v1; done
+  $git -C "$S15" init -q && $git -C "$S15" add -A && $git -C "$S15" commit -qm "o15 base $1"
+  BASE15="$($git -C "$S15" rev-parse HEAD)"
+  stamp "$P15/.claude/skills/SUITE-VERSION" "$BASE15"; stamp "$P15/tests/TESTS-VERSION" "$BASE15"
+  mkdir -p "$P15/scripts"; echo "# the site's own copy" > "$P15/scripts/generate_og_cards.py"
+}
+o15 only
+for e in $REPORTED; do put "$S15/$e" v2; done
+$git -C "$S15" add -A && $git -C "$S15" commit -qm "o15 card fix"
+SB="$($git -C "$S15" rev-parse --short "$BASE15")"
+report "$S15" "$P15" "O1 a reported file changed"
+cp "$T/out" "$T/out-only"
+has   "O1 the report says what the section is"                "Files your site edits by design changed in the kit — NOT compared; merge by hand if you want the change:"
+hasnt "O1 no heading for template test files"                 "Template test files changed upstream"
+hasnt "O1 a changed reported file is not called up to date"   "Up to date — no upstream changes to the template test suite"
+for e in $REPORTED; do
+  has "O2 the report names $e when it changed"                "  $e — changed in the kit, not compared: merge by hand"
+  has "O1 the later commit is a log line of $e"               "    $($git -C "$S15" log --oneline -1 HEAD -- "$e")"
+done
+FIRST="$($git -C "$S15" diff --name-only "$BASE15" HEAD -- $REPORTED | sed -n 1p)"  # git's own first path, whatever the list order
+has   "O1 the example diff names the first reported file, not a bare --" "  git -C $S15 diff $SB HEAD -- $FIRST"
+hasnt "O1 the baseline commit is not a log line"              "    $($git -C "$S15" log --oneline -1 "$BASE15")"
+# The second block comes after the first, and the --stamp-tests advice is printed once.
+put "$S15/$A/tests/a.spec.ts" v2; $git -C "$S15" add -A && $git -C "$S15" commit -qm "o15 spec change"
+report "$S15" "$P15" "O3 a test file and a reported file changed"
+t_line="$(grep -n 'Template test files changed upstream' "$T/out" | head -n 1 | cut -d: -f1)"
+o_line="$(grep -n 'Files your site edits by design changed in the kit' "$T/out" | head -n 1 | cut -d: -f1)"
+if [ -n "$t_line" ] && [ -n "$o_line" ] && [ "$t_line" -lt "$o_line" ]; then echo "ok   O3 the test-file block comes before the reported-file block"; else echo "FAIL O3 order (template block line '$t_line', reported block line '$o_line')"; fails=$((fails+1)); fi
+n="$(grep -c -F "  scripts/whats-new.sh --stamp-tests $P15/tests" "$T/out")"
+if [ "$n" -eq 1 ]; then echo "ok   O3 the --stamp-tests advice is printed once"; else echo "FAIL O3 the --stamp-tests advice is printed $n times"; fails=$((fails+1)); fi
+# O5: moving the baseline clears the report (write_tests_stamp reads TEMPLATE_TRACKED only).
+bash "$S15/scripts/whats-new.sh" --stamp-tests "$P15/tests" > /dev/null 2>&1
+report "$S15" "$P15" "O5 after --stamp-tests"
+has   "O5 the baseline moved: up to date again"               "Up to date — no upstream changes to the template test suite / CONTENT_GUIDE / frozen root+infra files and generate_og_cards.py."
+# O6: a site with no TESTS-VERSION falls back to its skills stamp; the advice is still printed once.
+o15 fallback
+for e in $REPORTED; do put "$S15/$e" v2; done
+$git -C "$S15" add -A && $git -C "$S15" commit -qm "o15 card fix"
+rm "$P15/tests/TESTS-VERSION"
+report "$S15" "$P15" "O6 the SUITE-VERSION fallback with a reported file changed"
+n="$(grep -c -F -- "--stamp-tests $P15/tests" "$T/out")"
+if [ "$n" -eq 1 ]; then echo "ok   O6 the --stamp-tests advice is printed once"; else echo "FAIL O6 the --stamp-tests advice is printed $n times"; fails=$((fails+1)); fi
+has   "O6 the reported file is named"                         "  $A/scripts/generate_og_cards.py — changed in the kit, not compared: merge by hand"
+# O4: files outside the list stay out, and a reported file added or deleted has nothing to merge.
+o15 package
+put "$S15/$A/package.json" v2; $git -C "$S15" add -A && $git -C "$S15" commit -qm "o15 deps"
+report "$S15" "$P15" "O4 only package.json changed"
+has   "O4 package.json is not reported"                       "Up to date — no upstream changes to the template test suite / CONTENT_GUIDE / frozen root+infra files and generate_og_cards.py."
+hasnt "O4 ... and nothing is called not compared"             "not compared"
+o15 added
+$git -C "$S15" rm -q "$A/scripts/generate_og_cards.py" && $git -C "$S15" commit -qm "o15 remove card"
+BASE15="$($git -C "$S15" rev-parse HEAD)"; stamp "$P15/tests/TESTS-VERSION" "$BASE15"; stamp "$P15/.claude/skills/SUITE-VERSION" "$BASE15"
+put "$S15/$A/scripts/generate_og_cards.py" v1; $git -C "$S15" add -A && $git -C "$S15" commit -qm "o15 add card"
+report "$S15" "$P15" "O4 a reported file added after the baseline"
+hasnt "O4 a file added after the baseline is not reported"    "not compared"
+o15 deleted
+$git -C "$S15" rm -q "$A/scripts/generate_og_cards.py" && $git -C "$S15" commit -qm "o15 delete card"
+report "$S15" "$P15" "O4 a reported file deleted"
+hasnt "O4 a deleted file is not reported"                     "not compared"
+# O8: the report never reads the site's copy: the same run with another copy prints the same.
+o15 same
+for e in $REPORTED; do put "$S15/$e" v2; done
+$git -C "$S15" add -A && $git -C "$S15" commit -qm "o15 card fix"
+report "$S15" "$P15" "O8 a site copy as it was"
+cp "$T/out" "$T/out-a"
+printf 'BRAND_NAME = "A site"\nPAGES = []\n' > "$P15/scripts/generate_og_cards.py"
+report "$S15" "$P15" "O8 the site's copy edited"
+if cmp -s "$T/out-a" "$T/out"; then echo "ok   O8 editing the site's copy changes nothing in the report"; else echo "FAIL O8 the report differs with the site's copy"; fails=$((fails+1)); fi
 
 [ "$fails" -eq 0 ] || { echo "$fails test(s) failed" >&2; exit 1; }
 echo "all whats-new missing-file and import tests passed"

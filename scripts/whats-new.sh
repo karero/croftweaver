@@ -109,8 +109,14 @@ TEMPLATE_TRACKED='skills/new-website/templates/astro/tests skills/new-website/te
 #    the site's own list of pages it leaves unlinked on purpose, and a site with none needs no file.
 # This list changes no runtime reporting behavior on its own (nothing above reads it) — it
 # exists purely so scripts/check_template_coverage.sh has a machine-readable record of the
-# decision instead of a silent gap it would otherwise flag as unaccounted-for.
+# decision instead of a silent gap it would otherwise flag as unaccounted-for. The one report
+# about these files is SITE_OWNED_REPORTED, below.
 SITE_OWNED='skills/new-website/templates/astro/astro.config.mjs skills/new-website/templates/astro/package.json skills/new-website/templates/astro/wrangler.jsonc skills/new-website/templates/astro/scripts/generate_og_cards.py skills/new-website/templates/.gitignore skills/new-website/templates/brand.md skills/new-website/templates/positioning.md skills/new-website/templates/astro/orphan-exempt.txt'
+
+# The SITE_OWNED files whose change in the kit is reported without being compared: code the kit
+# improves and every site copies, so a fix reaches a site only if its owner merges it by hand.
+# Each entry must also be in SITE_OWNED (test_whats_new.sh checks).
+SITE_OWNED_REPORTED='skills/new-website/templates/astro/scripts/generate_og_cards.py'
 
 # Must agree with the "(site copy: ...)" arms in process_tests_stamp: test_whats_new.sh checks
 # every TEMPLATE_TRACKED file against both. PUBLISHING.md has no fixed site path (an owner's
@@ -542,7 +548,7 @@ site_has_module() {  # $1 = path in the site, as imported (extension optional)
 
 process_tests_stamp() {  # $1 = tests dir, $2 = baseline commit, $3 = baseline source label
   local tests_dir="$1" base="$2" src="$3" short_base changed f site_rel missing=""
-  local site_root spec_site spec path lacking="" specs_checked=""
+  local site_root spec_site spec path lacking="" specs_checked="" owned_changed names="" first
   site_root="$(dirname "$tests_dir")"
   if [ -z "$base" ] || [ "$base" = "unknown" ]; then
     echo "error: the tests baseline ($src) has no usable commit (zip install?). Compare by" >&2
@@ -558,10 +564,18 @@ process_tests_stamp() {  # $1 = tests dir, $2 = baseline commit, $3 = baseline s
   echo "Template tests: $tests_dir (baseline $short_base, from $src)"
   print_left_out "$tests_dir"
 
+  # A failed read must not look like "Up to date". Only a modified SITE_OWNED_REPORTED file counts:
+  # one added after the baseline is one the site never had, and a deleted or renamed one has nothing
+  # to merge into.
   # shellcheck disable=SC2086
-  changed="$(git -C "$REPO_DIR" diff --name-only "$base" HEAD -- $TEMPLATE_TRACKED)"
-  if [ -z "$changed" ]; then
-    echo "Up to date — no upstream changes to the template test suite / CONTENT_GUIDE / frozen root+infra files."
+  changed="$(git -C "$REPO_DIR" diff --name-only "$base" HEAD -- $TEMPLATE_TRACKED)" &&
+    owned_changed="$(git -C "$REPO_DIR" diff --name-only --diff-filter=M "$base" HEAD -- $SITE_OWNED_REPORTED)" || {
+    echo "error: could not list the changes since $short_base (git diff failed)." >&2
+    return 1
+  }
+  for f in $SITE_OWNED_REPORTED; do names="${names:+$names, }${f##*/}"; done
+  if [ -z "$changed" ] && [ -z "$owned_changed" ]; then
+    echo "Up to date — no upstream changes to the template test suite / CONTENT_GUIDE / frozen root+infra files and $names."
     if [ "${src#SUITE-VERSION}" != "$src" ]; then
       echo "Pin the tests baseline off the fallback (it moves when skills refresh):"
       echo "  scripts/whats-new.sh --stamp-tests $tests_dir"
@@ -569,10 +583,12 @@ process_tests_stamp() {  # $1 = tests dir, $2 = baseline commit, $3 = baseline s
     return 0
   fi
 
-  echo
-  echo "Template test files changed upstream — your site's copies are NOT auto-refreshed"
-  echo "(they are frozen one-time copies that may carry site-specific edits like the"
-  echo "PAGES list; --refresh deliberately never touches them):"
+  if [ -n "$changed" ]; then
+    echo
+    echo "Template test files changed upstream — your site's copies are NOT auto-refreshed"
+    echo "(they are frozen one-time copies that may carry site-specific edits like the"
+    echo "PAGES list; --refresh deliberately never touches them):"
+  fi
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     case "$f" in
@@ -701,9 +717,20 @@ CHANGED
     echo
     echo "Import check: reads one-line \"import … from './…'\" and \"import '../…'\" lines only (the path after the first 'from', or a bare import's own; relative paths only); other forms are not checked."
   fi
+  if [ -n "$owned_changed" ]; then
+    echo
+    echo "Files your site edits by design changed in the kit — NOT compared; merge by hand if you want the change:"
+    while IFS= read -r f; do
+      echo "  $f — changed in the kit, not compared: merge by hand"
+      git -C "$REPO_DIR" log --oneline "$base"..HEAD -- "$f" | sed 's/^/    /'
+    done <<OWNED
+$owned_changed
+OWNED
+  fi
   echo
   echo "Review + merge each by hand, e.g.:"
-  echo "  git -C $REPO_DIR diff $short_base HEAD -- $(head -n 1 <<<"$changed")"
+  first="${changed:-$owned_changed}"
+  echo "  git -C $REPO_DIR diff $short_base HEAD -- ${first%%$'\n'*}"
   if grep -q '_helpers\.ts$' <<<"$changed"; then
     echo "NOTE: tests/_helpers.ts changed — specs import it (tone.spec.ts, i18n.spec.ts on"
     echo "multilingual sites, mail-form.spec.ts with a contact form), so merge the helpers together"
