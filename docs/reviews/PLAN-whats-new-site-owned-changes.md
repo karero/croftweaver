@@ -22,9 +22,9 @@ that cannot stops). Every site edits that file's BRAND block and PAGES entries, 
 never said the file changed. Only the release notes reach an owner, and they promise the fix without
 saying the site must take it by hand. The 0.41 site syncs found this.
 
-## Which files (Daniel's call)
+## Which files (the maintainer's call)
 
-Daniel chose A on 2026-12-22 ("Card script only (Recommended)").
+The maintainer chose A on 2026-12-22 ("Card script only (Recommended)").
 
 Commits that touched each `SITE_OWNED` file in the kit's history (`git log --oneline -- <file>`,
 2026-12-19): `package.json` 36, `generate_og_cards.py` 11, `astro.config.mjs` 7, `.gitignore` 6,
