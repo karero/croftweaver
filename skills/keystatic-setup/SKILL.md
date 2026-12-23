@@ -152,9 +152,10 @@ within 57 seconds of its commit. These steps worked:
    deploy` uses that.
 5. **The GitHub App**, once, on the helper's computer: `npm run dev`, open
    `http://127.0.0.1:4321/keystatic/setup`, give the published site's URL, and create the
-   app on GitHub. Paste the whole URL into "Deployed App URL": with `@keystatic/astro` 6.0.0 and
-   `@keystatic/core` 0.6.10, typing in that field crashed the page on every keystroke. Keystatic creates the app public, with
-   contents write, metadata read and pull requests read. GitHub's install page defaults to
+   app on GitHub. Paste the whole URL into "Deployed App URL": with `@keystatic/astro`
+   6.0.0 and `@keystatic/core` 0.6.10, typing in that field crashed the page on every
+   keystroke. Keystatic creates the app public, with contents write, metadata read and pull
+   requests read. GitHub's install page defaults to
    all repositories: pick **Only select repositories** and the site's repository. Keystatic
    writes four values to `.env`, which the starter keeps out of git.
 6. **Secrets:** `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET` and
@@ -164,8 +165,8 @@ within 57 seconds of its commit. These steps worked:
    Workers Builds.
 7. **Check in a browser:** open `https://<site>/keystatic`, log in with GitHub, edit an
    entry and save. The commit goes to the branch the editor saves to, by default the
-   repository's default branch (Keystatic opens it after login; `main` in the test), and Workers Builds deploys it when that
-   is its production branch.
+   repository's default branch (Keystatic opens it after login; `main` in the test), and
+   Workers Builds deploys it when that is its production branch.
 
 What it does to the kit's own checks:
 - A save is a commit that nobody reviewed. CI runs on it, but Workers Builds does not wait
@@ -186,8 +187,9 @@ What it does to the kit's own checks:
   `process.env` to decide whether analytics loads. The test site had analytics off, so
   whether analytics still appears on the live site is unknown.
 
-Not tested: a two-stage site (main = preview, production = live): a save would reach only
-the preview, and going live needs `npm run ship`, which fails as above. A ruleset that
+Not tested: a two-stage site (main = preview, production = live), where a save to `main`
+would reach only the preview and a save to `production` would skip it (see the top of this
+section). A ruleset that
 requires pull requests on `main`: GitHub would refuse the direct commit; Keystatic can save
 to a branch instead. A second editor. Keystatic Cloud in place of your own GitHub App. A
 site on Cloudflare Pages in place of a Worker.
