@@ -103,22 +103,26 @@ Recommend it only when local mode is genuinely too technical.
   that sets GitHub mode up cannot pass the pre-push gate or CI. Do not push past the gate on
   your own; go on only if the owner decides to, knowing CI stays red until the kit is fixed
   (`docs/BUGLOG.md`, the `build-marker.mjs` row).
-- The kit's default is two-stage (`main` is the preview, `production` is live). There a save
-  reaches only the preview, and going live needs `npm run ship`, which fails for the same
-  reason. The test below was single-stage.
+- The kit's default is two-stage (`main` is the preview, `production` is live). There a save to
+  `main` reaches only the preview, and going live needs `npm run ship`, which fails for the
+  same reason. The admin also lets an editor switch branch, and a save to `production` would
+  skip the preview (not tested). The test below was single-stage.
 
 Tested once, on 2026-12-23: a site made from the starter, deployed as a Worker by Workers
-Builds from `main`, which it built as production (single-stage) (Astro 7.5.1, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10,
-`@astrojs/cloudflare` 14.4.11, Wrangler 4.173.1). An edit saved in the browser was live
+Builds from `main` as its production branch (single-stage). Versions: Astro 7.5.1,
+`@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10, `@astrojs/cloudflare` 14.4.11, Wrangler
+4.173.1. An edit saved in the browser was live
 within 57 seconds of its commit. These steps worked:
 
 1. **Adapter, the v14 line:** `npm install @astrojs/cloudflare@^14.4.11`. Not `npx astro
    add cloudflare`: that installed v15 (released 2026-12-11), which replaces Wrangler with
    Cloudflare's `cf` CLI and builds outside `dist/`, so the kit's post-build step failed
    (`ENOENT: no such file or directory, scandir 'dist'`). The kit deploys with Wrangler. If
-   `astro add cloudflare` already ran, it also left `cloudflare.config.ts` and a
-   `.cloudflare/types` entry in `tsconfig.json`; the test kept both, and v14 does not read
-   that file (`npm run check` was not run with them).
+   `astro add cloudflare` already ran, it also left `cloudflare.config.ts`, a
+   `.cloudflare/types` entry in `tsconfig.json`, and in `package.json` a `cf` dependency and a
+   `generate-types` script. The test kept them all and still built and deployed; v14's code
+   does not mention `cloudflare.config.ts`. Whether they break `npm run check` was not
+   checked.
 2. **`astro.config.mjs`:** `keystatic()` now runs in every build, and the adapter in every
    build but dev:
    ```js
@@ -160,7 +164,7 @@ within 57 seconds of its commit. These steps worked:
    Workers Builds.
 7. **Check in a browser:** open `https://<site>/keystatic`, log in with GitHub, edit an
    entry and save. The commit goes to the branch the editor saves to, by default the
-   repository's default branch (`main` in the test), and Workers Builds deploys it when that
+   repository's default branch (Keystatic opens it after login; `main` in the test), and Workers Builds deploys it when that
    is its production branch.
 
 What it does to the kit's own checks:
@@ -175,8 +179,9 @@ What it does to the kit's own checks:
   The kit does not handle this yet.
 - `tests/workers-config.spec.ts` still passes, but its point (no `main` in `wrangler.jsonc`, so
   no script runs before the static files) no longer holds: the adapter's generated config has
-  `main`, and the Worker runs first for the Keystatic paths. The header comment of the
-  starter's `wrangler.jsonc` (no code of its own) is no longer true either.
+  `main`, and the Worker runs first for the Keystatic paths. Its `./dist` check passes too,
+  but the files are served from `dist/client`. The header comment of the starter's
+  `wrangler.jsonc` (serves `dist/` with no code of its own) is no longer true either.
 - Not checked: the adapter prerenders pages in workerd, and `src/config.ts` reads
   `process.env` to decide whether analytics loads. The test site had analytics off, so
   whether analytics still appears on the live site is unknown.
