@@ -156,7 +156,8 @@ What it does to the kit's own checks:
 - With the adapter the site is served from `dist/client`, but `scripts/build-marker.mjs`
   still writes `dist/build.txt` and `dist/test-build-id.txt`. In the test `/build.txt`
   answered 404 and `tests/served-build.spec.ts` failed, so the pre-push hook, which runs the
-  tests, fails as well. `npm run ship`, which checks `/build.txt`, would fail too (not run).
+  tests, would fail as well, and so would `npm run ship`, which checks `/build.txt` (neither
+  was run).
   The kit does not handle this yet.
 
 Not tested: a two-stage site (main = preview, production = live): a save would reach only
