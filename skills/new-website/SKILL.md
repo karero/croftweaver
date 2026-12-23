@@ -142,7 +142,7 @@ non-expert can answer, and record the answers in the project `README.md`.
    - A non-technical person (client, co-organizer writing posts) →
      **Keystatic** (git-based, no separate backend). Can be added later —
      don't install it speculatively. When chosen, run **`keystatic-setup`**
-     (local mode; the GitHub cloud-mode upgrade is documented there).
+     (local mode; the GitHub-mode upgrade is documented there).
 
 4. **One language or several?**
    *Decides: i18n routing from day 1 or never.*

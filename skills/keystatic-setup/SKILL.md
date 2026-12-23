@@ -4,7 +4,7 @@ description: >
   Add Keystatic — a git-based CMS from the Keystone team — to a new-website Astro
   scaffold, so a non-technical person can edit content through a UI while the data
   still rests as Markdown in the GitHub repo. Wires LOCAL storage mode (edit in the
-  dev server, commit/push); documents the GitHub cloud-mode upgrade for browser
+  dev server, commit/push); documents the GitHub-mode upgrade for browser
   editing. Run ONCE, at scaffold time, when new-website Q3 = "a non-technical person
   edits content". Trigger phrases: "add a CMS", "Keystatic", "non-technical editor",
   "client edits content", "git-based CMS".
@@ -15,8 +15,8 @@ description: >
 Adds an optional editor UI to the `new-website` Astro overlay. **Opt-in:** the default
 scaffold is CMS-free (Markdown-in-git is the workflow). Run this only when new-website
 §1 Q3 says a non-technical person edits after launch. Keystatic is git-based — it writes
-Markdown/Markdoc into the repo, so "data rests in your GitHub" stays literally true and
-the site stays free + static. (Keystatic is built by Thinkmill, the Keystone team.)
+Markdown/Markdoc into the repo, so "data rests in your GitHub" stays literally true and,
+in local mode, the site stays free + static. (Keystatic is built by Thinkmill, the Keystone team.)
 
 Prereq: the site uses **Content Collections** (new-website Q1) — Keystatic edits the
 files those collections read. If the site is flat pages only, add a collection first.
@@ -98,15 +98,27 @@ straight to the repository. It costs an adapter, a GitHub App and three secrets,
 editor needs a GitHub account with write access to the repository (Keystatic's docs).
 Recommend it only when local mode is genuinely too technical.
 
+**Not usable on a kit site as it stands. Tell the owner before offering it:**
+- With the adapter, `tests/served-build.spec.ts` fails (see the checks below), so the commit
+  that sets GitHub mode up cannot pass the pre-push gate or CI. Do not push past the gate on
+  your own; go on only if the owner decides to, knowing CI stays red until the kit is fixed
+  (`docs/BUGLOG.md`, the `build-marker.mjs` row).
+- The kit's default is two-stage (`main` is the preview, `production` is live). There a save
+  reaches only the preview, and going live needs `npm run ship`, which fails for the same
+  reason. The test below was single-stage.
+
 Tested once, on 2026-12-23: a site made from the starter, deployed as a Worker by Workers
-Builds from `main` (Astro 7.5.1, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10,
+Builds from `main`, which it built as production (single-stage) (Astro 7.5.1, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10,
 `@astrojs/cloudflare` 14.4.11, Wrangler 4.173.1). An edit saved in the browser was live
-57 seconds after its commit. These steps worked:
+within 57 seconds of its commit. These steps worked:
 
 1. **Adapter, the v14 line:** `npm install @astrojs/cloudflare@^14.4.11`. Not `npx astro
    add cloudflare`: that installed v15 (released 2026-12-11), which replaces Wrangler with
    Cloudflare's `cf` CLI and builds outside `dist/`, so the kit's post-build step failed
-   (`ENOENT: no such file or directory, scandir 'dist'`). The kit deploys with Wrangler.
+   (`ENOENT: no such file or directory, scandir 'dist'`). The kit deploys with Wrangler. If
+   `astro add cloudflare` already ran, it also left `cloudflare.config.ts` and a
+   `.cloudflare/types` entry in `tsconfig.json`; the test kept both, and v14 does not read
+   that file (`npm run check` was not run with them).
 2. **`astro.config.mjs`:** `keystatic()` now runs in every build, and the adapter in every
    build but dev:
    ```js
@@ -136,8 +148,8 @@ Builds from `main` (Astro 7.5.1, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6
    deploy` uses that.
 5. **The GitHub App**, once, on the helper's computer: `npm run dev`, open
    `http://127.0.0.1:4321/keystatic/setup`, give the published site's URL, and create the
-   app on GitHub. Paste the whole URL into "Deployed App URL": in Keystatic 6.0.0, typing in
-   that field crashed the page on every keystroke. Keystatic creates the app public, with
+   app on GitHub. Paste the whole URL into "Deployed App URL": with `@keystatic/astro` 6.0.0 and
+   `@keystatic/core` 0.6.10, typing in that field crashed the page on every keystroke. Keystatic creates the app public, with
    contents write, metadata read and pull requests read. GitHub's install page defaults to
    all repositories: pick **Only select repositories** and the site's repository. Keystatic
    writes four values to `.env`, which the starter keeps out of git.
@@ -147,18 +159,27 @@ Builds from `main` (Astro 7.5.1, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6
    `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG` is read at build time: set it as a build variable in
    Workers Builds.
 7. **Check in a browser:** open `https://<site>/keystatic`, log in with GitHub, edit an
-   entry and save. The commit appears on `main`, and Workers Builds deploys it.
+   entry and save. The commit goes to the branch the editor saves to, by default the
+   repository's default branch (`main` in the test), and Workers Builds deploys it when that
+   is its production branch.
 
 What it does to the kit's own checks:
-- A save is a commit to `main` that nobody reviewed. CI runs on it, but Workers Builds does
-  not wait for CI: in the test, CI failed on the editor's commit and the edit went live
-  anyway.
+- A save is a commit that nobody reviewed. CI runs on it, but Workers Builds does not wait
+  for CI: in the test, CI on the editor's commit failed and ended at 10:16:01Z, and the edit
+  was live by 10:13:49Z.
 - With the adapter the site is served from `dist/client`, but `scripts/build-marker.mjs`
   still writes `dist/build.txt` and `dist/test-build-id.txt`. In the test `/build.txt`
   answered 404 and `tests/served-build.spec.ts` failed, so the pre-push hook, which runs the
   tests, would fail as well, and so would `npm run ship`, which checks `/build.txt` (neither
   was run).
   The kit does not handle this yet.
+- `tests/workers-config.spec.ts` still passes, but its point (no `main` in `wrangler.jsonc`, so
+  no script runs before the static files) no longer holds: the adapter's generated config has
+  `main`, and the Worker runs first for the Keystatic paths. The header comment of the
+  starter's `wrangler.jsonc` (no code of its own) is no longer true either.
+- Not checked: the adapter prerenders pages in workerd, and `src/config.ts` reads
+  `process.env` to decide whether analytics loads. The test site had analytics off, so
+  whether analytics still appears on the live site is unknown.
 
 Not tested: a two-stage site (main = preview, production = live): a save would reach only
 the preview, and going live needs `npm run ship`, which fails as above. A ruleset that
