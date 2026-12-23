@@ -106,6 +106,10 @@ Recommend it only when local mode is genuinely too technical.
 - It was tested only on a single-stage site (Workers Builds deploys `main` as production).
   Do not offer it on the kit's default two-stage site (`main` is the preview, `production` is
   live): what an editor's save does there was not tested.
+- Workers only. Do not set it up on a site on Cloudflare Pages: once `.env` holds the
+  secrets (step 5), the build copies them into `dist/server/.dev.vars`, and the kit's Pages
+  upload (`npx wrangler pages deploy dist`) could publish that file (not tested). On a Worker
+  the assets come from `dist/client`, whose `.assetsignore` lists `.dev.vars`.
 
 Tested once, on 2026-12-23: a site made from the starter, deployed as a Worker by Workers
 Builds from `main` as its production branch (single-stage). Versions: Astro 7.5.1,
@@ -174,9 +178,10 @@ What it does to the kit's own checks:
 - With the adapter the site is served from `dist/client`, but `scripts/build-marker.mjs`
   still writes `dist/build.txt` and `dist/test-build-id.txt`. In the test `/build.txt`
   answered 404 and `tests/served-build.spec.ts` failed, so the pre-push hook, which runs the
-  tests, would fail as well, and so would `npm run ship`, which checks `/build.txt` (neither
-  was run).
-  The kit does not handle this yet.
+  tests, would fail as well, and so would `npm run ship` and `npm run deploy:live`, which
+  check `/build.txt` (none was run). The same script's refusal of Astro's default icon looks
+  only at `dist/favicon.*`, which the adapter leaves empty (the icons are in `dist/client`),
+  so a build with Astro's logo is no longer refused. The kit does not handle this yet.
 - `tests/workers-config.spec.ts` still passes, but its point (no `main` in `wrangler.jsonc`, so
   no script runs before the static files) no longer holds: the adapter's generated config has
   `main`, and the Worker runs first for the Keystatic paths. Its `./dist` check passes too,
