@@ -103,10 +103,9 @@ Recommend it only when local mode is genuinely too technical.
   that sets GitHub mode up cannot pass the pre-push gate or CI. Do not push past the gate on
   your own; go on only if the owner decides to, knowing CI stays red until the kit is fixed
   (`docs/BUGLOG.md`, the `build-marker.mjs` row).
-- The kit's default is two-stage (`main` is the preview, `production` is live). There a save to
-  `main` reaches only the preview, and going live needs `npm run ship`, which fails for the
-  same reason. The admin also lets an editor switch branch, and a save to `production` would
-  skip the preview (not tested). The test below was single-stage.
+- It was tested only on a single-stage site (Workers Builds deploys `main` as production).
+  Do not offer it on the kit's default two-stage site (`main` is the preview, `production` is
+  live): what an editor's save does there was not tested.
 
 Tested once, on 2026-12-23: a site made from the starter, deployed as a Worker by Workers
 Builds from `main` as its production branch (single-stage). Versions: Astro 7.5.1,
@@ -187,9 +186,7 @@ What it does to the kit's own checks:
   `process.env` to decide whether analytics loads. The test site had analytics off, so
   whether analytics still appears on the live site is unknown.
 
-Not tested: a two-stage site (main = preview, production = live), where a save to `main`
-would reach only the preview and a save to `production` would skip it (see the top of this
-section). A ruleset that
+Not tested: a two-stage site (see the top of this section). A ruleset that
 requires pull requests on `main`: GitHub would refuse the direct commit; Keystatic can save
 to a branch instead. A second editor. Keystatic Cloud in place of your own GitHub App. A
 site on Cloudflare Pages in place of a Worker.
