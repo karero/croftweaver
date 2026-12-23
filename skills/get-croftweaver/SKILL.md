@@ -1,6 +1,6 @@
 ---
 name: get-croftweaver
-description: Explains what Croftweaver is and where its install steps are, for the owner to read and follow. This plugin only points the way: it holds none of Croftweaver's own skills, installs nothing and runs nothing. Use when someone asks what Croftweaver is, what it needs, or how to get it.
+description: Explains what Croftweaver is and where its install steps are, for the owner to read and follow. This plugin only points the way. It holds none of Croftweaver's own skills, installs nothing and runs nothing. Use when someone asks what Croftweaver is, what it needs, or how to get it.
 ---
 
 # Get Croftweaver
