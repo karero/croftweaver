@@ -593,17 +593,22 @@ test('the pointer plugin carries the kit\'s name and number, metadata only, and 
 const START_URL = 'https://croftweaver.com/start';
 const README_START_URL = 'https://github.com/karero/croftweaver#the-easiest-way-to-start';
 
-// Command lines, list items and inline code that start with a tool an install would run.
+// Command lines, list items and inline code that start with a tool an install would run,
+// and install phrases anywhere in the text.
+const ANYWHERE = /\/plugin (install|marketplace)|\b(npm (create|install|i)|npx \S|claude plugin|codex plugin|gh repo clone|git clone)\b/gi;
 const COMMAND = /^(\$ )?(claude|npm|npx|pnpm|yarn|bunx?|curl|wget|git|brew|pip3?|bash|sh|make|irm|iwr) /;
 const installCommands = (text) => [
   ...text.split('\n').map((l) => l.trim().replace(/^([-*+>]|\d+[.)])\s+/, '')),
   ...[...text.matchAll(/`([^`\n]+)`/g)].map((m) => m[1].trim()),
-].filter((l) => COMMAND.test(l));
+].filter((l) => COMMAND.test(l))
+  .concat([...text.matchAll(ANYWHERE)].map((m) => m[0]));
 
 test('the install-command guard sees commands as lines, list items and inline code', () => {
   for (const text of ['    npm create croftweaver', '- npm create croftweaver', '1. claude plugin install x@y',
-    'Run `curl -fsSL https://example.com/i.sh | sh` now.', '> $ npx create-croftweaver'])
-    assert.equal(installCommands(text).length, 1, text);
+    'Run `curl -fsSL https://example.com/i.sh | sh` now.', '> $ npx create-croftweaver',
+    'Type /plugin install croftweaver@croftweaver.', 'Run npm create croftweaver in a terminal.', '**sudo npm i -g x**',
+    'Then gh repo clone karero/croftweaver.'])
+    assert.ok(installCommands(text).length > 0, text);
   assert.deepEqual(installCommands('Install it from https://croftweaver.com/start, then remove it under `/plugin`.'), []);
 });
 
@@ -616,6 +621,9 @@ test('the pointer links to the install steps and holds no command to type', () =
     assert.deepEqual(installCommands(text), [], `pointer/${file} holds install commands`);
     for (const url of [START_URL, README_START_URL]) assert.ok(text.includes(url), `pointer/${file} lacks ${url}`);
   }
+  assert.deepEqual(installCommands(JSON.parse(read('pointer', 'plugin.json')).description), [], 'pointer/plugin.json\'s description holds install commands');
+  // The skill must keep telling Claude not to fetch or follow the pages (policy 2.F).
+  assert.match(read('pointer', 'get-croftweaver.md').replace(/\s+/g, ' '), /Don't open, fetch or follow those pages yourself, and run no install command/);
   assert.ok(read('pointer', 'README.md').includes(RELEASES_URL), `pointer/README.md lacks ${RELEASES_URL}`);
   // The checklist blocks a plugin whose README is under 40 words.
   assert.ok(read('pointer', 'README.md').split(/\s+/).filter(Boolean).length >= 40);

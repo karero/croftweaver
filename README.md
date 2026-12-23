@@ -611,7 +611,7 @@ docs/          (these ship in the zip, except the two marked repo only; docs/rev
                    make test-codex-plugin installs the released plugin from GitHub)
 pointer/         (repo only: the zip does not hold it) the files of the pointer plugin that the release
                    workflow publishes to the branch `directory` (scripts/build_directory_tree.sh maps them);
-                   its install commands repeat the marked blocks of this README (make test-plugin)
+                   it holds no install commands, only links to the install steps (make test-plugin)
 packages/      (repo only: the zip does not hold it)
   create-croftweaver   the `npm create croftweaver` installer: downloads the latest release and copies its skills
                    into the assistant's skills folder. The maintainer publishes it to npm (make test-create)

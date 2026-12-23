@@ -21,10 +21,12 @@ https://github.com/karero/croftweaver/releases/latest.
 
 ## Troubleshooting
 
-- This plugin can't build a website. Install Croftweaver from the steps above, then restart your
-  assistant in the folder where you keep your websites and say "new website".
+- This plugin can't build a website. Building one takes the full Croftweaver kit: see the links
+  above.
 - Every Croftweaver skill is listed twice: Croftweaver is installed by two routes, such as the
   plugin and a copy in `~/.claude/skills`. Keep one.
 - Once Croftweaver works, remove this plugin under `/plugin`.
+
+Problems or questions: https://github.com/karero/croftweaver/issues
 
 MIT licence: https://github.com/karero/croftweaver/blob/main/LICENSE
