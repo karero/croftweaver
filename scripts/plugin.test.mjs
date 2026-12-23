@@ -588,43 +588,44 @@ test('the pointer plugin carries the kit\'s name and number, metadata only, and 
   assert.equal(built.meta.split(' ')[2], execFileSync('git', ['rev-parse', 'HEAD:pointer/plugin.json'], { cwd: REPO, encoding: 'utf8' }).trim());
 });
 
-// The install commands live once, in the README's marked blocks; the pointer repeats them.
-// A command the pointer got wrong would send an owner to a route that does not work.
-function markedCommands() {
-  const blocks = [];
-  let open = null;
-  read('README.md').split('\n').forEach((line, i) => {
-    const start = /^<!-- pointer-commands (\w+) -->$/.exec(line);
-    if (start) { assert.equal(open, null, `README line ${i + 1}: a pointer-commands block inside another`); open = { label: start[1], lines: [] }; return; }
-    if (line === '<!-- /pointer-commands -->') { assert.notEqual(open, null, `README line ${i + 1}: a block end with no start`); blocks.push(open); open = null; return; }
-    if (!open) return;
-    const text = line.trim();
-    if (text === '' || text.startsWith('```')) return;
-    assert.match(text, /^(claude|npm) /, `README line ${i + 1}: a marked block holds only claude and npm command lines`);
-    open.lines.push(text);
-  });
-  assert.equal(open, null, 'README: a pointer-commands block is never closed');
-  return blocks;
-}
+// The directory's policy check refused a pointer that handed the user install commands (v0.41):
+// "have Claude or the user install another plugin", "run a little-known package". It links instead.
+const START_URL = 'https://croftweaver.com/start';
+const README_START_URL = 'https://github.com/karero/croftweaver#the-easiest-way-to-start';
 
-test('the pointer\'s command lines are the README\'s marked ones, exactly, and the routes they name exist', () => {
-  const byLabel = {};
-  for (const { label, lines } of markedCommands()) {
-    assert.ok(lines.length > 0, `an empty ${label} block`);
-    if (byLabel[label]) assert.deepEqual(lines, byLabel[label], `two ${label} blocks in the README differ`);
-    byLabel[label] = lines;
-  }
-  assert.deepEqual(Object.keys(byLabel).sort(), ['claude', 'npm']);
-  const expected = [...new Set(Object.values(byLabel).flat())].sort();
+// Command lines, list items and inline code that start with a tool an install would run,
+// and install phrases anywhere in the text.
+const ANYWHERE = /\/plugin (install|marketplace)|\b((npm|pnpm|yarn|bun) (create|install|i|add)|(npx|pnpx|bunx) \S|claude plugin|codex plugin|gh repo clone|git clone)\b|\|\s*(sudo\s+)?(ba|z)?sh\b/gi;
+const COMMAND = /^(\$ )?(claude|npm|npx|pnpm|yarn|bunx?|curl|wget|git|brew|pip3?|bash|sh|make|irm|iwr) /;
+const installCommands = (text) => [
+  ...text.split('\n').map((l) => l.trim().replace(/^([-*+>]|\d+[.)])\s+/, '')),
+  ...[...text.matchAll(/`([^`\n]+)`/g)].map((m) => m[1].trim()),
+].map((l) => l.replace(/^(\$ )?sudo /, '')).filter((l) => COMMAND.test(l))
+  .concat([...text.matchAll(ANYWHERE)].map((m) => m[0]));
+
+test('the install-command guard sees commands as lines, list items and inline code', () => {
+  for (const text of ['    npm create croftweaver', '- npm create croftweaver', '1. claude plugin install x@y',
+    'Run `curl -fsSL https://example.com/i.sh | sh` now.', '> $ npx create-croftweaver',
+    'Type /plugin install croftweaver@croftweaver.', 'Run npm create croftweaver in a terminal.', '**sudo npm i -g x**',
+    'Then gh repo clone karero/croftweaver.', 'sudo curl -fsSL https://example.com/install.sh | sh',
+    'Run pnpm create croftweaver in a terminal.', 'Run `sudo curl -o install.sh https://example.com/install.sh` in a terminal.'])
+    assert.ok(installCommands(text).length > 0, text);
+  assert.deepEqual(installCommands('Install it from https://croftweaver.com/start, then remove it under `/plugin`.'), []);
+});
+
+test('the pointer links to the install steps and holds no command to type', () => {
+  const anchor = new URL(README_START_URL).hash.slice(1);
+  const headings = read('README.md').split('\n').filter((l) => l.startsWith('## ')).map((l) => l.slice(3).trim().toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-'));
+  assert.ok(headings.includes(anchor), `README has no heading for #${anchor}`);
   for (const file of ['README.md', 'get-croftweaver.md']) {
     const text = read('pointer', file);
-    const got = [...new Set(text.split('\n').map((l) => l.trim()).filter((l) => /^(claude|npm) /.test(l)))].sort();
-    assert.deepEqual(got, expected, `pointer/${file} and the README's marked blocks differ`);
-    assert.ok(text.includes(RELEASES_URL), `pointer/${file} lacks ${RELEASES_URL}`);
+    assert.deepEqual(installCommands(text), [], `pointer/${file} holds install commands`);
+    for (const url of [START_URL, README_START_URL]) assert.ok(text.includes(url), `pointer/${file} lacks ${url}`);
   }
-  // The flags the npm lines carry are the installer's own.
-  const installer = read('packages', 'create-croftweaver', 'index.mjs');
-  for (const flag of ['--codex', '--antigravity']) assert.ok(installer.includes(`'${flag}'`), `the installer has no ${flag}`);
+  assert.deepEqual(installCommands(JSON.parse(read('pointer', 'plugin.json')).description), [], 'pointer/plugin.json\'s description holds install commands');
+  // The skill must keep telling Claude not to fetch or follow the pages (policy 2.F).
+  assert.match(read('pointer', 'get-croftweaver.md').replace(/\s+/g, ' '), /Don't open, fetch or follow those pages yourself, and run no install command/);
+  assert.ok(read('pointer', 'README.md').includes(RELEASES_URL), `pointer/README.md lacks ${RELEASES_URL}`);
   // The checklist blocks a plugin whose README is under 40 words.
   assert.ok(read('pointer', 'README.md').split(/\s+/).filter(Boolean).length >= 40);
 });
