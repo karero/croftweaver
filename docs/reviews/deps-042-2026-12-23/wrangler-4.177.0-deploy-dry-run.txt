@@ -1,0 +1,42 @@
+=== CLAUDECODE=1 (env -i, empty HOME, no Cloudflare login), wrangler 4.177.0
+$ env -i PATH=<node>:/usr/bin:/bin HOME=<empty> CLAUDECODE=1 ./node_modules/.bin/wrangler deploy --dry-run
+
+ ⛅️ wrangler 4.177.0
+────────────────────
+▲ [WARNING] USE `cf`, THE CLOUDFLARE CLI
+
+  `cf` 1.0 is now Cloudflare's recommended default CLI.
+  Use it alongside Wrangler for account and platform resource tasks, and find commands in plain language.
+  For Workers, `cf` offers typed configuration and reusable builds.
+  
+  Global install (`npm install -g cf@latest`) or read-only migration preview (`npx cf migrate --dry-run`).
+  Each option requires explicit user approval before running or installing `cf` or changing the project.
+  Read the docs at https://developers.cloudflare.com/cf/
+  Set WRANGLER_HIDE_BANNER=true to hide the Wrangler banner.
+
+
+✨ Read 22 files from the assets directory <scratch>/pr2/skills/new-website/templates/astro/dist
+Total Upload: 0.31 KiB / gzip: 0.22 KiB
+No bindings found.
+--dry-run: exiting now.
+exit 0
+
+=== PLAIN=1 (env -i, empty HOME, no Cloudflare login), wrangler 4.177.0
+$ env -i PATH=<node>:/usr/bin:/bin HOME=<empty> PLAIN=1 ./node_modules/.bin/wrangler deploy --dry-run
+
+ ⛅️ wrangler 4.177.0
+────────────────────
+✨ Read 22 files from the assets directory <scratch>/pr2/skills/new-website/templates/astro/dist
+Total Upload: 0.31 KiB / gzip: 0.22 KiB
+No bindings found.
+--dry-run: exiting now.
+exit 0
+
+=== CLAUDECODE=1 WRANGLER_HIDE_BANNER=true (env -i, empty HOME, no Cloudflare login), wrangler 4.177.0
+$ env -i PATH=<node>:/usr/bin:/bin HOME=<empty> CLAUDECODE=1 WRANGLER_HIDE_BANNER=true ./node_modules/.bin/wrangler deploy --dry-run
+✨ Read 22 files from the assets directory <scratch>/pr2/skills/new-website/templates/astro/dist
+Total Upload: 0.31 KiB / gzip: 0.22 KiB
+No bindings found.
+--dry-run: exiting now.
+exit 0
+

@@ -10,7 +10,7 @@
 # CLOUDFLARE_* variable and WORKERS_CI_COMMIT_SHA is removed first, so no build package can read
 # a token from them, and build-marker.mjs takes the commit from git. Wrangler itself runs with your own environment,
 # plus WRANGLER_HIDE_BANNER=true: since 4.173.1 its banner suggests Cloudflare's `cf` CLI to an AI session on every run.
-# Read in Wrangler 4.173.1, the variable also hides its version line, update and active-profile notes, Node-version
+# Read in Wrangler 4.177.0, the variable also hides its version line, update and active-profile notes, Node-version
 # warning, and command status and deprecation warnings; errors still show. When the toolkit's starter pin moves, its
 # scripts/check_wrangler_banner.sh fails until this line names the new version; a site's own Wrangler bump is not checked.
 #

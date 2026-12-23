@@ -1,0 +1,72 @@
+Excerpts of wrangler 4.177.0, node_modules/wrangler/wrangler-dist/cli.js (installed from this branch's lockfile, read 2026-12-23). Line numbers are that file's. Compared with ../deps-astro-7.5-2026-12-15/wrangler-4.173.1-cli-excerpts.txt: printWranglerBanner and the runner lines are byte-identical.
+
+--- lines 10414,10417
+	getWranglerHideBanner = getBooleanEnvironmentVariableFactory({
+		variableName: "WRANGLER_HIDE_BANNER",
+		defaultValue: false
+	});
+
+--- lines 82067,82096
+// src/wrangler-banner.ts
+async function printWranglerBanner(performUpdateCheck = true, showActiveProfile = true) {
+	if (getWranglerHideBanner()) return;
+	let text = typeof WRANGLER_PRERELEASE_LABEL === "undefined" ? ` ⛅️ wrangler ${version$8}` : ` ⛅️ wrangler ${version$8} (${chalk.blue(WRANGLER_PRERELEASE_LABEL)})`;
+	if (performUpdateCheck) {
+		const updateResult = await Promise.race([updateCheck(), new Promise((resolve) => {
+			setTimeout(() => resolve(void 0), UPDATE_CHECK_GRACE_MS).unref();
+		})]);
+		if (updateResult?.status === "update-available") text += ` (update available ${chalk.green(updateResult.latest)})`;
+	}
+	logger$4.log("\n" + text + "\n" + (supportsColor.stdout ? chalk.hex("#FF8800")("─".repeat((0, node_util.stripVTControlCharacters)(text).length)) : "─".repeat(text.length)));
+	if (showActiveProfile && getAuthFromEnv() === void 0) {
+		const resolvedProfile = getActiveProfile();
+		if (resolvedProfile !== "default") logger$4.log(`Active profile: ${chalk.blue(resolvedProfile)}`);
+	}
+	if (semiver_default(process.versions.node, MIN_NODE_VERSION) < 0) logger$4.warn(`Wrangler requires at least Node.js v${MIN_NODE_VERSION}. You are using v${process.versions.node}. Please update your version of Node.js.`);
+	const { isAgent } = detectAgent();
+	if (isAgent) logger$4.warn(`USE \`cf\`, THE CLOUDFLARE CLI
+${CF_RECOMMENDATION}
+
+Global install (\`npm install -g cf@latest\`) or read-only migration preview (\`npx cf migrate --dry-run\`).
+Each option requires explicit user approval before running or installing \`cf\` or changing the project.
+${CF_DOCS}
+Set WRANGLER_HIDE_BANNER=true to hide the Wrangler banner.`);
+	else if (process.stderr.isTTY) logger$4.warn(`${CF_RECOMMENDATION}
+Install globally with \`npm install -g cf@latest\`.
+Preview migrating this Worker with \`npx cf migrate --dry-run\`.
+${CF_DOCS}`);
+}
+var MIN_NODE_VERSION, UPDATE_CHECK_GRACE_MS, CF_DOCS, CF_RECOMMENDATION;
+
+--- lines 82106,82106
+	MIN_NODE_VERSION = "22.19.0";
+
+--- lines 120595,120604
+			const bannerEnabled = shouldPrintBanner === true || typeof shouldPrintBanner === "function" && shouldPrintBanner(args) === true;
+			if (bannerEnabled) await printWranglerBanner(true, def.behaviour?.printActiveProfile ?? true);
+			if (args.installSkills) await runSkillsInstallFlow({
+				force: true,
+				command: sanitizedCommand
+			});
+			if (!getWranglerHideBanner()) {
+				if (def.metadata.deprecated) logger$4.warn(def.metadata.deprecatedMessage);
+				if ((typeof shouldPrintBanner !== "function" || bannerEnabled) && def.metadata.statusMessage) logger$4.warn(def.metadata.statusMessage);
+			}
+
+--- lines 171368,171374
+	deployCommand = createCommand({
+		metadata: {
+			description: "🆙 Deploy a Worker to Cloudflare",
+			owner: "Workers: Deploy and Config",
+			status: "stable",
+			category: "Compute & AI"
+		},
+
+--- lines 207203,207209
+	previewCommand = createCommand({
+		metadata: {
+			description: "👀 Create a Preview deployment of the current Worker",
+			owner: "Workers: Deploy and Config",
+			category: "Compute & AI",
+			status: "open beta"
+		},

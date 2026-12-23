@@ -309,12 +309,12 @@ for (const path of PAGES) {
     // …unchanged
 ```
 
-> **`test.use({ reducedMotion: 'reduce' })` worked on 1.65.1 and 1.66.0, failed once on
+> **`test.use({ reducedMotion: 'reduce' })` worked on 1.65.1, 1.66.0 and 1.66.1, failed once on
 > 1.60.** The failure: on Playwright **1.60**, against **a different repo's
 > config**, the form was accepted without complaint while the page's `matchMedia`
 > still reported `no-preference`; `page.emulateMedia` and `browser.newContext`
-> both worked in the same run. The mechanism was never established. On **1.66.0**,
-> which this toolkit's lockfile resolves (and on 1.65.1 before it), the form reaches the browser: this
+> both worked in the same run. The mechanism was never established. On **1.66.1**,
+> which this toolkit's lockfile resolves (and on 1.66.0 and 1.65.1 before it), the form reaches the browser: this
 > skill's own test (`tests/fixture.spec.ts`) passes the canary below with it.
 > `emulateMedia` is shown because it worked on every version tried. Either way,
 > keep the canary.
