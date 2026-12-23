@@ -598,9 +598,9 @@ const README_START_URL = 'https://github.com/karero/croftweaver#the-easiest-way-
 const ANYWHERE = /\/plugin (install|marketplace)|\b((npm|pnpm|yarn|bun) (create|install|i|add)|(npx|pnpx|bunx) \S|claude plugin|codex plugin|gh repo clone|git clone)\b|\|\s*(sudo\s+)?(ba|z)?sh\b/gi;
 const COMMAND = /^(\$ )?(claude|npm|npx|pnpm|yarn|bunx?|curl|wget|git|brew|pip3?|bash|sh|make|irm|iwr) /;
 const installCommands = (text) => [
-  ...text.split('\n').map((l) => l.trim().replace(/^([-*+>]|\d+[.)])\s+/, '').replace(/^(\$ )?sudo /, '')),
+  ...text.split('\n').map((l) => l.trim().replace(/^([-*+>]|\d+[.)])\s+/, '')),
   ...[...text.matchAll(/`([^`\n]+)`/g)].map((m) => m[1].trim()),
-].filter((l) => COMMAND.test(l))
+].map((l) => l.replace(/^(\$ )?sudo /, '')).filter((l) => COMMAND.test(l))
   .concat([...text.matchAll(ANYWHERE)].map((m) => m[0]));
 
 test('the install-command guard sees commands as lines, list items and inline code', () => {
@@ -608,7 +608,7 @@ test('the install-command guard sees commands as lines, list items and inline co
     'Run `curl -fsSL https://example.com/i.sh | sh` now.', '> $ npx create-croftweaver',
     'Type /plugin install croftweaver@croftweaver.', 'Run npm create croftweaver in a terminal.', '**sudo npm i -g x**',
     'Then gh repo clone karero/croftweaver.', 'sudo curl -fsSL https://example.com/install.sh | sh',
-    'Run pnpm create croftweaver in a terminal.'])
+    'Run pnpm create croftweaver in a terminal.', 'Run `sudo curl -o install.sh https://example.com/install.sh` in a terminal.'])
     assert.ok(installCommands(text).length > 0, text);
   assert.deepEqual(installCommands('Install it from https://croftweaver.com/start, then remove it under `/plugin`.'), []);
 });
