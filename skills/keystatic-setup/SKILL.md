@@ -50,18 +50,11 @@ build stays fully static (no adapter, no auth, no server). Steps applied to the 
    });
    ```
    The `keystatic()` integration **auto-injects** the `/keystatic` admin route + its API —
-   you do NOT hand-write route files. (Verified deps on Astro 7 — each checked via
-   `npm view <pkg>`, not assumed: `@astrojs/markdoc@^2` (peer `astro: ^7.0.0` — the `^1`
-   line stays capped at `astro: ^6.0.0` and will NOT install against an Astro 7 site);
-   `@keystatic/astro@^5` (peer range explicitly covers `astro: 2 || 3 || 4 || 5 || 6 || 7`);
-   `@astrojs/react@^6`, NOT `^5` — `^5` declares no `astro` peer so it *installs* against
-   Astro 7, but its own `vite` dependency is `^7.3.2` against astro 7's `vite@^8.0.13`,
-   producing a duplicate non-deduped vite tree and real build-time deprecation warnings;
-   `^6.0.1`'s `vite` dependency (`^8.0.13`) matches astro 7 exactly, confirmed via
-   `npm view @astrojs/react@6 dependencies.vite`; `@keystatic/core@^0.5` declares no `astro`
-   peer and has no such transitive mismatch either, so it's fine as-is; `react@19`.
-   `npx astro add react markdoc` (the Install step above) resolves the right majors
-   automatically — this parenthetical is for anyone tempted to hand-pin an older note.)
+   you do NOT hand-write route files. (On 2026-12-23, on Astro 7.5.1, the Install step put
+   in `@keystatic/core` 0.6.10, `@keystatic/astro` 6.0.0, `@astrojs/react` 7.1.11,
+   `@astrojs/markdoc` 2.1.7 and `react` 19.3.1. Let `npx astro add` pick the majors rather
+   than pinning from a note; `@astrojs/markdoc@^1` is capped at `astro: ^6.0.0` and will not
+   install on an Astro 7 site.)
 3. **`keystatic.config.ts`** at the repo root — one collection per repeating content type,
    each `path` pointing into `src/content/`:
    ```ts
@@ -97,18 +90,80 @@ build stays fully static (no adapter, no auth, no server). Steps applied to the 
 5. **README** — document the workflow: `npm run dev` → open `/keystatic` → edit → the files
    under `src/content/` change → `git commit && git push` → Cloudflare deploys.
 
-## GitHub cloud mode (documented upgrade — not wired by default)
+## GitHub mode (browser editing; documented, not wired by default)
 
-Local mode needs the editor to run a dev server. For a truly non-technical editor who
-should edit in the browser, upgrade to **GitHub mode** (commits straight to the repo from
-a hosted admin):
-- `keystatic.config.ts`: `storage: { kind: 'github', repo: 'owner/name' }`.
-- Connect Keystatic to GitHub (Keystatic Cloud, or your own GitHub App) for auth.
-- The admin's auth/API routes now need **on-demand rendering** → add a server adapter
-  (`@astrojs/cloudflare`) and switch the relevant routes to server output; add the
-  `KEYSTATIC_GITHUB_*` env vars + OAuth callback. Follow the current keystatic.com docs.
-- Trade-off: browser editing for non-technical users, at the cost of an adapter + a
-  GitHub App + secrets to manage. Recommend only when local mode is genuinely too technical.
+Local mode needs the editor to run a dev server. GitHub mode puts the admin on the published
+site: the editor logs in with GitHub at `/keystatic`, edits, saves, and Keystatic commits
+straight to the repository. It costs an adapter, a GitHub App and three secrets, and every
+editor needs a GitHub account with write access to the repository (Keystatic's docs).
+Recommend it only when local mode is genuinely too technical.
+
+Tested once, on 2026-12-23: a site made from the starter, deployed as a Worker by Workers
+Builds from `main` (Astro 7.5.1, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10,
+`@astrojs/cloudflare` 14.4.11, Wrangler 4.173.1). An edit saved in the browser was live
+57 seconds after its commit. These steps worked:
+
+1. **Adapter, the v14 line:** `npm install @astrojs/cloudflare@^14.4.11`. Not `npx astro
+   add cloudflare`: that installed v15 (released 2026-12-11), which replaces Wrangler with
+   Cloudflare's `cf` CLI and builds outside `dist/`, so the kit's post-build step failed
+   (`ENOENT: no such file or directory, scandir 'dist'`). The kit deploys with Wrangler.
+2. **`astro.config.mjs`:** `keystatic()` now runs in every build, and the adapter in every
+   build but dev:
+   ```js
+   import cloudflare from '@astrojs/cloudflare';
+
+   const isDev = process.argv.includes('dev');   // dev stays in Node: see below
+
+   export default defineConfig({
+     // …existing…
+     integrations: [/* existing */ react(), markdoc(), keystatic()],
+     adapter: isDev ? undefined : cloudflare({ imageService: 'compile' }),
+     session: false,
+   });
+   ```
+   `session: false` and `imageService: 'compile'` keep the Worker free of a KV namespace and
+   an Images binding (after deploy its only binding was `ASSETS`). Dev runs without the
+   adapter: with it, dev ran in workerd and Keystatic's API failed (`exports is not
+   defined`), and Keystatic's Worker build refuses to create the GitHub App ("non-Node.js
+   environment"), which step 5 needs.
+3. **`keystatic.config.ts`:** `storage: { kind: 'github', repo: 'owner/name' }`.
+4. **`wrangler.jsonc`**, in `assets`:
+   `"run_worker_first": ["/keystatic", "/keystatic/*", "/api/keystatic/*"]`. Without it the
+   starter's `"not_found_handling": "404-page"` makes the asset layer answer every browser
+   navigation to those paths with the site's 404 page, and the Worker never runs. A request
+   without `Sec-Fetch-Mode: navigate`, such as a plain `curl`, still got 200, so check in a
+   browser. The adapter writes `dist/server/wrangler.json` from this file, and `npx wrangler
+   deploy` uses that.
+5. **The GitHub App**, once, on the helper's computer: `npm run dev`, open
+   `http://127.0.0.1:4321/keystatic/setup`, give the published site's URL, and create the
+   app on GitHub. Paste the whole URL into "Deployed App URL": in Keystatic 6.0.0, typing in
+   that field crashed the page on every keystroke. Keystatic creates the app public, with
+   contents write, metadata read and pull requests read. GitHub's install page defaults to
+   all repositories: pick **Only select repositories** and the site's repository. Keystatic
+   writes four values to `.env`, which the starter keeps out of git.
+6. **Secrets:** `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET` and
+   `KEYSTATIC_SECRET` go to the Worker, once each: `npx wrangler secret put <NAME>`. Without
+   them `/api/keystatic/github/login` answers 500 ("Missing required config").
+   `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG` is read at build time: set it as a build variable in
+   Workers Builds.
+7. **Check in a browser:** open `https://<site>/keystatic`, log in with GitHub, edit an
+   entry and save. The commit appears on `main`, and Workers Builds deploys it.
+
+What it does to the kit's own checks:
+- A save is a commit to `main` that nobody reviewed. CI runs on it, but Workers Builds does
+  not wait for CI: in the test, CI failed on the editor's commit and the edit went live
+  anyway.
+- With the adapter the site is served from `dist/client`, but `scripts/build-marker.mjs`
+  still writes `dist/build.txt` and `dist/test-build-id.txt`. In the test `/build.txt`
+  answered 404 and `tests/served-build.spec.ts` failed, so the pre-push hook, which runs the
+  tests, fails as well. `npm run ship`, which checks `/build.txt`, would fail too (not run).
+  The kit does not handle this yet.
+
+Not tested: a two-stage site (main = preview, production = live): a save would reach only
+the preview, and going live needs `npm run ship`, which fails as above. A ruleset that
+requires pull requests on `main`: GitHub would refuse the direct commit; Keystatic can save
+to a branch instead. A second editor. Keystatic Cloud in place of your own GitHub App. A
+site on Cloudflare Pages in place of a Worker.
 
 ## Caveats
 - Keystatic's default content format is **Markdoc** (`.mdoc`), not plain `.md` — pick
