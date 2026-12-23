@@ -109,7 +109,7 @@ Recommend it only when local mode is genuinely too technical.
 - Workers only. Do not set it up on a site on Cloudflare Pages: once `.env` holds the
   secrets (step 5), the build copies them into `dist/server/.dev.vars`, and the kit's Pages
   upload (`npx wrangler pages deploy dist`) could publish that file (not tested). On a Worker
-  the assets come from `dist/client`, whose `.assetsignore` lists `.dev.vars`.
+  the assets come from `dist/client`, and the secrets file is outside it.
 
 Tested once, on 2026-12-23: a site made from the starter, deployed as a Worker by Workers
 Builds from `main` as its production branch (single-stage). Versions: Astro 7.5.1,
