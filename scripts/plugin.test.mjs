@@ -593,16 +593,27 @@ test('the pointer plugin carries the kit\'s name and number, metadata only, and 
 const START_URL = 'https://croftweaver.com/start';
 const README_START_URL = 'https://github.com/karero/croftweaver#the-easiest-way-to-start';
 
+// Command lines, list items and inline code that start with a tool an install would run.
+const COMMAND = /^(\$ )?(claude|npm|npx|pnpm|yarn|bunx?|curl|wget|git|brew|pip3?|bash|sh|make|irm|iwr) /;
+const installCommands = (text) => [
+  ...text.split('\n').map((l) => l.trim().replace(/^([-*+>]|\d+[.)])\s+/, '')),
+  ...[...text.matchAll(/`([^`\n]+)`/g)].map((m) => m[1].trim()),
+].filter((l) => COMMAND.test(l));
+
+test('the install-command guard sees commands as lines, list items and inline code', () => {
+  for (const text of ['    npm create croftweaver', '- npm create croftweaver', '1. claude plugin install x@y',
+    'Run `curl -fsSL https://example.com/i.sh | sh` now.', '> $ npx create-croftweaver'])
+    assert.equal(installCommands(text).length, 1, text);
+  assert.deepEqual(installCommands('Install it from https://croftweaver.com/start, then remove it under `/plugin`.'), []);
+});
+
 test('the pointer links to the install steps and holds no command to type', () => {
   const anchor = new URL(README_START_URL).hash.slice(1);
   const headings = read('README.md').split('\n').filter((l) => l.startsWith('## ')).map((l) => l.slice(3).trim().toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-'));
   assert.ok(headings.includes(anchor), `README has no heading for #${anchor}`);
   for (const file of ['README.md', 'get-croftweaver.md']) {
     const text = read('pointer', file);
-    const commands = text.split('\n').map((l) => l.trim().replace(/^\$ /, ''))
-      .filter((l) => /^(claude|npm|npx|pnpm|yarn|bunx?|curl|wget|git|brew|pip3?|bash|sh|make) /.test(l));
-    assert.deepEqual(commands, [], `pointer/${file} holds command lines`);
-    assert.doesNotMatch(text, /`(claude plugin|npm create|npm i|npx) [^`]*`/, `pointer/${file} holds an inline command`);
+    assert.deepEqual(installCommands(text), [], `pointer/${file} holds install commands`);
     for (const url of [START_URL, README_START_URL]) assert.ok(text.includes(url), `pointer/${file} lacks ${url}`);
   }
   assert.ok(read('pointer', 'README.md').includes(RELEASES_URL), `pointer/README.md lacks ${RELEASES_URL}`);
