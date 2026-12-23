@@ -1,0 +1,104 @@
+Two transitive packages the lockfile moves that Astro's own release notes do not cover.
+
+1. @astrojs/vite-plugin-astro: Astro 7.5.3's notes name 0.1.7, which npm never published.
+$ npm view astro@7.5.3 dependencies --json | grep vite-plugin-astro
+"@astrojs/vite-plugin-astro": "^0.1.8"
+$ npm view @astrojs/vite-plugin-astro versions --json (last four)
+"0.1.4", "0.1.5", "0.1.6", "0.1.8"
+Release notes of @astrojs/vite-plugin-astro@0.1.8 (GitHub release, 2026-12-21), links reduced to their text:
+### Patch Changes
+
+- #19119 `a41bed2` - Fixes `astro dev` serving stale content collection data on a page after a content entry is edited while that page is being rendered for the first time
+
+2. vite 8.4.2 -> 8.4.5, so that one rolldown (1.5.1) serves vite, astro and @astrojs/vite-plugin-astro.
+$ npm view astro@7.5.3 dependencies.vite
+^8.4.2
+$ npm view vite@8.4.5 dependencies.rolldown
+~1.5.1
+Release notes of vite 8.4.3, 8.4.4 and 8.4.5 (GitHub releases), links and commit hashes removed:
+
+v8.4.5
+### Features
+
+* **css:** support es2026 build target for lightningcss  
+
+### Bug Fixes
+
+* **build:** close result on watch errors  
+* **build:** skip directories when locating license files (fix #24526)  
+* **css:** preserve bare query flags during stylesheet HMR  
+* **deps:** update all non-major dependencies  
+* **deps:** update rolldown-related dependencies  
+* **dev:** enable sourcemap for native dynamic import vars plugin in dev  
+* **dev:** forward `moduleType` to transform hooks from `this.load()`  
+* **glob:** only clear the current environment's glob matchers on buildStart  
+* **resolve:** handle browser field false exclusion in resolvePackageEntry  
+* **scanner:** don't scan a file twice on Windows when it is also an entry  
+* **server:** ignore directories in isFileReadable  
+
+### Performance Improvements
+
+* **build:** avoid cloning hook options in `injectSsrFlag`  
+* **build:** avoid quadratic entry chunk lookup in `vite:build-html`  
+
+### Miscellaneous Chores
+
+* **deps:** update rolldown-related dependencies  
+
+### Code Refactoring
+
+* remove unused resolver functions / parameters  
+* use `inlineChunks` instead of deprecated `experimentalInlineCommonChunks`  
+
+### Tests
+
+* **build:** add CSS reference assertions  
+* pass timeout as number to `vi.waitFor`  
+
+v8.4.4
+### Features
+
+* point worker options and /public import errors at the source position  
+
+### Bug Fixes
+
+* **asset:** watch imported assets in bundled mode  
+* **bundled-dev:** fallback page races  
+* **deps:** update rolldown-related dependencies  
+* **glob:** enable sourcemap for native import glob plugin in dev  
+* **server:** also apply `server.sourcemapIgnoreList` to `ignoreList`  
+
+### Code Refactoring
+
+* **server:** use `environment.warmupRequest` in HTML pre-transform  
+
+### Tests
+
+* use for-loop consistently over `describe.for` and `describe.each`  
+
+v8.4.3
+### Features
+
+* **build:** support `chunkImportMap.include` of Rolldown  
+* **glob:** point parse errors at the offending argument  
+
+### Bug Fixes
+
+* add PluginContext.markNotCacheable with a dummy implementation to fix type error  
+* **build:** escape inline chunk import maps  
+* **bundled-dev:** handle dev engine rejections after the server is closed  
+* **bundled-dev:** keep the query and hash on emitted asset URLs  
+* **bundled-dev:** run plugin transforms on `?url` CSS (fix #22863)  
+* **bundled-dev:** update `?init` wasm imports when the wasm file changes  
+* **cli:** clear stale command locks held by inaccessible processes  
+* **css:** omit generated CSS `?url` modules from sourcemaps  
+* **deps:** update all non-major dependencies  
+* **preview:** close the preview server when it fails to start  
+* **server:** load errors were missing the module id  
+* **server:** resolve waitForRequestsIdle on close  
+* **worker:** isolate worker output by build environment (fix #24405)  
+
+### Code Refactoring
+
+* vendor etag implementation  
+
