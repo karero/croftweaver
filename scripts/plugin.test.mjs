@@ -635,7 +635,7 @@ test('the pointer\'s skill is the one skill, text only, with the name its folder
   assert.match(skill, /^---\nname: get-croftweaver\ndescription: [^\n]+\n---\n/);
   // An unquoted YAML value with ': ' or ' #' in it is misread by a strict parser (the directory's Validate flags it).
   const description = skill.match(/^description: ([^\n]+)$/m)[1];
-  assert.ok(/^"[^"\\]*"$/.test(description) || !/: | #|^[-?:,[\]{}#&*!|>'"%@`]/.test(description), description);
+  assert.ok(/^"[^"\\]*"$/.test(description) || !/:\s|\s#|^[-?:,[\]{}#&*!|>'"%@`]|^(null|~|true|false|yes|no|on|off|[-+.\d][\d.e+-]*)$/i.test(description), description);
   assert.ok(!skill.startsWith('#!'));
 });
 
