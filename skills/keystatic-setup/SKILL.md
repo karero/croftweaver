@@ -106,8 +106,9 @@ Recommend it only when local mode is genuinely too technical.
 - Do not offer it on the kit's default two-stage site (`main` is the preview, `production` is
   live). In a test on 2026-12-23 a save on `main`, the default, reached only the preview, but
   the admin's branch picker lists `production` too: a save there went live with no preview, and
-  promoting `main` was then refused until someone merges `production` into `main`. The login
-  worked only on the live address, not on the preview (`docs/BUGLOG.md`, the two-stage row).
+  promoting `main` was then refused until someone merges `production` into `main`
+  (`docs/BUGLOG.md`, the two-stage row). On the preview address the login answered 500: the
+  secrets were set only for production, and setting them for previews was not tried.
 - Workers only. Do not set it up on a site on Cloudflare Pages: once `.env` holds the
   secrets (step 5), the build copies them into `dist/server/.dev.vars`, and the kit's Pages
   upload (`npx wrangler pages deploy dist`) could publish that file (not tested). On a Worker
