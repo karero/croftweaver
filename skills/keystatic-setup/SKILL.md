@@ -103,16 +103,19 @@ Recommend it only when local mode is genuinely too technical.
   that sets GitHub mode up cannot pass the pre-push gate or CI. Do not push past the gate on
   your own; go on only if the owner decides to, knowing CI stays red until the kit is fixed
   (`docs/BUGLOG.md`, the `build-marker.mjs` row).
-- It was tested only on a single-stage site (Workers Builds deploys `main` as production).
-  Do not offer it on the kit's default two-stage site (`main` is the preview, `production` is
-  live): what an editor's save does there was not tested.
+- Do not offer it on the kit's default two-stage site (`main` is the preview, `production` is
+  live). In a test on 2026-12-23 a save on `main`, the default, reached only the preview, but
+  the admin's branch picker lists `production` too: a save there went live with no preview, and
+  promoting `main` was then refused until someone merges `production` into `main`
+  (`docs/BUGLOG.md`, the two-stage row). On the preview address the login answered 500: the
+  secrets were set only for production, and setting them for previews was not tried.
 - Workers only. Do not set it up on a site on Cloudflare Pages: once `.env` holds the
   secrets (step 5), the build copies them into `dist/server/.dev.vars`, and the kit's Pages
   upload (`npx wrangler pages deploy dist`) could publish that file (not tested). On a Worker
   the assets come from `dist/client`, and the secrets file is outside it.
 
-Tested once, on 2026-12-23: a site made from the starter, deployed as a Worker by Workers
-Builds from `main` as its production branch (single-stage). Versions: Astro 7.5.1,
+The steps below were tested on 2026-12-23 on a site made from the starter, deployed as a
+Worker by Workers Builds from `main` as its production branch (single-stage). Versions: Astro 7.5.1,
 `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10, `@astrojs/cloudflare` 14.4.11, Wrangler
 4.173.1. An edit saved in the browser was live
 within 57 seconds of its commit. These steps worked:
@@ -191,8 +194,7 @@ What it does to the kit's own checks:
   `process.env` to decide whether analytics loads. The test site had analytics off, so
   whether analytics still appears on the live site is unknown.
 
-Not tested: a two-stage site (see the top of this section). A ruleset that
-requires pull requests on `main`: GitHub would refuse the direct commit; Keystatic can save
+Not tested: a ruleset that requires pull requests on `main`: GitHub would refuse the direct commit; Keystatic can save
 to a branch instead. A second editor. Keystatic Cloud in place of your own GitHub App. A
 site on Cloudflare Pages in place of a Worker.
 
