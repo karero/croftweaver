@@ -176,7 +176,7 @@ DB → Workers + D1. Heavy compute / big SQL / full server → a VPS/dedicated b
   only if structured content is reused across many surfaces.)
 - **Default: skip the CMS.** Add it only when a human-who-isn't-you needs the keys.
 - **When chosen, run the `keystatic-setup` skill** — it wires local mode (edit in the dev
-  server, commit/push) and documents the GitHub cloud-mode upgrade for browser editing.
+  server, commit/push) and documents the GitHub-mode upgrade for browser editing.
 
 ---
 
