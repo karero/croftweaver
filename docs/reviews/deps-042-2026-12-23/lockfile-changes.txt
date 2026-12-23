@@ -1,7 +1,7 @@
 Lockfile entries that change, from PR #697 (b265e1c0) to this branch: npm install --package-lock-only after the package.json bump, then npm update vite --package-lock-only (vite 8.4.2 -> 8.4.5).
 Names are package names, wherever they sit in node_modules.
 Package names not in the old lockfile: none.
-Names at more than one version whose version set changes (old -> new): @napi-rs/wasm-runtime (1.2.4, 1.3.0 -> 1.2.4, 1.3.1); @tybys/wasm-util (0.10.4 -> 0.10.4, 0.11.3); undici (8.13.1 -> 8.13.1, 8.14.1).
+Names now at more than one version whose version set changes (old -> new): @napi-rs/wasm-runtime (1.2.4, 1.3.0 -> 1.2.4, 1.3.1); @tybys/wasm-util (0.10.4 -> 0.10.4, 0.11.3); undici (8.13.1 -> 8.13.1, 8.14.1).
 Names gone (36): @types/node-fetch, abort-controller, agentkeepalive, asynckit, call-bind-apply-helpers, cloudflare, combined-stream, delayed-stream, dunder-proto, es-define-property, es-errors, es-object-atoms, es-set-tostringtag, event-target-shim, form-data, form-data-encoder, formdata-node, function-bind, get-intrinsic, get-proto, gopd, has-symbols, has-tostringtag, hasown, humanize-ms, math-intrinsics, mime-db, mime-types, ms, node-domexception, node-fetch, std-env, tr46, web-streams-polyfill, webidl-conversions, whatwg-url.
 Entries whose resolved URL is not on registry.npmjs.org or that lack an integrity hash: 0 of 424.
 

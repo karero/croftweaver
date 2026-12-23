@@ -52,7 +52,7 @@ gets the PLAN gate, then the DIFF gate, as the 0.41 bump did (`../deps-astro-7.5
   so a machine downloads that browser build on its next `npx playwright install`.
 - `lockfile-changes.txt`: no package name is new; 36 leave: the `cloudflare` SDK and 34 packages
   only it used, and `std-env`, which only `unifont` 1.0.3 used (`unifont` moves to 1.1.0). Three
-  names held at more than one version change their set: `@tybys/wasm-util` and
+  names now held at more than one version change their set: `@tybys/wasm-util` and
   `@napi-rs/wasm-runtime` move at a nested path, and `undici` moves to 8.14.1 at the root (for
   `unifont`) while Wrangler, Miniflare and `@cloudflare/workers-utils` keep their pinned 8.13.1
   nested. Every entry resolves on registry.npmjs.org with an integrity hash.
@@ -61,7 +61,8 @@ gets the PLAN gate, then the DIFF gate, as the 0.41 bump did (`../deps-astro-7.5
   asks for `^0.1.8`, whose one change fixes stale content collection data in `astro dev`. And
   `vite` moves from 8.4.2 to 8.4.5 (`npm update vite --package-lock-only`, inside Astro's
   `^8.4.2`): Astro 7.5.3 asks for `rolldown ~1.5.0` and vite 8.4.2 for `~1.4.0`, so without the
-  move the build ran on rolldown 1.4.0 while a second 1.5.1 sat unused under `astro`. With it one
+  move the build ran on rolldown 1.4.0 while two more 1.5.1 copies sat nested under `astro` and
+  `@astrojs/vite-plugin-astro`. With it one
   rolldown 1.5.1 serves all three; the update changes only vite, rolldown, its bindings and
   `@oxc-project/types`. The vite notes hold fixes, two performance changes and one new CSS build
   target; none removes an option the starter sets.
