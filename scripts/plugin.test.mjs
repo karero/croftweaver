@@ -633,6 +633,9 @@ test('the pointer links to the install steps and holds no command to type', () =
 test('the pointer\'s skill is the one skill, text only, with the name its folder will carry', () => {
   const skill = read('pointer', 'get-croftweaver.md');
   assert.match(skill, /^---\nname: get-croftweaver\ndescription: [^\n]+\n---\n/);
+  // An unquoted YAML value with ': ' or ' #' in it is misread by a strict parser (the directory's Validate flags it).
+  const description = skill.match(/^description: ([^\n]+)$/m)[1];
+  assert.ok(!/: | #|^["'&*!|>%@`]/.test(description) || /^"[^"]*"$/.test(description), description);
   assert.ok(!skill.startsWith('#!'));
 });
 
