@@ -1,7 +1,7 @@
 {
   "name": "croftweaver",
   "displayName": "Croftweaver",
-  "version": "0.41.0",
+  "version": "0.42.0",
   "description": "Points the way to Croftweaver, a free kit of skills that builds a small-business website. This plugin holds one skill that explains it and links to its install steps for you to follow; it installs nothing and builds nothing on its own.",
   "author": {
     "name": "Croftweaver",
