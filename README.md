@@ -23,15 +23,11 @@ or newer, and building a site needs a recent security release of Node, which the
 [setup guide](skills/new-website/templates/SETUP.md) names. One Node that meets the second
 covers both, and your assistant tells you if yours is too old.
 
-<!-- pointer/ repeats the lines of each pointer-commands block, and scripts/plugin.test.mjs fails until
-     they match. Only these marked blocks are checked, not the prose around them. -->
-<!-- pointer-commands npm -->
 ```bash
 npm create croftweaver
 npm create croftweaver -- --codex
 npm create croftweaver -- --antigravity
 ```
-<!-- /pointer-commands -->
 
 Run one line: the first for Claude Code, the second for Codex, the third for Antigravity. It tells you the next step.
 Plugins and other routes: [Manual install](#manual-install--technical-reference).
@@ -181,10 +177,10 @@ setting, is in [What the skills run on your computer](docs/WHAT-THE-SKILLS-RUN.m
 
 ## What the directory plugin sends
 
-The Croftweaver plugin in Anthropic's plugin directory is moving to a short version: one
-skill, a page of text that says what Croftweaver is and gives you the install commands to
-type yourself. That version is text only: it holds no scripts, hooks or servers. Until it is
-there, the plugin in the directory is the full kit; for what the full kit sends, see
+The Croftweaver plugin submitted to Anthropic's plugin directory is a short version: one
+skill, a page of text that says what Croftweaver is and where its install steps are. It is
+text only: it holds no scripts, hooks or servers, installs nothing, and sends and stores
+nothing. Once you install Croftweaver itself, see
 [What leaves your computer](#what-leaves-your-computer) above.
 
 ## What happens next
@@ -230,13 +226,11 @@ Console/API account).
 [setup guide](skills/new-website/templates/SETUP.md) names. The command runs in any
 terminal, on Windows too:
 
-<!-- pointer-commands npm -->
 ```bash
 npm create croftweaver
 npm create croftweaver -- --codex
 npm create croftweaver -- --antigravity
 ```
-<!-- /pointer-commands -->
 
 Run one line: the first for Claude Code, the second for Codex, the third for Antigravity. It
 copies the skills of the latest release into the assistant's skills folder and tells you the
@@ -245,12 +239,10 @@ next step, which is step 3 below. To update, run it again.
 **As a Claude Code plugin**, from release 0.32 on. Claude Code installs the suite itself:
 no Node, no script, no folder to keep.
 
-<!-- pointer-commands claude -->
 ```bash
 claude plugin marketplace add https://github.com/karero/croftweaver.git
 claude plugin install croftweaver@croftweaver
 ```
-<!-- /pointer-commands -->
 
 (The address is written out in full so that nothing needs a GitHub key.)
 
