@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><style>
+.a{fill:red} #b{stroke:blue} g > rect{opacity:.5} g rect.c{fill:green}
+circle:first-child{fill:#123456} circle:last-child{fill:#654321}
+path:nth-child(2n+1){stroke-width:2} path:nth-of-type(3){stroke:orange}
+rect:not(.c){fill:purple} [data-x="1"]{fill:yellow} [data-y^="ab"]{fill:pink}
+line + line{stroke:gray} polyline ~ polygon{fill:teal} :root{color:black}
+text:only-child{font-size:12px} g:empty{display:none} use:hover{fill:red}
+</style>
+<g><rect class="c" x="1" y="1" width="10" height="10"/><rect x="20" y="1" width="10" height="10" data-x="1"/></g>
+<g><circle cx="5" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><circle cx="25" cy="5" r="2" data-y="abc"/></g>
+<g><path d="M0 0L10 10"/><path d="M10 0L0 10"/><path d="M5 0V10"/><path d="M0 5H10"/></g>
+<line x1="0" y1="0" x2="1" y2="1"/><line x1="0" y1="0" x2="2" y2="2"/><polyline points="0,0 1,1"/><polygon points="0,0 1,1 1,0"/>
+<g><text x="1" y="1">Hi</text></g><g></g>
+<rect id="b" class="a" x="50" y="50" width="20" height="20"/>
+</svg>
