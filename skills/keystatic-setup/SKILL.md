@@ -153,10 +153,10 @@ within 57 seconds of its commit. These steps worked:
    `http://127.0.0.1:4321/keystatic/setup`, give the published site's URL, and create the
    app on GitHub. Paste the whole URL into "Deployed App URL": with `@keystatic/astro`
    6.0.0 and `@keystatic/core` 0.6.10, typing in that field crashed the page on every
-   keystroke. Keystatic creates the app public, with contents write, metadata read and pull
-   requests read. GitHub's install page defaults to
-   all repositories: pick **Only select repositories** and the site's repository. Keystatic
-   writes four values to `.env`, which the starter keeps out of git.
+   keystroke. Keystatic creates the app public, with contents write, metadata read and
+   pull requests read. GitHub's install page defaults to all repositories: pick **Only
+   select repositories** and the site's repository. Keystatic writes four values to `.env`,
+   which the starter keeps out of git.
 6. **Secrets:** `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET` and
    `KEYSTATIC_SECRET` go to the Worker, once each: `npx wrangler secret put <NAME>`. Without
    them `/api/keystatic/github/login` answers 500 ("Missing required config").
