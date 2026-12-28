@@ -155,6 +155,8 @@ fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+# With @astrojs/cloudflare the build looks for packages from beside its output folder.
+[ ! -d node_modules/@astrojs/cloudflare ] || ln -s "$PWD/node_modules" "$work/node_modules"
 
 fail=0
 checked=0

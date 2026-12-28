@@ -93,77 +93,131 @@ build stays fully static (no adapter, no auth, no server). Steps applied to the 
 ## GitHub mode (browser editing; documented, not wired by default)
 
 Local mode needs the editor to run a dev server. GitHub mode puts the admin on the published
-site: the editor logs in with GitHub at `/keystatic`, edits, saves, and Keystatic commits
-straight to the repository. It costs an adapter, a GitHub App and three secrets, and every
-editor needs a GitHub account with write access to the repository (Keystatic's docs).
-Recommend it only when local mode is genuinely too technical.
+site: the editor logs in with GitHub at `/keystatic`, edits, saves, and Keystatic commits to
+the repository. It costs an adapter, a GitHub App and three secrets, and every editor needs a
+GitHub account with write access to the repository (Keystatic's docs). Recommend it only when
+local mode is genuinely too technical.
 
-**Not usable on a kit site as it stands. Tell the owner before offering it:**
-- With the adapter, `tests/served-build.spec.ts` fails (see the checks below), so the commit
-  that sets GitHub mode up cannot pass the pre-push gate or CI. Do not push past the gate on
-  your own; go on only if the owner decides to, knowing CI stays red until the kit is fixed
-  (`docs/BUGLOG.md`, the `build-marker.mjs` row).
-- Do not offer it on the kit's default two-stage site (`main` is the preview, `production` is
-  live). In a test on 2026-12-23 a save on `main`, the default, reached only the preview, but
-  the admin's branch picker lists `production` too: a save there went live with no preview, and
-  promoting `main` was then refused until someone merges `production` into `main`
-  (`docs/BUGLOG.md`, the two-stage row). On the preview address the login answered 500: the
-  secrets were set only for production, and setting them for previews was not tried.
-- Workers only. Do not set it up on a site on Cloudflare Pages: once `.env` holds the
-  secrets (step 5), the build copies them into `dist/server/.dev.vars`, and the kit's Pages
-  upload (`npx wrangler pages deploy dist`) could publish that file (not tested). On a Worker
-  the assets come from `dist/client`, and the secrets file is outside it.
+**GitHub mode passes the kit's own checks; this layout has not yet run on Cloudflare; tell
+the owner before you offer it.** It runs on Workers only: Cloudflare Pages does not run this
+Worker.
 
-The steps below were tested on 2026-12-23 on a site made from the starter, deployed as a
-Worker by Workers Builds from `main` as its production branch (single-stage). Versions: Astro 7.5.1,
-`@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10, `@astrojs/cloudflare` 14.4.11, Wrangler
-4.173.1. An edit saved in the browser was live
-within 57 seconds of its commit. These steps worked:
+**Do not offer it on the kit's two-stage site** (`main` is the preview, `production` is
+live). The branch prefix of step 3 keeps `production` out of the editor's branch list, and
+that is all it does: opened by its address, `https://<site>/keystatic/branch/production`
+still opens, and a save there goes to `production`. In a test on 2026-12-23 such a save went
+live with no preview, and promoting `main` was then refused until someone merged
+`production` into `main` (`docs/BUGLOG.md`, the two-stage row). On the preview address the
+login answered 500: the secrets were set only for production, and setting them for previews
+was not tried.
 
-1. **Adapter, the v14 line:** `npm install @astrojs/cloudflare@^14.4.11`. Not `npx astro
-   add cloudflare`: that installed v15 (released 2026-12-11), which replaces Wrangler with
-   Cloudflare's `cf` CLI and builds outside `dist/`, so the kit's post-build step failed
-   (`ENOENT: no such file or directory, scandir 'dist'`). The kit deploys with Wrangler. If
-   `astro add cloudflare` already ran, it also left `cloudflare.config.ts`, a
-   `.cloudflare/types` entry in `tsconfig.json`, and in `package.json` a `cf` dependency and a
-   `generate-types` script. The test kept them all and still built and deployed; v14's code
-   does not mention `cloudflare.config.ts`. Whether they break `npm run check` was not
-   checked.
-2. **`astro.config.mjs`:** `keystatic()` now runs in every build, and the adapter in every
-   build but dev:
-   ```js
-   import cloudflare from '@astrojs/cloudflare';
+**Tell the owner before you set it up:**
 
-   const isDev = process.argv.includes('dev');   // dev stays in Node: see below
+- **What write access means.** The browser editor needs write access to the whole repository.
+  Someone who has it and knows git can reach the live site around any branch prefix or branch
+  rule: for example by pushing a branch whose build script deploys (the kit leaves
+  Cloudflare's builds of other branches on, and a build holds a token that may deploy; read,
+  not tried), or by changing what the owner's `npm run ship` runs. That is true of every
+  collaborator today. So give this only to someone you would trust with the live site itself.
+- **The admin pages lack the site's protections.** `public/_headers` does not apply to
+  `/keystatic`: no Content-Security-Policy and no rule against framing.
+- **Where `main` is protected, or about to be** (`website-team-setup` §5-A), a save should
+  then wait on a new branch until it is merged. This is expected, not yet tried on GitHub; if
+  a save only shows an error, the editor tells the assistant. Recommend the protection. The
+  other choice, no protection on `main`, puts every save live unreviewed. The owner decides.
+  The protection is no review by a second person: it asks for no approval, so an editor can
+  merge their own pull request. Where GitHub offers no such rule, `website-team-setup` §5-B
+  is only a git hook on each computer, and a browser save does not pass it.
 
-   export default defineConfig({
-     // …existing…
-     integrations: [/* existing */ react(), markdoc(), keystatic()],
-     adapter: isDev ? undefined : cloudflare({ imageService: 'compile' }),
-     session: false,
-   });
+A site that already has GitHub mode: run step 5's `git check-ignore` line, do steps 1 to 3
+again and take the kit's new `tests/check_analytics_gate.sh`. The next build puts the site
+back in `dist/`.
+
+The steps were first tested on 2026-12-23 on a site made from the starter, deployed as a
+Worker by Workers Builds from `main` as its production branch (single-stage). Versions:
+Astro 7.5.1, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10, `@astrojs/cloudflare`
+14.4.11, Wrangler 4.173.1. An edit saved in the browser was live within 57 seconds of its
+commit. That live test ran an older layout, with the site in `dist/client`. Steps 1 to 3
+have changed since and have run on a development computer only, not on Cloudflare.
+
+1. **Adapter, one exact version:** `npm install --save-exact @astrojs/cloudflare@14.4.11`.
+   Not `npx astro add cloudflare`: that installed v15 (released 2026-12-11), which replaces
+   Wrangler with Cloudflare's `cf` CLI and builds outside `dist/`, so the kit's post-build
+   step failed (`ENOENT: no such file or directory, scandir 'dist'`). The kit deploys with
+   Wrangler. If `astro add cloudflare` already ran, it also left `cloudflare.config.ts`, a
+   `.cloudflare/types` entry in `tsconfig.json`, and in `package.json` a `cf` dependency and
+   a `generate-types` script. The 2026-12-23 test kept them all and still built and deployed;
+   v14's code does not mention `cloudflare.config.ts`. Whether they break `npm run check` was
+   not checked.
+2. **The config.** Copy this skill's file into the site. In the command, the name in braces
+   stands for the folder this SKILL.md is in: Claude Code fills it in; with another
+   assistant, put that folder's path in its place.
+   ```bash
+   cp "${CLAUDE_SKILL_DIR}/templates/keystatic-github.mjs" scripts/keystatic-github.mjs
    ```
-   `session: false` and `imageService: 'compile'` keep the Worker free of a KV namespace and
-   an Images binding (after deploy its only binding was `ASSETS`). Dev runs without the
-   adapter: with it, dev ran in workerd and Keystatic's API failed (`exports is not
-   defined`), and Keystatic's Worker build refuses to create the GitHub App ("non-Node.js
-   environment"), which step 5 needs.
-3. **`keystatic.config.ts`:** `storage: { kind: 'github', repo: 'owner/name' }`.
+   Then wrap the config in `astro.config.mjs` with it:
+   ```js
+   import { githubMode } from './scripts/keystatic-github.mjs';
+
+   export default githubMode(defineConfig({
+     // …the site's config as it is…
+     integrations: [/* existing */ react(), markdoc(), keystatic()],
+   }));
+   ```
+   `keystatic()` now runs in every build: the `isDev` line goes, and so do any `adapter` and
+   `session` lines. In every command but `astro dev`, `githubMode` adds the adapter, with
+   pages still built in Node (else the live build lost its analytics), no session and no
+   image binding, so the Worker needs no KV namespace and no Images binding. It keeps the
+   site in `dist/`, where the kit's scripts look, and puts the Worker's code in
+   `.wrangler/server/`. Before each build it deletes `.wrangler/server` and
+   `.wrangler/deploy`, and it stops a build that would put the Worker's code in `dist/`. `astro dev`
+   stays without the adapter: step 5 needs plain Node.
+
+   In `.github/dependabot.yml`, add the adapter to `ignore` beside `typescript`, by name
+   alone (no `versions`, no `update-types`), so the monthly update does not move it:
+   ```yaml
+         - dependency-name: "@astrojs/cloudflare"
+   ```
+   A newer version comes with a toolkit release that tested it. A **security** pull request
+   for this package may still come: before merging it, run
+   `bash tests/check_analytics_gate.sh` with the new version. That check can find a lost
+   analytics tag only while the site has analytics on. It also clears the built Worker, so
+   run `npm run build` again before you deploy by hand.
+3. **`keystatic.config.ts`**, on every GitHub-mode site:
+   ```ts
+   storage: { kind: 'github', repo: 'owner/name', branchPrefix: 'edit/' },
+   ```
+   The editor's branch list then offers the default branch and branches that start with
+   `edit/`. Any editor can still publish; this only keeps `production` out of the list. A
+   save on an `edit/` branch is not live until that branch is merged; the owner can ask the
+   assistant to do it. Cloudflare may build such a branch as a preview.
+
+   On a two-stage site (an owner who wants GitHub mode there despite the warning above),
+   first run `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. It must
+   print `main`, because Keystatic always lists the default branch. On any other answer stop
+   and ask the owner.
 4. **`wrangler.jsonc`**, in `assets`:
    `"run_worker_first": ["/keystatic", "/keystatic/*", "/api/keystatic/*"]`. Without it the
    starter's `"not_found_handling": "404-page"` makes the asset layer answer every browser
    navigation to those paths with the site's 404 page, and the Worker never runs. A request
    without `Sec-Fetch-Mode: navigate`, such as a plain `curl`, still got 200, so check in a
-   browser. The adapter writes `dist/server/wrangler.json` from this file, and `npx wrangler
-   deploy` uses that.
-5. **The GitHub App**, once, on the helper's computer: `npm run dev`, open
+   browser. The adapter writes `.wrangler/server/wrangler.json` from this file, and
+   `npx wrangler deploy` uses that.
+5. **The GitHub App**, once, on the helper's computer. First:
+   ```bash
+   git check-ignore -q .env && git check-ignore -q .wrangler/server
+   ```
+   Stop unless it exits 0: `.env` gets the secrets, and a build copies them into
+   `.wrangler/server/.dev.vars`, so git must ignore both. Then `npm run dev`, open
    `http://127.0.0.1:4321/keystatic/setup`, give the published site's URL, and create the
    app on GitHub. Paste the whole URL into "Deployed App URL": with `@keystatic/astro`
    6.0.0 and `@keystatic/core` 0.6.10, typing in that field crashed the page on every
    keystroke. Keystatic creates the app public, with contents write, metadata read and
    pull requests read. GitHub's install page defaults to all repositories: pick **Only
-   select repositories** and the site's repository. Keystatic writes four values to `.env`,
-   which the starter keeps out of git.
+   select repositories** and the site's repository. Keystatic writes four values to `.env`.
+
+   Then open https://github.com/settings/installations and see that the app has **one**
+   repository, before any secret goes to the Worker.
 6. **Secrets:** `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET` and
    `KEYSTATIC_SECRET` go to the Worker, once each: `npx wrangler secret put <NAME>`. Without
    them `/api/keystatic/github/login` answers 500 ("Missing required config").
@@ -172,31 +226,46 @@ within 57 seconds of its commit. These steps worked:
 7. **Check in a browser:** open `https://<site>/keystatic`, log in with GitHub, edit an
    entry and save. The commit goes to the branch the editor saves to, by default the
    repository's default branch (Keystatic opens it after login; `main` in the test), and
-   Workers Builds deploys it when that is its production branch.
+   Workers Builds deploys it when that is its production branch. Tell the editor to log out
+   of the admin after editing: its login token is a cookie that scripts on any page of the
+   site can read (read in Keystatic's code). Weigh that before adding an outside script.
+
+**When an editor leaves**, remove them from the repository's collaborators. That is the step
+that counts. If they left in anger, also roll the Worker's build token and secrets.
+
+**Removing GitHub mode**, in this order:
+
+1. Delete the GitHub App. Its secrets are then useless.
+2. Remove the editor's write access, if it was only for this.
+3. In `astro.config.mjs`, take the `githubMode` wrap and its import out, and delete
+   `scripts/keystatic-github.mjs`. `keystatic()` goes back to local mode's dev-only form
+   (step 2 of "Local mode") and `storage` to `{ kind: 'local' }`. **`markdoc()` stays while
+   any `.mdoc` file exists:** without it the build passes and the pages made from them
+   vanish.
+4. Take `run_worker_first` out of `wrangler.jsonc`.
+5. `npm uninstall @astrojs/cloudflare`, and take its entry out of `.github/dependabot.yml`.
+6. `rm -rf .wrangler/server .wrangler/deploy` on **every** computer that has built the site.
+   With `githubMode` gone nothing clears these folders, so even `npm run deploy:live` there
+   would upload the old Worker.
+7. Commit, publish the way the site is published, and check in a browser that
+   `https://<the site's address>/keystatic` now shows the site's 404 page.
+8. Delete `.env`, then the Worker's secrets and the build variable.
+9. Merge or close any open `edit/` branches.
 
 What it does to the kit's own checks:
 - A save is a commit that nobody reviewed. CI runs on it, but Workers Builds does not wait
   for CI: in the test, CI on the editor's commit failed and ended at 10:16:01Z, and the edit
   was live by 10:13:49Z.
-- With the adapter the site is served from `dist/client`, but `scripts/build-marker.mjs`
-  still writes `dist/build.txt` and `dist/test-build-id.txt`. In the test `/build.txt`
-  answered 404 and `tests/served-build.spec.ts` failed, so the pre-push hook, which runs the
-  tests, would fail as well, and so would `npm run ship` and `npm run deploy:live`, which
-  check `/build.txt` (none was run). The same script's refusal of Astro's default icon looks
-  only at `dist/favicon.*`, which the adapter leaves empty (the icons are in `dist/client`),
-  so a build with Astro's logo is no longer refused. The kit does not handle this yet.
-- `tests/workers-config.spec.ts` still passes, but its point (no `main` in `wrangler.jsonc`, so
-  no script runs before the static files) no longer holds: the adapter's generated config has
-  `main`, and the Worker runs first for the Keystatic paths. Its `./dist` check passes too,
-  but the files are served from `dist/client`. The header comment of the starter's
-  `wrangler.jsonc` (serves `dist/` with no code of its own) is no longer true either.
-- Not checked: the adapter prerenders pages in workerd, and `src/config.ts` reads
-  `process.env` to decide whether analytics loads. The test site had analytics off, so
-  whether analytics still appears on the live site is unknown.
+- `tests/workers-config.spec.ts` still passes, but it no longer proves that no code runs: the
+  adapter's generated config has `main`, and the Worker runs first for the Keystatic paths.
+  The header comment of the starter's `wrangler.jsonc` (serves `dist/` with no code of its
+  own) is no longer true either.
 
-Not tested: a ruleset that requires pull requests on `main`: GitHub would refuse the direct commit; Keystatic can save
-to a branch instead. A second editor. Keystatic Cloud in place of your own GitHub App. A
-site on Cloudflare Pages in place of a Worker.
+Not tested: a ruleset that requires pull requests on `main` (GitHub would refuse the direct
+commit; Keystatic can save to a branch instead). A second editor. Keystatic Cloud in place of
+your own GitHub App. A site on Cloudflare Pages in place of a Worker. The CI test installs
+what npm had published before 2026-12-28, so a newer Wrangler or Vite plugin, which the
+adapter brings with it, is not tested.
 
 ## Caveats
 - Keystatic's default content format is **Markdoc** (`.mdoc`), not plain `.md` — pick

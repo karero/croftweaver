@@ -67,7 +67,7 @@ jobs:
             n=$((n + 1))
             case "$f" in
               # whats-new.sh: verify-windows runs the recovery command it prints.
-              skills/new-website/templates/astro/*|skills/new-website/scripts/tests/*|skills/website-scorecard/*|skills/website-contact-form/*|skills/website-hero-carousel/*|skills/website-brand-kit/*|skills/website-tagline/*|skills/website-motion/*|scripts/whats-new.sh|scripts/test_served_build.sh|.github/workflows/template-tests.yml) run=true ;;
+              skills/new-website/templates/astro/*|skills/new-website/templates/.gitignore|skills/new-website/scripts/tests/*|skills/website-scorecard/*|skills/website-contact-form/*|skills/website-hero-carousel/*|skills/website-brand-kit/*|skills/website-tagline/*|skills/website-motion/*|skills/keystatic-setup/*|scripts/whats-new.sh|scripts/test_served_build.sh|scripts/test_keystatic_github.sh|scripts/tests/fixtures/keystatic-github/*|.github/workflows/template-tests.yml) run=true ;;
               \"*) run=true ;;
             esac
           done <<EOF
@@ -1483,11 +1483,31 @@ jobs:
           edit 's|; object-fit: cover"></video>|"></video>|' 'style="width: 100px; height: 400px"></video>'
           red "a poster drawn smaller once its video is not object-fit: cover" "/fx/poster.webp is 600px wide, shown at 100px"
 
+  # A kit site with Keystatic's GitHub mode, set up as the keystatic-setup skill says, then built,
+  # served and clicked through (scripts/test_keystatic_github.sh says what it checks).
+  keystatic-github:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: skills/new-website/templates/astro/.nvmrc
+          check-latest: true  # a cached older Node of that major is not enough: engines needs its security release
+      - name: Chromium, of the starter's Playwright version
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: The site, built and checked
+        working-directory: .
+        run: bash scripts/test_keystatic_github.sh
+
   # The one check main's ruleset requires from this workflow. It passes when every job
   # above passed (the change touched their paths) or every job was skipped (it did not),
   # and fails on anything else: a failure, a cancel, a skip where a run was due.
   template-tests-ok:
-    needs: [changes, playwright, prepare-any-shell, verify-windows, scorecard-skill, contact-form-skill, hero-carousel-skill, brand-kit-skill, tagline-skill, phone-images-test]
+    needs: [changes, playwright, prepare-any-shell, verify-windows, scorecard-skill, contact-form-skill, hero-carousel-skill, brand-kit-skill, tagline-skill, phone-images-test, keystatic-github]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -1495,18 +1515,18 @@ jobs:
         env:
           CHANGES: ${{ needs.changes.result }}
           RUN: ${{ needs.changes.outputs.run }}
-          RESULTS: ${{ needs.playwright.result }} ${{ needs.prepare-any-shell.result }} ${{ needs.verify-windows.result }} ${{ needs.scorecard-skill.result }} ${{ needs.contact-form-skill.result }} ${{ needs.hero-carousel-skill.result }} ${{ needs.brand-kit-skill.result }} ${{ needs.tagline-skill.result }} ${{ needs.phone-images-test.result }}
+          RESULTS: ${{ needs.playwright.result }} ${{ needs.prepare-any-shell.result }} ${{ needs.verify-windows.result }} ${{ needs.scorecard-skill.result }} ${{ needs.contact-form-skill.result }} ${{ needs.hero-carousel-skill.result }} ${{ needs.brand-kit-skill.result }} ${{ needs.tagline-skill.result }} ${{ needs.phone-images-test.result }} ${{ needs.keystatic-github.result }}
         run: |
-          echo "changes: $CHANGES, run: $RUN; playwright, prepare-any-shell, verify-windows, scorecard-skill, contact-form-skill, hero-carousel-skill, brand-kit-skill, tagline-skill, phone-images-test: $RESULTS"
+          echo "changes: $CHANGES, run: $RUN; playwright, prepare-any-shell, verify-windows, scorecard-skill, contact-form-skill, hero-carousel-skill, brand-kit-skill, tagline-skill, phone-images-test, keystatic-github: $RESULTS"
           [ "$CHANGES" = success ] || { echo "::error::the changes job did not succeed"; exit 1; }
           case "$RUN" in
             true) want=success ;;
             false) want=skipped ;;
             *) echo "::error::the changes job gave run='$RUN', neither true nor false"; exit 1 ;;
           esac
-          # one word per job named in RESULTS above (nine): a loop over the words would pass over an empty one unseen
+          # one word per job named in RESULTS above (ten): a loop over the words would pass over an empty one unseen
           set -- $RESULTS
-          [ "$#" -eq 9 ] || { echo "::error::expected 9 job results, got $#: '$RESULTS'"; exit 1; }
+          [ "$#" -eq 10 ] || { echo "::error::expected 10 job results, got $#: '$RESULTS'"; exit 1; }
           for r in "$@"; do
             [ "$r" = "$want" ] || { echo "::error::a job ended '$r' where '$want' was due"; exit 1; }
           done

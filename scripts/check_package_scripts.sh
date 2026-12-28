@@ -39,10 +39,12 @@ parsed="$(awk '
       else if (t ~ /^scripts\//) print "inc " t
     }
   }' "$PKG")" || { echo "FAIL — could not read $PKG."; exit 1; }
-zipped="$(sed -n 's/^inc //p' <<<"$parsed" | sort -u)"
+# Only *.sh names are compared: the lists may also name a test's fixtures. A shell script named
+# otherwise still fails here, as missing from both.
+zipped="$(sed -n '/[.]sh$/s/^inc //p' <<<"$parsed" | sort -u)"
 excluded="$(sed -n 's/^exc //p' <<<"$parsed")"
 bad="$(sed -n 's/^bad //p' <<<"$parsed")"
-required="$(awk '/^REQUIRED=\(/ { r = 1; next } r && /^\)/ { r = 0 } r && $1 ~ /^scripts\// { print $1 }' "$PKG" |
+required="$(awk '/^REQUIRED=\(/ { r = 1; next } r && /^\)/ { r = 0 } r && $1 ~ /^scripts\/.*[.]sh$/ { print $1 }' "$PKG" |
             sort -u)" || { echo "FAIL — could not read REQUIRED in $PKG."; exit 1; }
 
 # A reformatted package.sh could parse to nothing, which would compare as all-missing (loud)
