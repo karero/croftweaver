@@ -173,16 +173,23 @@ old_file_goes "an old Worker file is gone after a build" "$SITE"
 old_file_goes "the same with --mode dev" "$SITE" --mode dev
 old_file_goes "the same with --root dev, from the folder above" "$T" --root dev
 
-stops() { # <what>: the build ends in the guard's error and leaves no dist/
-  if ! astro build >"$T/log" 2>&1 && grep -qF 'landed in the public folder' "$T/log" && [ ! -e dist ]; then
+stops() { # <what>: the build ends in the guard's error and leaves no file in dist/
+  if ! astro build >"$T/log" 2>&1 && grep -qF 'landed in the public folder' "$T/log" \
+     && [ -z "$(find dist -type f 2>/dev/null)" ]; then
     ok "$1"
-  else bad "a build with the Worker's code in dist/ is not stopped" "$T/log"; fi
-  setup git checkout -q -- scripts/keystatic-github.mjs
+  else bad "not stopped: $1" "$T/log"; fi
+  setup git checkout -q -- scripts/keystatic-github.mjs astro.config.mjs
+  setup rm -rf public/server
 }
 edit scripts/keystatic-github.mjs 's|, server: \x27\.\./\.wrangler/server/\x27||'
-stops "without the server folder setting the build stops and leaves no dist/"
+stops "without the server folder setting the build stops"
 edit scripts/keystatic-github.mjs 's|server: \x27\.\./\.wrangler/server/\x27|server: \x27./_worker/\x27|'
-stops "with the server folder anywhere else in dist/ it stops too"
+stops "with the server folder set to dist/_worker/ it stops"
+edit astro.config.mjs 's|^(export default githubMode\(defineConfig\(\{)$|$1\n  outDir: \x27./dist/sub/\x27,|'
+stops "with outDir below dist/ it stops"
+setup mkdir -p public/server
+setup touch public/server/entry.mjs
+stops "with a Worker entry in dist/server/ it stops, whatever the setting says"
 
 # --- astro dev ------------------------------------------------------------------------------
 # --ignore-lock keeps it in the foreground where Astro would move it to the background (run by an AI agent).

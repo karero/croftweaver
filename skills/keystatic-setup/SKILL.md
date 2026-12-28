@@ -167,7 +167,7 @@ have changed since and have run on a development computer only, not on Cloudflar
    image binding, so the Worker needs no KV namespace and no Images binding. It keeps the
    site in `dist/`, where the kit's scripts look, and puts the Worker's code in
    `.wrangler/server/`. Before each build it deletes `.wrangler/server` and
-   `.wrangler/deploy`, and it stops a build whose Worker code landed in `dist/`. `astro dev`
+   `.wrangler/deploy`, and it stops a build that would put the Worker's code in `dist/`. `astro dev`
    stays without the adapter: step 5 needs plain Node.
 
    In `.github/dependabot.yml`, add the adapter to `ignore` beside `typescript`, by name

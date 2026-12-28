@@ -606,7 +606,7 @@ process_tests_stamp() {  # $1 = tests dir, $2 = baseline commit, $3 = baseline s
       skills/new-website/templates/astro/tests/middleware.spec.ts|skills/new-website/templates/astro/tests/analytics-server.spec.ts)
         echo "  ${f#skills/new-website/templates/astro/} (removed from the starter with Pages Functions and analytics server mode; keep your copy while the site keeps the functions/ file it imports, otherwise delete it)" ;;
       skills/new-website/templates/astro/tests/check_analytics_gate.sh)
-        echo "  tests/check_analytics_gate.sh (site copy: tests/check_analytics_gate.sh — it reads src/config.ts, the site's own file, which this report never lists: compare its PROD_BRANCH and USE_ANALYTICS lines and the ANALYTICS enabled: line with the starter's src/config.ts; the test names any line it lacks. It links the site's node_modules only with \`@astrojs/cloudflare\`)" ;;
+        echo "  tests/check_analytics_gate.sh (site copy: tests/check_analytics_gate.sh — it reads src/config.ts, the site's own file, which this report never lists: compare its PROD_BRANCH and USE_ANALYTICS lines and the ANALYTICS enabled: line with the starter's src/config.ts; the test names any line it lacks. Its link to the site's node_modules matters only with \`@astrojs/cloudflare\`)" ;;
       skills/new-website/templates/astro/tests/check_deploy.sh)
         echo "  tests/check_deploy.sh (site copy: tests/check_deploy.sh — it reads src/config.ts, the site's own file, which this report never lists: compare its PROD_BRANCH and USE_ANALYTICS lines and the ANALYTICS enabled: line with the starter's src/config.ts; the test names any line it lacks)" ;;
       skills/new-website/templates/astro/tests/workers-config.spec.ts)
