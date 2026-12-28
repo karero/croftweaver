@@ -130,6 +130,7 @@ was not tried.
   assistant. In the test the `edit/` branch and the preview Cloudflare built from it stayed
   after the merge, and a login on that preview answered 500. (`website-team-setup` §3 has
   GitHub delete merged branches; whether the preview goes with the branch was not tried.)
+  After the merge, delete the branch if GitHub did not.
   Recommend the protection. The other choice, no protection on `main`, puts every save live
   unreviewed. The owner decides.
   The protection is no review by a second person: it asks for no approval, so an editor can
@@ -144,8 +145,9 @@ The steps ran on Cloudflare on 2026-12-28 on a site made from the starter, deplo
 Worker by Workers Builds from `main` as its production branch (single-stage). Versions:
 Astro 7.5.3, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10, `@astrojs/cloudflare`
 14.4.11, Wrangler 4.177.0. A save on `main` was live about a minute later, and so was a
-merged `edit/` branch after its merge. That was one test site and one GitHub account, the
-owner's: no second editor's login, and no refusal of one, was tested.
+merged `edit/` branch after its merge. That was one test site, one public repository on a
+personal account, and one GitHub account, the owner's: no second editor's login, and no
+refusal of one, was tested.
 
 1. **Adapter, one exact version:** `npm install --save-exact @astrojs/cloudflare@14.4.11`.
    Not `npx astro add cloudflare`: that installed v15 (released 2026-12-11), which replaces
@@ -153,7 +155,7 @@ owner's: no second editor's login, and no refusal of one, was tested.
    step failed (`ENOENT: no such file or directory, scandir 'dist'`). The kit deploys with
    Wrangler. If `astro add cloudflare` already ran, it also left `cloudflare.config.ts`, a
    `.cloudflare/types` entry in `tsconfig.json`, and in `package.json` a `cf` dependency and
-   a `generate-types` script. The 2026-12-23 test kept them all and still built and deployed;
+   a `generate-types` script. An earlier test, on 2026-12-23, kept them all and still built and deployed;
    v14's code does not mention `cloudflare.config.ts`. Whether they break `npm run check` was
    not checked.
 2. **The config.** Copy this skill's file into the site. In the command, the name in braces
@@ -233,9 +235,11 @@ owner's: no second editor's login, and no refusal of one, was tested.
 7. **Check in a browser:** open `https://<site>/keystatic`, log in with GitHub, edit an
    entry and save. The commit goes to the branch the editor saves to, by default the
    repository's default branch (Keystatic opens it after login; `main` in the test), and
-   Workers Builds deploys it when that is its production branch. Tell the editor to log out
-   of the admin after editing: its login token is a cookie that scripts on any page of the
-   site can read (read in Keystatic's code). Weigh that before adding an outside script.
+   Workers Builds deploys it when that is its production branch. Where `main` is protected,
+   the save asks for a new `edit/` branch instead: open its pull request, merge it, then look
+   at the live site. Tell the editor to log out of the admin after editing: its login token
+   is a cookie that scripts on any page of the site can read (read in Keystatic's code).
+   Weigh that before adding an outside script.
 
 **When an editor leaves**, remove them from the repository's collaborators. That is the step
 that counts. If they left in anger, also roll the Worker's build token and secrets.
@@ -269,10 +273,10 @@ What it does to the kit's own checks:
   The header comment of the starter's `wrangler.jsonc` (serves `dist/` with no code of its
   own) is no longer true either.
 
-Not tested: a second editor. Keystatic Cloud in place of your own GitHub App. A site on
-Cloudflare Pages in place of a Worker. The CI test installs what npm had published before
-2026-12-28, so a newer Wrangler or Vite plugin, which the adapter brings with it, is not
-tested.
+Not tested: a second editor. A private repository, or one owned by an organization.
+Keystatic Cloud in place of your own GitHub App. A site on Cloudflare Pages in place of a
+Worker. The CI test installs what npm had published before 2026-12-28, so a newer Wrangler
+or Vite plugin, which the adapter brings with it, is not tested.
 
 ## Caveats
 - Keystatic's default content format is **Markdoc** (`.mdoc`), not plain `.md` — pick
