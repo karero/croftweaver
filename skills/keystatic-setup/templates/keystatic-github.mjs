@@ -20,7 +20,7 @@ const guard = {
       if (!inside && !existsSync(new URL('server/entry.mjs', outDir))) return;
       rmSync(outDir, { recursive: true, force: true });
       if (inside) rmSync(server, { recursive: true, force: true });
-      throw new Error("The Worker's code landed in the public folder. Nothing was kept. See scripts/keystatic-github.mjs.");
+      throw new Error("The Worker's code landed in the public folder. The build's output was removed. See scripts/keystatic-github.mjs.");
     },
   },
 };
