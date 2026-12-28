@@ -140,19 +140,20 @@ save there goes to `production`. Offer GitHub mode here only when all of the fol
 in this order. The write-access warning above still applies: the rule prevents accidents, it
 does not stop someone who means harm.
 
-1. **A rule on GitHub comes first:** `production: owner only`, which lets only repository
-   admins update `production`. Set it and read it back (`website-team-setup` §3b, "Restrict
-   updates on `production`"). Run the setup steps 1 to 6 further down, then one `npm run ship`
-   that publishes something and passes (it also puts the admin on the live site), then setup
-   step 7. For the owner, git prints "Bypassed rule violations": that is the admin's exception
-   working. Only then does an editor get access; where a collaborator already has write access,
-   set the rule before setup step 5.
+1. **Two rules on GitHub come first**, both in `website-team-setup` §3b: the table's rule
+   against deleting and force-pushing `production`, and `production: owner only` ("Restrict
+   updates on `production`"), which lets only repository admins update it. GitHub lists
+   deleting as a rule of its own ("Restrict deletions"), so do not count on the second to stop
+   one. Set both and read them back. Run the setup steps 1 to 6 further down, then one
+   `npm run ship` that publishes something and passes (it also puts the admin on the live
+   site), then setup step 7. For the owner, git prints "Bypassed rule violations": that is the
+   admin's exception working. Only then does an editor get access.
    **Do not offer it** where GitHub has no such rule (a private repository on the free plan),
    or where someone who is not a repository admin is to run `npm run ship`.
-2. **The owner does not edit `production` in the admin.** The owner is on the rule's exception
-   list, so the owner's save and delete there go through: live with no preview, and the next
-   `npm run ship` stops until `production` is merged back into `main`. The owner saves to
-   `main` or an `edit/` branch like everyone else.
+2. **The owner does not edit `production` in the admin**, nor does any other repository admin.
+   They are on the rule's exception list, so their save and delete there go through: live with
+   no preview, and the next `npm run ship` stops until `production` is merged back into
+   `main`. The owner saves to `main` or an `edit/` branch like everyone else.
 3. **Say what was not tested:** a second person's account has not been seen refused. In the
    test of 2026-12-28 only a rule with no exceptions refused anything, and it refused the
    owner's own account. That an editor with write access is refused rests on GitHub's
@@ -168,6 +169,8 @@ does not stop someone who means harm.
 The editor uses the admin on the live site's address. On a preview address the login answered
 500 (on 2026-12-23, and on 2026-12-28 on an `edit/` branch's preview). The likely cause, not
 checked: a preview does not get the Worker's secrets.
+
+### Setting it up
 
 A site that already has GitHub mode: run step 5's `git check-ignore` line, do steps 1 to 3
 again and take the kit's new `tests/check_analytics_gate.sh`. The next build puts the site
@@ -270,9 +273,11 @@ refusal of one, was tested.
    repository's default branch (Keystatic opens it after login; `main` in the test), and
    Workers Builds deploys it when that is its production branch. Where `main` is protected,
    the save asks for a new `edit/` branch instead: open its pull request, merge it once its
-   checks pass, then look at the live site. Tell the editor to log out of the admin after
-   editing: its login token is a cookie that scripts on any page of the site can read (read
-   in Keystatic's code). Weigh that before adding an outside script.
+   checks pass, then look at the live site. On a two-stage site a save or a merge reaches only
+   the preview: check it there, run `npm run ship`, then look at the live site. Tell the editor
+   to log out of the admin after editing: its login token is a cookie that scripts on any
+   page of the site can read (read in Keystatic's code). Weigh that before adding an outside
+   script.
 
 **When an editor leaves**, remove them from the repository's collaborators. That is the step
 that counts. If they left in anger, also roll the Worker's build token and secrets.
@@ -297,8 +302,8 @@ that counts. If they left in anger, also roll the Worker's build token and secre
 9. Merge or close any open `edit/` branches.
 
 What it does to the kit's own checks:
-- Without the protection above, a save on `main` goes live without waiting for CI. CI runs
-  on the commit, but Workers Builds does not wait for it: in a test on 2026-12-23, CI on the
+- Without the protection above, a save on `main` goes live on a single-stage site without
+  waiting for CI (on a two-stage one it reaches the preview). CI runs on the commit, but Workers Builds does not wait for it: in a test on 2026-12-23, CI on the
   editor's commit failed and ended at 10:16:01Z, and the edit was live by 10:13:49Z. With
   the protection, the test's pull request could not be merged before CI had passed.
 - `tests/workers-config.spec.ts` still passes, but it no longer proves that no code runs: the

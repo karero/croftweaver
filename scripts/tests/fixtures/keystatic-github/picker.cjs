@@ -32,7 +32,7 @@ const viewer = { __typename: 'User', id: 'U2', name: 'Editor', login: 'editor', 
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 
 // A commit refused by a GitHub rule, in the words GitHub used for a refused delete on 2026-12-28.
-// The error's type was not recorded.
+// Only the words were recorded; the error's `type` here is assumed.
 const refusal = { data: { createCommitOnBranch: null }, errors: [{ type: 'UNPROCESSABLE', path: ['createCommitOnBranch'], message: 'Repository rule violations found\n\nCannot update this protected ref.\n\n' }] };
 
 // refuse: the branch whose commits the stand-in refuses; refuseDelete: refuse any delete.

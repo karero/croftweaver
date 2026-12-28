@@ -542,6 +542,13 @@ To https://github.com/you/your-site.git
    16bf04a..5e78e56  main -> production
 EOF
 expect rulebypass 0 1 "✓ Pushed"
+# The same words with a push that then failed: not a refusal. These lines are not from a capture.
+attempt bypassfail 1 1 <<'EOF'
+remote: Bypassed rule violations for refs/heads/production:
+error: RPC failed; curl 56 Recv failure: Connection reset by peer
+fatal: the remote end hung up unexpectedly
+EOF
+expect bypassfail 1 1 "may or may not have completed"
 # A red gate whose output holds the refusal line is still a red gate.
 attempt gatequotesrule 1 1 <<'EOF'
 ▶ pre-push gate: tests…

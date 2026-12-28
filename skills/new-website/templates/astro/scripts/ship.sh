@@ -990,8 +990,8 @@ for attempt in $(seq 1 "$push_tries"); do
     # a race. GitHub's wording is not checked, and would land in "can't name".
     kind=raced
   elif grep -qE '^ *! \[remote rejected\].*\(push declined due to repository rule violations\)' <<<"$view"; then
-    # A rule on GitHub (error GH013). Matched on the refusal line: a push that passes on a rule's
-    # exception prints "Bypassed rule violations".
+    # A rule on GitHub (error GH013). Matched on the refusal line: a push on a rule's exception
+    # prints "Bypassed rule violations" and can still fail for another reason.
     kind=rule
   elif looks_like_local_or_auth_failure "$view"; then
     # An SSH key, host-key or access problem also ends in "Could not read from remote

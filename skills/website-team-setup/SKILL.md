@@ -139,11 +139,18 @@ the current value first, change only what differs, and say what you changed.
 | **2FA** | recommended, not required: each collaborator turns on two-factor sign-in and adds a passkey | The website is the owner's, and anyone who gets into a collaborator's account can change it, so recommend it to each collaborator in those words. Never make it a condition: a personal-account repo cannot require it (only organizations can), and GitHub itself requires it only for some accounts (it tells those by email and on the site). Do not count on GitHub prompting a collaborator who only edits content; `TEAM-GUIDE.md` gives them the link. There is nothing to check from your side: `gh api users/<login>` shows nothing about 2FA, and GitHub documents no 2FA marker on Settings → Collaborators for a personal-account repo, so if the owner wants to know, ask. | the collaborator, at https://github.com/settings/security |
 | **Watching** | each collaborator watches the repo (at least "Participating and @mentions", the default) | Otherwise nobody sees a review comment or a failed check on their pull request. | the "Watch" button on the repo |
 
+Skipped on purpose: CODEOWNERS with required code-owner review (needs the paid
+ruleset option on private repos and adds a review step the team did not ask for);
+merge queues (paid); organization-level policies (this skill targets a repo on a
+personal account — an organization owner has the equivalent settings under the
+organization).
+
 #### Restrict updates on `production`
 
 For a two-stage site where only repository admins publish: on a personal account, the owner.
-**Required** before anyone gets Keystatic's browser editor there (`keystatic-setup`, "A
-two-stage site"). Without the editor it is optional. Do not set it where a collaborator who
+**Required** before anyone gets Keystatic's browser editor there, together with the table's
+deletion and force-push rule (`keystatic-setup`, "A two-stage site"). Without the editor it is
+optional. Do not set it where a collaborator who
 is not an admin is to run `npm run ship`: by GitHub's documentation that push is refused. It is a rule of its own, beside
 the deletion and force-push rule above: an admin exception on that one would let the owner do
 both by accident.
@@ -186,12 +193,6 @@ With the exception list empty, the owner's ship was refused.
 page (**Settings → Rules → Rulesets**), and read it back. In the test `npm run ship` passed
 with the rule disabled. On a site with the browser editor, first take away the editor's
 access: without the rule the editor is not offered there.
-
-Skipped on purpose: CODEOWNERS with required code-owner review (needs the paid
-ruleset option on private repos and adds a review step the team did not ask for);
-merge queues (paid); organization-level policies (this skill targets a repo on a
-personal account — an organization owner has the equivalent settings under the
-organization).
 
 ## 4. Prove that CI starts on its own (do not skip)
 
