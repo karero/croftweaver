@@ -144,7 +144,7 @@ the current value first, change only what differs, and say what you changed.
 For a two-stage site where only repository admins publish: on a personal account, the owner.
 **Required** before anyone gets Keystatic's browser editor there (`keystatic-setup`, "A
 two-stage site"). Without the editor it is optional. Do not set it where a collaborator who
-is not an admin is to run `npm run ship`: that push is refused. It is a rule of its own, beside
+is not an admin is to run `npm run ship`: by GitHub's documentation that push is refused. It is a rule of its own, beside
 the deletion and force-push rule above: an admin exception on that one would let the owner do
 both by accident.
 
