@@ -94,8 +94,8 @@ SETUP.md has the details; update Node before the bump when it is older.
    none of the starter's specs (`tests/*.spec.ts`) do visual-regression or before/after diffing, so they structurally
    cannot catch the whitespace-collapse or entity-escaping risks above.
 
-9. **Using Keystatic as a CMS?** `@keystatic/astro` 6.0.0 ran on Astro 7.5.1 in one test on
-   2026-12-23 (GitHub mode on a Worker; `keystatic-setup` has the versions). For other
+9. **Using Keystatic as a CMS?** `@keystatic/astro` 6.0.0 ran on Astro 7.5.3 in a test on
+   2026-12-28 (GitHub mode on a Worker; `keystatic-setup` has the versions). For other
    versions, check `@keystatic/astro`'s current release notes before assuming it still works,
    rather than finding out from a broken build.
 

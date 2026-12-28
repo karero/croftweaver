@@ -204,7 +204,7 @@ Two mechanisms, chosen by what the plan allows. Try the server-side one first: i
 the only one nobody can bypass.
 
 On a site with Keystatic's GitHub mode (`keystatic-setup`), under A a save in the browser
-should wait on a new branch until it is merged (expected, not yet tried on GitHub). B is a
+waits on a new branch until it is merged. B is a
 git hook on each computer, so it does not stop a browser save.
 
 **A. Ruleset (public repo, or private repo on a paid plan).** Pull request required,

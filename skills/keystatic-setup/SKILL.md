@@ -98,9 +98,8 @@ the repository. It costs an adapter, a GitHub App and three secrets, and every e
 GitHub account with write access to the repository (Keystatic's docs). Recommend it only when
 local mode is genuinely too technical.
 
-**GitHub mode passes the kit's own checks; this layout has not yet run on Cloudflare; tell
-the owner before you offer it.** It runs on Workers only: Cloudflare Pages does not run this
-Worker.
+**GitHub mode passes the kit's own checks and ran on Cloudflare on 2026-12-28, on a
+single-stage site.** It runs on Workers only: Cloudflare Pages does not run this Worker.
 
 **Do not offer it on the kit's two-stage site** (`main` is the preview, `production` is
 live). The branch prefix of step 3 keeps `production` out of the editor's branch list, and
@@ -121,10 +120,13 @@ was not tried.
   collaborator today. So give this only to someone you would trust with the live site itself.
 - **The admin pages lack the site's protections.** `public/_headers` does not apply to
   `/keystatic`: no Content-Security-Policy and no rule against framing.
-- **Where `main` is protected, or about to be** (`website-team-setup` §5-A), a save should
-  then wait on a new branch until it is merged. This is expected, not yet tried on GitHub; if
-  a save only shows an error, the editor tells the assistant. Recommend the protection. The
-  other choice, no protection on `main`, puts every save live unreviewed. The owner decides.
+- **Where `main` is protected, or about to be** (`website-team-setup` §5-A), a save waits on
+  a new branch until it is merged. A "New branch..." window opens with `edit/` filled in; the
+  person types a name after it and clicks "Create branch and save". In the test, `main` and
+  the live site did not change until the pull request was merged. The `edit/` branch and the
+  preview Cloudflare built from it stay after the merge until someone deletes them, and a
+  login on that preview answers 500. Recommend the protection. The other choice, no
+  protection on `main`, puts every save live unreviewed. The owner decides.
   The protection is no review by a second person: it asks for no approval, so an editor can
   merge their own pull request. Where GitHub offers no such rule, `website-team-setup` §5-B
   is only a git hook on each computer, and a browser save does not pass it.
@@ -133,12 +135,12 @@ A site that already has GitHub mode: run step 5's `git check-ignore` line, do st
 again and take the kit's new `tests/check_analytics_gate.sh`. The next build puts the site
 back in `dist/`.
 
-The steps were first tested on 2026-12-23 on a site made from the starter, deployed as a
+The steps ran on Cloudflare on 2026-12-28 on a site made from the starter, deployed as a
 Worker by Workers Builds from `main` as its production branch (single-stage). Versions:
-Astro 7.5.1, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10, `@astrojs/cloudflare`
-14.4.11, Wrangler 4.173.1. An edit saved in the browser was live within 57 seconds of its
-commit. That live test ran an older layout, with the site in `dist/client`. Steps 1 to 3
-have changed since and have run on a development computer only, not on Cloudflare.
+Astro 7.5.3, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10, `@astrojs/cloudflare`
+14.4.11, Wrangler 4.177.0. A save on `main` was live about a minute later, and so was a
+merged `edit/` branch after its merge. That was one test site and one GitHub account, the
+owner's: no second editor's login, and no refusal of one, was tested.
 
 1. **Adapter, one exact version:** `npm install --save-exact @astrojs/cloudflare@14.4.11`.
    Not `npx astro add cloudflare`: that installed v15 (released 2026-12-11), which replaces
@@ -254,18 +256,17 @@ that counts. If they left in anger, also roll the Worker's build token and secre
 
 What it does to the kit's own checks:
 - A save is a commit that nobody reviewed. CI runs on it, but Workers Builds does not wait
-  for CI: in the test, CI on the editor's commit failed and ended at 10:16:01Z, and the edit
-  was live by 10:13:49Z.
+  for CI: in a test on 2026-12-23, CI on the editor's commit failed and ended at 10:16:01Z,
+  and the edit was live by 10:13:49Z.
 - `tests/workers-config.spec.ts` still passes, but it no longer proves that no code runs: the
   adapter's generated config has `main`, and the Worker runs first for the Keystatic paths.
   The header comment of the starter's `wrangler.jsonc` (serves `dist/` with no code of its
   own) is no longer true either.
 
-Not tested: a ruleset that requires pull requests on `main` (GitHub would refuse the direct
-commit; Keystatic can save to a branch instead). A second editor. Keystatic Cloud in place of
-your own GitHub App. A site on Cloudflare Pages in place of a Worker. The CI test installs
-what npm had published before 2026-12-28, so a newer Wrangler or Vite plugin, which the
-adapter brings with it, is not tested.
+Not tested: a second editor. Keystatic Cloud in place of your own GitHub App. A site on
+Cloudflare Pages in place of a Worker. The CI test installs what npm had published before
+2026-12-28, so a newer Wrangler or Vite plugin, which the adapter brings with it, is not
+tested.
 
 ## Caveats
 - Keystatic's default content format is **Markdoc** (`.mdoc`), not plain `.md` — pick
