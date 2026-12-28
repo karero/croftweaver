@@ -178,9 +178,8 @@ setting, is in [What the skills run on your computer](docs/WHAT-THE-SKILLS-RUN.m
 ## What the directory plugin sends
 
 The Croftweaver plugin submitted to Anthropic's plugin directory is a short version: one
-skill, a page of text that says what Croftweaver is and where its install steps are. It is
-text only: it holds no scripts, hooks or servers, installs nothing, and sends and stores
-nothing. Once you install Croftweaver itself, see
+skill, a page of text that says what Croftweaver is and where to get it. It is text only: it
+holds no scripts, hooks or servers, installs nothing, and sends and stores nothing. Once you install Croftweaver itself, see
 [What leaves your computer](#what-leaves-your-computer) above.
 
 ## What happens next

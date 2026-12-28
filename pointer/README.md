@@ -5,28 +5,27 @@ licence) that builds a small-business website with your AI coding assistant: Cla
 Codex or Google Antigravity. The site is an Astro project in your own GitHub account, published
 on Cloudflare.
 
-This plugin only points the way. It holds one skill, which explains Croftweaver and tells you
-where its install steps are. It installs nothing and runs nothing, and it sends and stores
-nothing ([what it sends](https://github.com/karero/croftweaver#what-the-directory-plugin-sends)).
+This plugin only points the way. It is text only: one skill, which explains Croftweaver and tells
+you where to get it. It sends and stores nothing
+([what it sends](https://github.com/karero/croftweaver#what-the-directory-plugin-sends)).
 
-To install Croftweaver, follow https://croftweaver.com/start or the README at
-https://github.com/karero/croftweaver#the-easiest-way-to-start. The newest croftweaver.zip is at
-https://github.com/karero/croftweaver/releases/latest.
+To get Croftweaver, open [its start page](https://croftweaver.com/start) or
+[its README](https://github.com/karero/croftweaver#the-easiest-way-to-start). The newest version is
+on [its releases page](https://github.com/karero/croftweaver/releases/latest).
 
 ## Example prompts
 
 - "What is Croftweaver?"
-- "What do I need before I install Croftweaver?"
-- "Where are the install steps for Croftweaver?"
+- "What do I need before I start with Croftweaver?"
+- "Where do I get Croftweaver?"
 
 ## Troubleshooting
 
 - This plugin can't build a website. Building one takes the full Croftweaver kit: see the links
   above.
-- Every Croftweaver skill is listed twice: Croftweaver is installed by two routes, such as the
-  plugin and a copy in `~/.claude/skills`. Keep one.
-- Once Croftweaver works, remove this plugin under `/plugin`.
+- If every Croftweaver skill is listed twice, you have two copies of Croftweaver. Keep one.
+- Once Croftweaver works, you no longer need this plugin and can remove it.
 
-Problems or questions: https://github.com/karero/croftweaver/issues
+Problems or questions: [open an issue](https://github.com/karero/croftweaver/issues).
 
-MIT licence: https://github.com/karero/croftweaver/blob/main/LICENSE
+[MIT licence](https://github.com/karero/croftweaver/blob/main/LICENSE)
