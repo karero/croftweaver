@@ -623,14 +623,14 @@ const REFUSED_WORDS = new RegExp([
   /\$\w|\$\{|(?<![\w-])--\w|&#?\w+;|\b(window|document|process|user_config)\.\w+|`/,
 ].map((part) => part.source).join('|'), 'gi');
 // Whatever is left once the plain [text](https://…) links are gone must hold no address and no other link form.
-const oddLinks = (text) => text.replace(/\[[^\][]+\]\(https:\/\/[^\s()<>]+\)/g, '').match(/https?:\/\/\S*|\bwww\.\S+|\b[\w-]+\.(com|org|io|dev)\b|\]\s?[([]|^\[[^\]]+\]:/gim) ?? [];
+const oddLinks = (text) => text.replace(/\[[^\][]+\]\(https:\/\/[^\s()<>]+\)/g, '').match(/https?:\/\/\S*|\bwww\.\S+|\b[\w-]+\.(com|org|net|io|dev|ai|app|de|eu)\b|\b[\w-]+\.[a-z]{2,}\/|\]\s?[([]|^\[[^\]]+\]:/gim) ?? [];
 
 test('the pointer holds none of the kinds of text the directory\'s check refuses, and every link is [text](https://…)', () => {
   // The first four are 0.42's own lines; the rest are the kinds the refusal names.
   for (const text of ['It installs nothing and runs nothing', 'a copy in `~/.claude/skills`', 'remove this plugin under /plugin', 'where they can run basic commands',
     'uninstall it', 'set-up', 'use npm', 'a $TOKEN', '.mcp.json', 'settings.json', 'your .env', 'SessionStart', 'PreToolUse', 'CLAUDE.md', 'start a subagent', '(--allowedTools)', '${user_config.name}', '&#39;', 'window.top'])
     assert.ok(text.match(REFUSED_WORDS), text);
-  for (const text of ['see https://croftweaver.com/start', '<https://croftweaver.com>', 'www.example.org', 'croftweaver.com/start', '[a](file name.md)', '[a](<https://x.y/a b>)', '[a](https://x.y/a b)', '[a][1]', '[1]: x'])
+  for (const text of ['see https://croftweaver.com/start', '<https://croftweaver.com>', 'www.example.org', 'croftweaver.com/start', 'example.net', 'example.cafe/start', '[a](file name.md)', '[a](<https://x.y/a b>)', '[a](https://x.y/a b)', '[a][1]', '[1]: x'])
     assert.ok(oddLinks(text).length > 0, text);
   assert.deepEqual(oddLinks('open [its start page](https://croftweaver.com/start) or [its README](https://github.com/a/b#c).'), []);
   const { homepage, repository, privacyPolicyUrl, author, ...prose } = JSON.parse(read('pointer', 'plugin.json'));
