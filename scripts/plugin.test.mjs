@@ -613,7 +613,26 @@ test('the install-command guard sees commands as lines, list items and inline co
   assert.deepEqual(installCommands('Install it from https://croftweaver.com/start, then remove it under `/plugin`.'), []);
 });
 
-test('the pointer links to the install steps and holds no command to type', () => {
+// The directory's check matches words, not meaning: it refused 0.42's pointer, which held no command. These are the
+// kinds of text its refusal lists, and the README's and skill's own words of those kinds.
+const REFUSED_WORDS = /\binstall\w*|\bset ?up\b|\bdownload\w*|\bcommands?\b|\b(npm|npx|pnpm|yarn|bun|pip|brew|curl|wget)\b|\bhooks?\b|\bagents?\b|\bsettings\b|\bcredentials\b|\.(json|zip|sh|mcp)\b|~\/|\/plugin\b|\$\w|\$\{|\b(CLAUDE|AGENTS|GEMINI)\.md\b|SessionStart|(^|\s)--\w|&#?\w+;|`/gim;
+const bareLinks = (text) => text.replace(/\[[^\]]+\]\(https:\/\/[^\s)]+\)/g, '').match(/https?:\/\/\S+/g) ?? [];
+
+test('the pointer holds none of the words the directory\'s check refuses, and every link is [text](target)', () => {
+  // The guard sees 0.42's own refused lines.
+  for (const text of ['It installs nothing and runs nothing', 'a copy in `~/.claude/skills`', 'remove this plugin under /plugin', 'where they can run basic commands'])
+    assert.ok(text.match(REFUSED_WORDS), text);
+  assert.deepEqual(bareLinks('see https://croftweaver.com/start, or [it](https://croftweaver.com/start)'), ['https://croftweaver.com/start,']);
+  for (const file of ['README.md', 'get-croftweaver.md']) {
+    const text = read('pointer', file);
+    assert.deepEqual(text.match(REFUSED_WORDS), null, `pointer/${file}`);
+    assert.deepEqual(bareLinks(text), [], `pointer/${file}`);
+  }
+  const { description } = JSON.parse(read('pointer', 'plugin.json'));
+  assert.deepEqual(description.match(REFUSED_WORDS), null, 'pointer/plugin.json');
+});
+
+test('the pointer links to where Croftweaver is installed from and holds no command to type', () => {
   const anchor = new URL(README_START_URL).hash.slice(1);
   const headings = read('README.md').split('\n').filter((l) => l.startsWith('## ')).map((l) => l.slice(3).trim().toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-'));
   assert.ok(headings.includes(anchor), `README has no heading for #${anchor}`);
@@ -624,7 +643,7 @@ test('the pointer links to the install steps and holds no command to type', () =
   }
   assert.deepEqual(installCommands(JSON.parse(read('pointer', 'plugin.json')).description), [], 'pointer/plugin.json\'s description holds install commands');
   // The skill must keep telling Claude not to fetch or follow the pages (policy 2.F).
-  assert.match(read('pointer', 'get-croftweaver.md').replace(/\s+/g, ' '), /Don't open, fetch or follow those pages yourself, and run no install command/);
+  assert.match(read('pointer', 'get-croftweaver.md').replace(/\s+/g, ' '), /Don't open, fetch or follow those pages yourself: getting Croftweaver is the owner's step/);
   assert.ok(read('pointer', 'README.md').includes(RELEASES_URL), `pointer/README.md lacks ${RELEASES_URL}`);
   // The checklist blocks a plugin whose README is under 40 words.
   assert.ok(read('pointer', 'README.md').split(/\s+/).filter(Boolean).length >= 40);
