@@ -1,0 +1,34 @@
+// Keystatic's GitHub mode on a kit site: wraps the Astro config. The settings go together:
+// without `server` the Worker's code is published, without 'node' the live build has no analytics.
+import { existsSync, rmSync } from 'node:fs';
+import cloudflare from '@astrojs/cloudflare';
+
+let outDir;
+const guard = {
+  name: 'keystatic-github',
+  hooks: {
+    // Astro empties dist/ before a build but not these two, and Wrangler uploads what is in them.
+    'astro:config:setup': ({ command, config }) => {
+      outDir = config.outDir;
+      if (command !== 'build') return;
+      for (const dir of ['server', 'deploy']) rmSync(new URL(`.wrangler/${dir}`, config.root), { recursive: true, force: true });
+    },
+    'astro:build:done': () => {
+      if (!existsSync(new URL('server/entry.mjs', outDir))) return;
+      rmSync(outDir, { recursive: true, force: true });
+      throw new Error("The Worker's code landed in the public folder. Nothing was kept. See scripts/keystatic-github.mjs.");
+    },
+  },
+};
+
+export function githubMode(config) {
+  if (process.argv[2] === 'dev') return config;   // `astro dev`: Keystatic's setup page needs plain Node
+  return {
+    ...config,
+    adapter: cloudflare({ imageService: 'compile', prerenderEnvironment: 'node' }),
+    session: false,
+    // Relative to dist/: the site stays in dist/, the Worker's code goes outside it.
+    build: { ...config.build, client: './', server: '../.wrangler/server/' },
+    integrations: [...(config.integrations ?? []), guard],
+  };
+}

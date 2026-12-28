@@ -633,5 +633,23 @@ printf 'BRAND_NAME = "A site"\nPAGES = []\n' > "$P15/scripts/generate_og_cards.p
 report "$S15" "$P15" "O8 the site's copy edited"
 if cmp -s "$T/out-a" "$T/out"; then echo "ok   O8 editing the site's copy changes nothing in the report"; else echo "FAIL O8 the report differs with the site's copy"; fails=$((fails+1)); fi
 
+# K: a site's copy of the Keystatic wrapper is compared with the toolkit's, or a later fix
+# to it would never reach the site.
+K_REF="skills/keystatic-setup/templates/keystatic-github.mjs"
+K_LINE="scripts/keystatic-github.mjs differs from the toolkit's $K_REF: copy that file over it, unless the site changed it on purpose."
+o15 keystatic
+put "$S15/$K_REF" v2; $git -C "$S15" add -A && $git -C "$S15" commit -qm "keystatic wrapper"
+report "$S15" "$P15" "K1 a site without the wrapper"
+hasnt "K1 nothing is said about it"                           "keystatic-github.mjs differs"
+cp "$S15/$K_REF" "$P15/scripts/keystatic-github.mjs"
+report "$S15" "$P15" "K2 a site with the toolkit's wrapper"
+hasnt "K2 nothing is said about it"                           "keystatic-github.mjs differs"
+sed 's/$/\r/' "$S15/$K_REF" > "$P15/scripts/keystatic-github.mjs"
+report "$S15" "$P15" "K3 the same wrapper with CRLF endings"
+hasnt "K3 nothing is said about it"                           "keystatic-github.mjs differs"
+put "$P15/scripts/keystatic-github.mjs" v1
+report "$S15" "$P15" "K4 a site with an older wrapper"
+has   "K4 the report says it differs"                         "$K_LINE"
+
 [ "$fails" -eq 0 ] || { echo "$fails test(s) failed" >&2; exit 1; }
 echo "all whats-new missing-file and import tests passed"

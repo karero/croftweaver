@@ -66,6 +66,7 @@ NOT_RUN=(
   scripts/test_whats_new.sh                                     # builds a throwaway suite repo and site; needs git
   scripts/test_mktemp_guard.sh                                  # runs other scripts with mktemp stubbed to fail
   scripts/test_served_build.sh                                  # needs the starter's packages and runs Playwright
+  scripts/test_keystatic_github.sh                              # installs packages and runs Playwright
   scripts/test_node_floor.sh                                    # builds throwaway copies and runs npm; needs node
   scripts/test_buglog_rows.sh                                   # builds throwaway repos; needs git
   scripts/test_check_package_scripts.sh                         # builds throwaway copies of scripts/

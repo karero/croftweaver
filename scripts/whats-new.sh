@@ -252,6 +252,13 @@ check_astro_version() {  # $1 = project dir; report-only, never mutates
   fi
 }
 
+check_keystatic_file() {  # $1 = project dir; report-only. CR is ignored: a Windows checkout may add it.
+  local site="$1/scripts/keystatic-github.mjs" ref="$REPO_DIR/skills/keystatic-setup/templates/keystatic-github.mjs"
+  [ -f "$site" ] && [ -f "$ref" ] || return 0
+  [ "$(tr -d '\r' < "$site")" = "$(tr -d '\r' < "$ref")" ] \
+    || echo "scripts/keystatic-github.mjs differs from the toolkit's skills/keystatic-setup/templates/keystatic-github.mjs: copy that file over it, unless the site changed it on purpose."
+}
+
 MODE=report
 TARGET=""
 for arg in "$@"; do
@@ -598,8 +605,10 @@ process_tests_stamp() {  # $1 = tests dir, $2 = baseline commit, $3 = baseline s
         echo "  tests/orphans.spec.ts (site copy: tests/orphans.spec.ts — copy it together with scripts/orphan-exempt.mjs and scripts/check_internal_links.sh. If you added pages to ORPHAN_EXEMPT, write each on its own line in orphan-exempt.txt; if you added none, you need no file)" ;;
       skills/new-website/templates/astro/tests/middleware.spec.ts|skills/new-website/templates/astro/tests/analytics-server.spec.ts)
         echo "  ${f#skills/new-website/templates/astro/} (removed from the starter with Pages Functions and analytics server mode; keep your copy while the site keeps the functions/ file it imports, otherwise delete it)" ;;
-      skills/new-website/templates/astro/tests/check_analytics_gate.sh|skills/new-website/templates/astro/tests/check_deploy.sh)
-        echo "  ${f#skills/new-website/templates/astro/} (site copy: ${f#skills/new-website/templates/astro/} — it reads src/config.ts, the site's own file, which this report never lists: compare its PROD_BRANCH and USE_ANALYTICS lines and the ANALYTICS enabled: line with the starter's src/config.ts; the test names any line it lacks)" ;;
+      skills/new-website/templates/astro/tests/check_analytics_gate.sh)
+        echo "  tests/check_analytics_gate.sh (site copy: tests/check_analytics_gate.sh — it reads src/config.ts, the site's own file, which this report never lists: compare its PROD_BRANCH and USE_ANALYTICS lines and the ANALYTICS enabled: line with the starter's src/config.ts; the test names any line it lacks. Its link to the site's node_modules matters only with \`@astrojs/cloudflare\`)" ;;
+      skills/new-website/templates/astro/tests/check_deploy.sh)
+        echo "  tests/check_deploy.sh (site copy: tests/check_deploy.sh — it reads src/config.ts, the site's own file, which this report never lists: compare its PROD_BRANCH and USE_ANALYTICS lines and the ANALYTICS enabled: line with the starter's src/config.ts; the test names any line it lacks)" ;;
       skills/new-website/templates/astro/tests/workers-config.spec.ts)
         echo "  tests/workers-config.spec.ts (site copy: tests/workers-config.spec.ts — Workers sites only; a Pages site skips it. It checks each Workers config in the site folder (a .json or .jsonc with assets; normally wrangler.jsonc) and fails unless it has no \`main\`, \`workers_dev: false\`, \`preview_urls: true\` and assets from ./dist, so taking it can mean editing wrangler.jsonc, and that changes the deploy: \`workers_dev: false\` closes the workers.dev address, \`preview_urls: true\` turns Preview links on)" ;;
       skills/new-website/templates/astro/tests/tables.spec.ts)
@@ -835,6 +844,7 @@ fi
 # Stale template tests (status 2) are a report, not a failure; real errors (1) fail.
 [ "$TESTS_STATUS" = 1 ] && FAIL=1
 
+check_keystatic_file "$PROJECT"
 check_astro_version "$PROJECT"
 
 exit $FAIL

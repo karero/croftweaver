@@ -203,6 +203,10 @@ If Cloudflare is connected later, §6.2 opens a second one.
 Two mechanisms, chosen by what the plan allows. Try the server-side one first: it is
 the only one nobody can bypass.
 
+On a site with Keystatic's GitHub mode (`keystatic-setup`), under A a save in the browser
+should wait on a new branch until it is merged (expected, not yet tried on GitHub). B is a
+git hook on each computer, so it does not stop a browser save.
+
 **A. Ruleset (public repo, or private repo on a paid plan).** Pull request required,
 the CI job required to pass on an up-to-date branch, no force push, no deletion.
 `test` is the job id in the kit's `ci.yml`; use the job's `name:` instead if one is set.
