@@ -236,10 +236,10 @@ refusal of one, was tested.
    entry and save. The commit goes to the branch the editor saves to, by default the
    repository's default branch (Keystatic opens it after login; `main` in the test), and
    Workers Builds deploys it when that is its production branch. Where `main` is protected,
-   the save asks for a new `edit/` branch instead: open its pull request, merge it, then look
-   at the live site. Tell the editor to log out of the admin after editing: its login token
-   is a cookie that scripts on any page of the site can read (read in Keystatic's code).
-   Weigh that before adding an outside script.
+   the save asks for a new `edit/` branch instead: open its pull request, merge it once its
+   checks pass, then look at the live site. Tell the editor to log out of the admin after
+   editing: its login token is a cookie that scripts on any page of the site can read (read
+   in Keystatic's code). Weigh that before adding an outside script.
 
 **When an editor leaves**, remove them from the repository's collaborators. That is the step
 that counts. If they left in anger, also roll the Worker's build token and secrets.
