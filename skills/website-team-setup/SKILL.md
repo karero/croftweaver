@@ -169,16 +169,18 @@ gh api -X POST "repos/$OWNER/$REPO/rulesets" --input - <<'JSON'
   "rules": [ { "type": "update" } ]
 }
 JSON
-# Read it back (and every one of that name, when the count was not 0):
-for id in $(gh api "repos/$OWNER/$REPO/rulesets" --jq '.[] | select(.name=="production: owner only") | .id'); do
+# Read back every ruleset, so the table's deletion and force-push rule shows beside this one:
+for id in $(gh api "repos/$OWNER/$REPO/rulesets" --jq '.[].id'); do
   gh api "repos/$OWNER/$REPO/rulesets/$id" \
-     --jq '{enforcement, bypass_actors, conditions, current_user_can_bypass, rules: [.rules[].type]}'
+     --jq '{name, enforcement, bypass_actors, conditions, current_user_can_bypass, rules: [.rules[].type]}'
 done
 ```
-The read-back must show `active`, that one bypass actor (role 5 is "Repository admin"),
-`refs/heads/production`, the one rule `update`, and, run by the owner,
-`current_user_can_bypass: "always"`. Keep `bypass_mode` `always`: by GitHub's documentation
-`pull_request` allows the exception on pull requests only, and `npm run ship` pushes directly.
+It must show the table's rule, `active` on `refs/heads/production` with `deletion` and
+`non_fast_forward`. For `production: owner only` it must show `active`, that one bypass actor
+(role 5 is "Repository admin"), `refs/heads/production`, the one rule `update`, and, run by
+the owner, `current_user_can_bypass: "always"`. Keep `bypass_mode` `always`: by GitHub's
+documentation `pull_request` allows the exception on pull requests only, and `npm run ship`
+pushes directly.
 
 **Seen on a test repository on 2026-12-28** (public, personal account): with this rule the
 owner's `npm run ship` passed, git printing "Bypassed rule violations". The values of

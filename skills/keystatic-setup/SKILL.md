@@ -159,7 +159,7 @@ does not stop someone who means harm.
    owner's own account. That an editor with write access is refused rests on GitHub's
    documentation.
 4. **Say what an editor meets.** A save on `main`, or a merged `edit/` branch, is for the
-   preview; it goes live when the owner runs `npm run ship`. (In the test, `main` no longer
+   preview; it goes live when the owner runs `git pull`, then `npm run ship`. (In the test, `main` no longer
    changed the live site once the site had two stages; a save on `main` from the admin was not
    tried there on its own.) Where the rule refuses someone on `production`, a save opens the
    "New branch..." window, and a delete only shows a red bar ("Repository rule violations
@@ -234,8 +234,9 @@ refusal of one, was tested.
    ```
    The editor's branch list then offers the default branch and branches that start with
    `edit/`. Any editor can still publish; this only keeps `production` out of the list. A
-   save on an `edit/` branch is not live until that branch is merged; the owner can ask the
-   assistant to do it. Cloudflare may build such a branch as a preview.
+   save on an `edit/` branch is not live until that branch is merged (on a two-stage site,
+   not until the owner then ships); the owner can ask the assistant to merge it. Cloudflare
+   may build such a branch as a preview.
 
    On a two-stage site (only under "A two-stage site" above),
    first run `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. It must
@@ -274,8 +275,8 @@ refusal of one, was tested.
    Workers Builds deploys it when that is its production branch. Where `main` is protected,
    the save asks for a new `edit/` branch instead: open its pull request, merge it once its
    checks pass, then look at the live site. On a two-stage site a save or a merge reaches only
-   the preview: check it there, run `npm run ship`, then look at the live site. Tell the editor
-   to log out of the admin after editing: its login token is a cookie that scripts on any
+   the preview: check it there, `git pull`, `npm run ship`, then look at the live site. Tell
+   the editor to log out of the admin after editing: its login token is a cookie that scripts on any
    page of the site can read (read in Keystatic's code). Weigh that before adding an outside
    script.
 
@@ -303,9 +304,10 @@ that counts. If they left in anger, also roll the Worker's build token and secre
 
 What it does to the kit's own checks:
 - Without the protection above, a save on `main` goes live on a single-stage site without
-  waiting for CI (on a two-stage one it reaches the preview). CI runs on the commit, but Workers Builds does not wait for it: in a test on 2026-12-23, CI on the
-  editor's commit failed and ended at 10:16:01Z, and the edit was live by 10:13:49Z. With
-  the protection, the test's pull request could not be merged before CI had passed.
+  waiting for CI (on a two-stage one it reaches the preview). CI runs on the commit, but
+  Workers Builds does not wait for it: in a test on 2026-12-23, CI on the editor's commit
+  failed and ended at 10:16:01Z, and the edit was live by 10:13:49Z. With the protection, the
+  test's pull request could not be merged before CI had passed.
 - `tests/workers-config.spec.ts` still passes, but it no longer proves that no code runs: the
   adapter's generated config has `main`, and the Worker runs first for the Keystatic paths.
   The header comment of the starter's `wrangler.jsonc` (serves `dist/` with no code of its
