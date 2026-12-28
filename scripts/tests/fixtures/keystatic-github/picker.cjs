@@ -75,15 +75,16 @@ function is(what, got, want) {
     // Known behaviour, pinned so that a change is noticed: the prefix does not close the address.
     is('production is listed when opened by its address', await branchList(s.page, 'production'), ['main Default branch', 'production', 'edit/spring']);
 
-    for (const refuse of [undefined, 'main']) {
+    // A save on the production address is known behaviour too: the skill warns about it.
+    for (const [at, refuse] of [['main'], ['production'], ['main', 'main']]) {
       s = await session(browser, refuse);
-      await s.page.goto('/keystatic/branch/main/collection/news/create');
+      await s.page.goto(`/keystatic/branch/${at}/collection/news/create`);
       await s.page.getByLabel('Title').first().fill('Hello');
       await s.page.getByRole('button', { name: /^create$/i }).first().click();
       await until(() => s.writes.length >= 1);
       if (!refuse) {
         await s.page.waitForURL(/\/item\/hello$/, { timeout: 30000 });
-        is('a save on main commits to main', s.writes, ['commit to main']);
+        is(`a save on ${at} commits to ${at}`, s.writes, [`commit to ${at}`]);
         continue;
       }
       const dialog = s.page.getByRole('dialog');

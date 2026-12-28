@@ -178,7 +178,8 @@ have changed since and have run on a development computer only, not on Cloudflar
    A newer version comes with a toolkit release that tested it. A **security** pull request
    for this package may still come: before merging it, run
    `bash tests/check_analytics_gate.sh` with the new version. That check can find a lost
-   analytics tag only while the site has analytics on.
+   analytics tag only while the site has analytics on. It also clears the built Worker, so
+   run `npm run build` again before you deploy by hand.
 3. **`keystatic.config.ts`**, on every GitHub-mode site:
    ```ts
    storage: { kind: 'github', repo: 'owner/name', branchPrefix: 'edit/' },
@@ -257,7 +258,9 @@ What it does to the kit's own checks:
 
 Not tested: a ruleset that requires pull requests on `main` (GitHub would refuse the direct
 commit; Keystatic can save to a branch instead). A second editor. Keystatic Cloud in place of
-your own GitHub App. A site on Cloudflare Pages in place of a Worker.
+your own GitHub App. A site on Cloudflare Pages in place of a Worker. The CI test installs
+what npm had published before 2026-12-28, so a newer Wrangler or Vite plugin, which the
+adapter brings with it, is not tested.
 
 ## Caveats
 - Keystatic's default content format is **Markdoc** (`.mdoc`), not plain `.md` — pick

@@ -144,12 +144,14 @@ stop_server
 
 # --- the kit's own checks -------------------------------------------------------------------
 check "tests/check_deploy.sh passes" bash tests/check_deploy.sh
+check "tests/check_ship_push.sh passes" bash tests/check_ship_push.sh
 check "tests/check_analytics_gate.sh passes, analytics off" bash tests/check_analytics_gate.sh
 host="$(sed -nE "s/^[[:space:]]*scriptHost:[[:space:]]*['\"]([^'\"]*)['\"].*/\1/p" src/config.ts)"; host="${host%/}"
 edit src/config.ts 's|^export const USE_ANALYTICS = false;|export const USE_ANALYTICS = true;|'
 export host
 edit public/_headers 'if (/^\s*Content-Security-Policy:/) { s/(\bscript-src [^;]*)/$1 $ENV{host}/; s/(\bconnect-src [^;]*)/$1 $ENV{host}/ }'
 check "tests/check_analytics_gate.sh passes, analytics on" bash tests/check_analytics_gate.sh
+check "that check leaves no built Worker, as the skill says" test ! -e .wrangler/server
 setup git checkout -q -- src/config.ts public/_headers
 
 # --- what must not get through --------------------------------------------------------------
@@ -171,11 +173,16 @@ old_file_goes "an old Worker file is gone after a build" "$SITE"
 old_file_goes "the same with --mode dev" "$SITE" --mode dev
 old_file_goes "the same with --root dev, from the folder above" "$T" --root dev
 
+stops() { # <what>: the build ends in the guard's error and leaves no dist/
+  if ! astro build >"$T/log" 2>&1 && grep -qF 'landed in the public folder' "$T/log" && [ ! -e dist ]; then
+    ok "$1"
+  else bad "a build with the Worker's code in dist/ is not stopped" "$T/log"; fi
+  setup git checkout -q -- scripts/keystatic-github.mjs
+}
 edit scripts/keystatic-github.mjs 's|, server: \x27\.\./\.wrangler/server/\x27||'
-if ! astro build >"$T/log" 2>&1 && grep -qF 'landed in the public folder' "$T/log" && [ ! -e dist ]; then
-  ok "without the server folder setting the build stops and leaves no dist/"
-else bad "a build with the Worker's code in dist/ is not stopped" "$T/log"; fi
-setup git checkout -q -- scripts/keystatic-github.mjs
+stops "without the server folder setting the build stops and leaves no dist/"
+edit scripts/keystatic-github.mjs 's|server: \x27\.\./\.wrangler/server/\x27|server: \x27./_worker/\x27|'
+stops "with the server folder anywhere else in dist/ it stops too"
 
 # --- astro dev ------------------------------------------------------------------------------
 # --ignore-lock keeps it in the foreground where Astro would move it to the background (run by an AI agent).
