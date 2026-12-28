@@ -62,11 +62,13 @@ Not tested: a second person's account refused; the `POST` that creates the rule;
 `production` rules set; a two-stage site set up from the start. The passing-push line "Bypassed rule
 violations" comes from the results note, not from a full capture.
 
-Waivers and deferrals: none.
+Waivers and deferrals: none (no BUG was deferred and no RISK or NIT waived).
+Follow-ups:
+- F10 (NIT): the ruleset listing is not paginated. No change: one page holds more rulesets than the kit makes.
 
 Notes:
 - Round 4 was earned by S1 (`setup-publish`) and approved by the session manager; no fifth round.
 - Fresh-eyes was not run in rounds 3 and 4: no BUG in the round before.
 - The wording pass over what changed after round 4 is recorded in the pull request's comment.
-- Logged tokens for the gate so far: 785,979 plus round 2's fresh-eyes (196,512, logged as 0 before its
-  figures arrived), not counting the fixes or this session's own work.
+- Logged tokens through round 4 and the final read: 785,979, plus round 2's fresh-eyes (196,512, logged
+  as 0 before its figures arrived), not counting the fixes or this session's own work.
