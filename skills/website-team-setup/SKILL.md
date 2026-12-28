@@ -149,16 +149,17 @@ organization).
 
 For a two-stage site where only repository admins publish: on a personal account, the owner.
 **Required** before anyone gets Keystatic's browser editor there, together with the table's
-deletion and force-push rule (`keystatic-setup`, "A two-stage site"). Without the editor it is
-optional. Do not set it where a collaborator who
-is not an admin is to run `npm run ship`: by GitHub's documentation that push is refused. It is a rule of its own, beside
-the deletion and force-push rule above: an admin exception on that one would let the owner do
-both by accident.
+deletion and force-push rule (`keystatic-setup`, "A two-stage site"). Without the editor it
+is optional. Do not set it where a collaborator who is not an admin is to run `npm run ship`:
+by GitHub's documentation that push is refused. It is a rule of its own, beside the deletion
+and force-push rule above: an admin exception on that one would let the owner do both by
+accident.
 
 ```bash
 # Create only if no ruleset of that name exists yet.
 gh api "repos/$OWNER/$REPO/rulesets" --jq 'map(select(.name=="production: owner only")) | length'
-# 0 → create:
+# 0 → create. Not 0 (a rule left "disabled" by the way back, say) → send the same body with
+# `-X PUT "repos/$OWNER/$REPO/rulesets/<id>"` instead. Either way, read it back.
 gh api -X POST "repos/$OWNER/$REPO/rulesets" --input - <<'JSON'
 {
   "name": "production: owner only",

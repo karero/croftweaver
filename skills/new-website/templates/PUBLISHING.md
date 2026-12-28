@@ -288,8 +288,13 @@ ones you're most likely to meet:
   computer) saved work you don't have. Run `git pull`, look at the site, then ship again —
   publishing without it would put an **older** version live.
 - **"Publish blocked — 'production' has commits that 'main' doesn't have"?** The live
-  branch has history your preview doesn't. **Don't force anything** — ask for help. This
-  one is rare and worth a second pair of eyes.
+  branch has history your preview doesn't, for example a save in the browser editor on the
+  live branch. **Don't force anything** — ask for help. This one is worth a second pair of
+  eyes.
+- **"GitHub refused the push: a rule on the branch does not allow it"?** Nothing was
+  published. The rules are on GitHub, in your repository's **Settings → Rules**. Where only
+  repository admins may update the live branch, one of them has to publish. Ask for help
+  rather than switching the rule off.
 - **"The connection to GitHub dropped part-way through the upload"?** Genuinely unclear whether it
   landed, so the script won't guess. Just run `npm run ship` again: if it already landed,
   git says "Everything up-to-date" and the checks carry on as normal.

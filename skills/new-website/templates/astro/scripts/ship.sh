@@ -921,9 +921,10 @@ restore_again_file() { # <commit the folder was on>
   fi
 }
 # Divergence is settled above, so what remains is a transport failure, a red pre-push
-# gate or a refusal by GitHub — and those don't want the same response. A dead network wants "run it
-# again"; a red gate wants "read the test output"; a connection that dies mid-upload
-# can't honestly be called either way. So read git's own words and say which it was.
+# gate or a refusal by GitHub — and those don't want the same response. A dead network
+# wants "run it again"; a red gate wants "read the test output"; a connection that dies
+# mid-upload can't honestly be called either way. So read git's own words and say which
+# it was.
 # `tee` keeps every line — including the pre-push build and test output — on screen
 # while capturing it; nothing git says is swallowed either way.
 #
@@ -1043,11 +1044,11 @@ case "$site_host" in
   *) ok_line="✓ LIVE — verified:"; ok_note="" ;;
 esac
 
-# After a stop, the log may be cut short (its writer stops too), so a line found in it counts
-# and a line missing from it proves nothing. Only the arms that rest on git's own words stand:
-# production moved, a rule refused the push, GitHub unreachable at connect time, a login or host-key failure. A gate
-# that started without its pass line proves nothing either: it may have failed, or the line was
-# never written.
+# After a stop, the log may be cut short (its writer stops too), so a line found in it
+# counts and a line missing from it proves nothing. Only the arms that rest on git's own
+# words stand: production moved, a rule refused the push, GitHub unreachable at connect
+# time, a login or host-key failure. A gate that started without its pass line proves
+# nothing either: it may have failed, or the line was never written.
 if [ "$stop_asked" = 1 ]; then
   case "$kind" in
     ok|raced|rule|unreachable|auth) ;;

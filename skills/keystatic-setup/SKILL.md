@@ -136,18 +136,19 @@ under the conditions in "A two-stage site" below.
 
 Step 3's branch prefix keeps `production` out of the editor's branch list, and that is all it
 does: opened by its address, `https://<site>/keystatic/branch/production` still opens, and a
-save there goes to `production`. Offer GitHub mode here only when all of the following holds,
-in this order. The write-access warning above still applies: the rule prevents accidents, it
+save there goes to `production`. Offer GitHub mode here only when all of the following holds.
+Tell the owner points 2 to 4 before you set anything up, then do point 1 before any editor
+gets access. The write-access warning above still applies: the rule prevents accidents, it
 does not stop someone who means harm.
 
 1. **Two rules on GitHub come first**, both in `website-team-setup` §3b: the table's rule
    against deleting and force-pushing `production`, and `production: owner only` ("Restrict
    updates on `production`"), which lets only repository admins update it. GitHub lists
    deleting as a rule of its own ("Restrict deletions"), so do not count on the second to stop
-   one. Set both and read them back. Run the setup steps 1 to 6 further down, then one
-   `npm run ship` that publishes something and passes (it also puts the admin on the live
-   site), then setup step 7. For the owner, git prints "Bypassed rule violations": that is the
-   admin's exception working. Only then does an editor get access.
+   one. Set both and read them back. Then run the setup steps further down. Step 6 has one
+   `npm run ship` in it, which must publish something and pass: for the owner, git prints
+   "Bypassed rule violations", the admin's exception working. Only after step 7 does an editor
+   get access.
    **Do not offer it** where GitHub has no such rule (a private repository on the free plan),
    or where someone who is not a repository admin is to run `npm run ship`.
 2. **The owner does not edit `production` in the admin**, nor does any other repository admin.
@@ -159,12 +160,12 @@ does not stop someone who means harm.
    owner's own account. That an editor with write access is refused rests on GitHub's
    documentation.
 4. **Say what an editor meets.** A save on `main`, or a merged `edit/` branch, is for the
-   preview; it goes live when the owner runs `git pull`, then `npm run ship`. (In the test, `main` no longer
-   changed the live site once the site had two stages; a save on `main` from the admin was not
-   tried there on its own.) Where the rule refuses someone on `production`, a save opens the
-   "New branch..." window, and a delete only shows a red bar ("Repository rule violations
-   found" and "Cannot update this protected ref.") with no offer of a branch: the editor tells
-   the assistant. (Both seen with the exception list empty.)
+   preview; it goes live when the owner runs `git pull`, then `npm run ship`. (In the test,
+   `main` no longer changed the live site once the site had two stages; a save on `main` from
+   the admin was not tried there on its own.) Where the rule refuses someone on `production`,
+   a save opens the "New branch..." window, and a delete only shows a red bar ("Repository
+   rule violations found" and "Cannot update this protected ref.") with no offer of a branch:
+   the editor tells the assistant. (Both seen with the exception list empty.)
 
 The editor uses the admin on the live site's address. On a preview address the login answered
 500 (on 2026-12-23, and on 2026-12-28 on an `edit/` branch's preview). The likely cause, not
@@ -233,10 +234,10 @@ refusal of one, was tested.
    storage: { kind: 'github', repo: 'owner/name', branchPrefix: 'edit/' },
    ```
    The editor's branch list then offers the default branch and branches that start with
-   `edit/`. Any editor can still publish; this only keeps `production` out of the list. A
-   save on an `edit/` branch is not live until that branch is merged (on a two-stage site,
-   not until the owner then ships); the owner can ask the assistant to merge it. Cloudflare
-   may build such a branch as a preview.
+   `edit/`. This is no permission: it only keeps `production` out of the list, and on a
+   single-stage site any editor can still publish. A save on an `edit/` branch is not live
+   until that branch is merged (on a two-stage site, not until the owner then ships); the
+   owner can ask the assistant to merge it. Cloudflare may build such a branch as a preview.
 
    On a two-stage site (only under "A two-stage site" above),
    first run `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. It must
@@ -264,11 +265,14 @@ refusal of one, was tested.
 
    Then open https://github.com/settings/installations and see that the app has **one**
    repository, before any secret goes to the Worker.
-6. **Secrets:** `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET` and
-   `KEYSTATIC_SECRET` go to the Worker, once each: `npx wrangler secret put <NAME>`. Without
-   them `/api/keystatic/github/login` answers 500 ("Missing required config").
-   `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG` is read at build time: set it as a build variable in
-   Workers Builds.
+6. **Build variable, deploy, then secrets.** `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG` is read at
+   build time: set it as a build variable in Workers Builds. Publish the changes of steps 1
+   to 4 (commit and push; on a two-stage site then `npm run ship`, which puts the admin on
+   the live site). After that, `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET`
+   and `KEYSTATIC_SECRET` go to the Worker, once each: `npx wrangler secret put <NAME>`.
+   Without them `/api/keystatic/github/login` answers 500 ("Missing required config"). The
+   test deployed the site with the admin first and set the secrets after, on one stage; a
+   two-stage site was not set up from the start.
 7. **Check in a browser:** open `https://<site>/keystatic`, log in with GitHub, edit an
    entry and save. The commit goes to the branch the editor saves to, by default the
    repository's default branch (Keystatic opens it after login; `main` in the test), and
