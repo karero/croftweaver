@@ -2,7 +2,7 @@
 # Publish: promote the current preview (`main`) to the live site (`production`).
 # Two-stage sites only. Validates BEFORE doing anything so a beginner can't half-publish.
 #
-# template-version: 0.39
+# template-version: 0.43
 #   This file's own revision number, counted apart from the toolkit's release numbers. Sites get
 #   their copy at scaffold time and then diverge, so this is how you tell whether a site is current:
 #   `grep template-version scripts/ship.sh`. Bump it when this file changes, and keep
@@ -770,7 +770,8 @@ if ! git merge-base --is-ancestor origin/production "$id"; then
   else
     echo "✗ Publish blocked — 'production' has commits that 'main' doesn't have."
   fi
-  echo "  (e.g. it was published from elsewhere, or kept history from an older ship flow.)"
+  echo "  (e.g. it was published from elsewhere, got a save from the browser editor, or kept"
+  echo "  history from an older ship flow.)"
   echo "  Nothing was published and $here. Do NOT force-push —"
   echo "  ask for help to reconcile the two branches."
   exit 1
@@ -919,10 +920,11 @@ restore_again_file() { # <commit the folder was on>
     rm -f -- "$again_file"
   fi
 }
-# Divergence is settled above, so what remains is either a transport failure or a red
-# pre-push gate — and those don't want the same response. A dead network wants "run it
-# again"; a red gate wants "read the test output"; a connection that dies mid-upload
-# can't honestly be called either way. So read git's own words and say which it was.
+# Divergence is settled above, so what remains is a transport failure, a red pre-push
+# gate or a refusal by GitHub — and those don't want the same response. A dead network
+# wants "run it again"; a red gate wants "read the test output"; a connection that dies
+# mid-upload can't honestly be called either way. So read git's own words and say which
+# it was.
 # `tee` keeps every line — including the pre-push build and test output — on screen
 # while capturing it; nothing git says is swallowed either way.
 #
@@ -988,6 +990,10 @@ for attempt in $(seq 1 "$push_tries"); do
     # line that production is at one commit where another was expected, which both print in
     # a race. GitHub's wording is not checked, and would land in "can't name".
     kind=raced
+  elif grep -qE '^ *! \[remote rejected\].*\(push declined due to repository rule violations\)' <<<"$view"; then
+    # A rule on GitHub (error GH013). Matched on the refusal line: a push on a rule's exception
+    # prints "Bypassed rule violations" and can still fail for another reason.
+    kind=rule
   elif looks_like_local_or_auth_failure "$view"; then
     # An SSH key, host-key or access problem also ends in "Could not read from remote
     # repository", so take it out of the connectivity arms below: re-running changes
@@ -1038,14 +1044,14 @@ case "$site_host" in
   *) ok_line="✓ LIVE — verified:"; ok_note="" ;;
 esac
 
-# After a stop, the log may be cut short (its writer stops too), so a line found in it counts
-# and a line missing from it proves nothing. Only the arms that rest on git's own words stand:
-# production moved, GitHub unreachable at connect time, a login or host-key failure. A gate
-# that started without its pass line proves nothing either: it may have failed, or the line was
-# never written.
+# After a stop, the log may be cut short (its writer stops too), so a line found in it
+# counts and a line missing from it proves nothing. Only the arms that rest on git's own
+# words stand: production moved, a rule refused the push, GitHub unreachable at connect
+# time, a login or host-key failure. A gate that started without its pass line proves
+# nothing either: it may have failed, or the line was never written.
 if [ "$stop_asked" = 1 ]; then
   case "$kind" in
-    ok|raced|unreachable|auth) ;;
+    ok|raced|rule|unreachable|auth) ;;
     *) kind=maybe ;;
   esac
   echo ""
@@ -1110,6 +1116,13 @@ if [ "$kind" != ok ]; then
       echo "  run it again, and the check at the start will look at the new state and tell"
       echo "  you where things stand:"
       echo "    npm run ship"
+      ;;
+    rule)
+      echo "✗ GitHub refused the push: a rule on the branch does not allow it."
+      echo "  Nothing was published and $here. git's own lines above name the branch and"
+      echo "  what the rule objects to. The rules are on GitHub, in Settings → Rules."
+      echo "  Where a rule lets only repository admins update 'production', publishing takes"
+      echo "  an admin who is on that rule's exception (bypass) list."
       ;;
     unreachable)
       if [ "$attempt" = 1 ]; then tries="1 try"; else tries="$attempt tries"; fi

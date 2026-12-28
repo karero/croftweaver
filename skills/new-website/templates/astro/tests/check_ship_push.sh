@@ -40,7 +40,7 @@
 # pre-push gate, and ship.sh reads that gate's output, so a nested line must never pass for
 # the outer publish's own (ship.sh leaves those lines out of everything it checks).
 #
-# template-version: 0.39   (keep in step with scripts/ship.sh's marker)
+# template-version: 0.43   (keep in step with scripts/ship.sh's marker)
 set -euo pipefail
 CDPATH= cd -- "$(dirname -- "$0")/.."
 ship="$PWD/scripts/ship.sh"
@@ -479,6 +479,11 @@ expect gatequoteshint 1 1 "can't name"
 # mistaken for it. Zero push attempts is the assertion that matters here.
 mkdir -p "$work/cases/diverged"; : > "$work/cases/diverged/diverged"
 expect diverged 1 0 "Publish blocked"
+case "${SHIP_GATE_SKIP_WORDING:-}" in ''|0|false|no)
+  if ! grep -qF "a save from the browser editor" "$work/diverged.log"; then
+    echo "✗ ship push gate [diverged]: the browser editor was not named as a possible cause."; fail=1
+  fi ;;
+esac
 if [ -s "$work/cases/diverged/listcalls" ]; then
   echo "✗ ship push gate [diverged]: the list of commits was read for a publish that is blocked:"
   sed 's/^/  | /' "$work/cases/diverged/listcalls"; fail=1
@@ -492,6 +497,65 @@ error: failed to push some refs to 'github.com:you/your-site.git'
 hint: Updates were rejected because the tip of your current branch is behind
 EOF
 expect raced 1 1 "moved while this was publishing"
+
+# --- a rule on GitHub refuses the push ---------------------------------------------
+# git's lines from a real ship against a GitHub ruleset on 2026-12-28 (cut to the lines around
+# the push; the repository's name replaced; git's version was not recorded).
+attempt ruleblock 1 1 <<'EOF'
+▶ pre-push gate: check, build and tests (scripts/verify.mjs)…
+✓ pre-push gate passed — pushing.
+remote: error: GH013: Repository rule violations found for refs/heads/production.        
+remote: Review all repository rules at https://github.com/you/your-site/rules?ref=refs%2Fheads%2Fproduction        
+remote: 
+remote: - Cannot update this protected ref.        
+remote: 
+To https://github.com/you/your-site.git
+ ! [remote rejected] c2a89ed08cd9baa5d5d329153bf81c801c0864d9 -> production (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/you/your-site.git'
+EOF
+expect ruleblock 1 1 "a rule on the branch does not allow it"
+case "${SHIP_GATE_SKIP_WORDING:-}" in ''|0|false|no)
+  for want in "Nothing was published" "Settings → Rules" "exception (bypass) list"; do
+    if ! grep -qF "$want" "$work/ruleblock.log"; then
+      echo "✗ ship push gate [ruleblock]: the owner was not told \"$want\"."; fail=1
+    fi
+  done
+  if grep -qF "can't name" "$work/ruleblock.log"; then
+    echo "✗ ship push gate [ruleblock]: a rule's refusal was also reported as unnamed."; fail=1
+  fi ;;
+esac
+# ...and with a stop asked for during the push, git's refusal still counts.
+mark rulestop stop
+attempt rulestop 1 1 < "$work/cases/ruleblock/1.out"
+expect rulestop 1 1 "a rule on the branch does not allow it"
+# A push that passes on a rule's exception says "rule violations" too, and went out. The
+# "Bypassed" words are as noted down after that test; its line breaks are not from a capture.
+mark rulebypass news
+attempt rulebypass 1 0 <<'EOF'
+▶ pre-push gate: check, build and tests (scripts/verify.mjs)…
+✓ pre-push gate passed — pushing.
+remote: Bypassed rule violations for refs/heads/production:
+remote:
+remote: - Cannot update this protected ref.
+remote:
+To https://github.com/you/your-site.git
+   16bf04a..5e78e56  main -> production
+EOF
+expect rulebypass 0 1 "✓ Pushed"
+# The same words with a push that then failed: not a refusal. These lines are not from a capture.
+attempt bypassfail 1 1 <<'EOF'
+remote: Bypassed rule violations for refs/heads/production:
+error: RPC failed; curl 56 Recv failure: Connection reset by peer
+fatal: the remote end hung up unexpectedly
+EOF
+expect bypassfail 1 1 "may or may not have completed"
+# A red gate whose output holds the refusal line is still a red gate.
+attempt gatequotesrule 1 1 <<'EOF'
+▶ pre-push gate: tests…
+ ! [remote rejected] 1111111111111111111111111111111111111111 -> production (push declined due to repository rule violations)
+error: failed to push some refs to 'github.com:you/your-site.git'
+EOF
+expect gatequotesrule 1 1 "can't name"
 
 # --- the 2026-08-20 incident, verbatim: must NOT read as a divergence -----------
 attempt sshtimeout 1 1 <<'EOF'
@@ -2686,6 +2750,6 @@ else
 fi
 if [ "$rg_n" = 0 ]; then rg_what="no checks on real git"; else rg_what="$rg_n checks on real git ($rg_list)"; fi
 if [ "$fail" -eq 0 ]; then
-  echo "✓ ship push gate: $checked publish outcomes classified correctly (fetch, ahead/behind, divergence, race, network, mid-transfer drop, red gate, access, stop, clean), and $rg_what${rg_skipped:+ ($rg_skipped)}${stub_skipped:+; skipped: $stub_skipped}"
+  echo "✓ ship push gate: $checked publish outcomes classified correctly (fetch, ahead/behind, divergence, race, network, mid-transfer drop, red gate, access, GitHub rule, stop, clean), and $rg_what${rg_skipped:+ ($rg_skipped)}${stub_skipped:+; skipped: $stub_skipped}"
 fi
 exit "$fail"

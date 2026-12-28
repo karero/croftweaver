@@ -1,5 +1,6 @@
 // The real Keystatic admin in Chromium, GitHub's API answered here: what the branch list offers
 // and where a save goes. Usage: NODE_PATH=<site>/node_modules node picker.cjs <baseURL>
+const { createHash } = require('node:crypto');
 const { chromium } = require('@playwright/test');
 const base = process.argv[2];
 
@@ -11,13 +12,34 @@ const repository = {
   refs: { __typename: 'RefConnection', nodes: Object.entries(heads).map(([n, k]) => ref(n, k)), pageInfo: { __typename: 'PageInfo', hasNextPage: false, endCursor: null } },
   forks: { __typename: 'RepositoryConnection', nodes: [] },
 };
+// The tree after a commit: the files that commit added, so the admin can open the new entry.
+const committed = '9'.repeat(40);
+const sha1 = (b) => createHash('sha1').update(b).digest('hex');
+const treeOf = (additions) => {
+  const entries = new Map();
+  for (const { path, contents } of additions) {
+    const bytes = Buffer.from(contents, 'base64');
+    const parts = path.split('/');
+    for (let i = 1; i < parts.length; i++) {
+      const dir = parts.slice(0, i).join('/');
+      entries.set(dir, { path: dir, mode: '040000', type: 'tree', sha: sha1(dir) });
+    }
+    entries.set(path, { path, mode: '100644', type: 'blob', sha: sha1(Buffer.concat([Buffer.from(`blob ${bytes.length}\0`), bytes])), size: bytes.length });
+  }
+  return [...entries.values()];
+};
 const viewer = { __typename: 'User', id: 'U2', name: 'Editor', login: 'editor', avatarUrl: '', databaseId: 1 };
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 
-// refuse: the branch whose commit the stand-in answers as a ruleset would (the wording is an assumption).
-async function session(browser, refuse) {
+// A commit refused by a GitHub rule, in the words GitHub used for a refused delete on 2026-12-28.
+// Only the words were recorded; the error's `type` here is assumed.
+const refusal = { data: { createCommitOnBranch: null }, errors: [{ type: 'UNPROCESSABLE', path: ['createCommitOnBranch'], message: 'Repository rule violations found\n\nCannot update this protected ref.\n\n' }] };
+
+// refuse: the branch whose commits the stand-in refuses; refuseDelete: refuse any delete.
+async function session(browser, refuse, refuseDelete) {
   const ctx = await browser.newContext({ baseURL: base });
   const writes = [];
+  let added = [];
   await ctx.addCookies([{ name: 'keystatic-gh-access-token', value: 'fake', url: base }]);
   await ctx.route((u) => u.origin !== new URL(base).origin, async (route) => {
     const r = route.request();
@@ -25,7 +47,7 @@ async function session(browser, refuse) {
     const json = (b) => route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(b) });
     if (u.hostname !== 'api.github.com') return route.abort();
     if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (u.pathname.includes('/git/trees/')) return json({ sha: 'x', tree: [], truncated: false });
+    if (u.pathname.includes('/git/trees/')) return json({ sha: 'x', tree: u.pathname.endsWith(committed) ? treeOf(added) : [], truncated: false });
     const { query, variables } = r.postDataJSON();
     if (/query GitHubAppShell/.test(query)) return json({ data: { repository, viewer } });
     if (/mutation CreateBranch/.test(query)) {
@@ -35,9 +57,13 @@ async function session(browser, refuse) {
     }
     if (/mutation CreateCommit/.test(query)) {
       const branch = variables.input.branch.branchName;
-      writes.push(`commit to ${branch}`);
-      if (branch === refuse) return json({ data: { createCommitOnBranch: null }, errors: [{ type: 'UNPROCESSABLE', path: ['createCommitOnBranch'], message: 'Repository rule violations found\n\nCannot update this protected ref.\n\n' }] });
-      return json({ data: { createCommitOnBranch: { __typename: 'CreateCommitOnBranchPayload', ref: { ...ref(branch, 'f'), name: undefined } } } });
+      const deletes = (variables.input.fileChanges.deletions || []).length > 0;
+      writes.push(`${deletes ? 'delete on' : 'commit to'} ${branch}`);
+      if (branch === refuse || (deletes && refuseDelete)) return json(refusal);
+      added = variables.input.fileChanges.additions || [];
+      const next = ref(branch, 'f');
+      next.target.tree.oid = committed;
+      return json({ data: { createCommitOnBranch: { __typename: 'CreateCommitOnBranchPayload', ref: { ...next, name: undefined } } } });
     }
     return json({ data: { repository: { __typename: 'Repository', id: 'R1', pullRequests: null, ref: null } } });
   });
@@ -93,6 +119,23 @@ function is(what, got, want) {
       await until(() => s.writes.length >= 3);
       is('a refused save goes to a new edit/ branch', s.writes, ['commit to main', 'new branch edit/fix-hello from a', 'commit to edit/fix-hello']);
     }
+
+    // A refused delete has no such offer: GitHub's words appear and the entry stays.
+    s = await session(browser, undefined, true);
+    await s.page.goto('/keystatic/branch/production/collection/news/create');
+    await s.page.getByLabel('Title').first().fill('Hello');
+    await s.page.getByRole('button', { name: /^create$/i }).first().click();
+    await s.page.waitForURL(/\/item\/hello$/, { timeout: 30000 });
+    await s.page.getByRole('button', { name: /delete entry/i }).click();
+    await s.page.getByRole('button', { name: /yes, delete/i }).click();
+    await s.page.getByText('Cannot update this protected ref.').waitFor({ timeout: 30000 });
+    is('a refused delete makes no new branch', s.writes, ['commit to production', 'delete on production']);
+    is('it shows the error, offers no branch and keeps the entry', [
+      await s.page.getByText('Repository rule violations found').count() > 0,
+      await s.page.getByRole('dialog').count(),
+      new URL(s.page.url()).pathname,
+      await s.page.getByLabel('Title').first().inputValue(),
+    ], [true, 0, '/keystatic/branch/production/collection/news/item/hello', 'Hello']);
   } catch (e) {
     console.log('FAIL picker: ' + e.message.slice(0, 1500));
     failed = 1;

@@ -98,18 +98,11 @@ the repository. It costs an adapter, a GitHub App and three secrets, and every e
 GitHub account with write access to the repository (Keystatic's docs). Recommend it only when
 local mode is genuinely too technical.
 
-**GitHub mode passes the kit's own checks; this layout has not yet run on Cloudflare; tell
-the owner before you offer it.** It runs on Workers only: Cloudflare Pages does not run this
-Worker.
+**GitHub mode passes the kit's own checks and ran on Cloudflare on 2026-12-28, on a
+single-stage site.** It runs on Workers only: Cloudflare Pages does not run this Worker.
 
-**Do not offer it on the kit's two-stage site** (`main` is the preview, `production` is
-live). The branch prefix of step 3 keeps `production` out of the editor's branch list, and
-that is all it does: opened by its address, `https://<site>/keystatic/branch/production`
-still opens, and a save there goes to `production`. In a test on 2026-12-23 such a save went
-live with no preview, and promoting `main` was then refused until someone merged
-`production` into `main` (`docs/BUGLOG.md`, the two-stage row). On the preview address the
-login answered 500: the secrets were set only for production, and setting them for previews
-was not tried.
+**On the kit's two-stage site** (`main` is the preview, `production` is live), offer it only
+under the conditions in "A two-stage site" below.
 
 **Tell the owner before you set it up:**
 
@@ -121,24 +114,77 @@ was not tried.
   collaborator today. So give this only to someone you would trust with the live site itself.
 - **The admin pages lack the site's protections.** `public/_headers` does not apply to
   `/keystatic`: no Content-Security-Policy and no rule against framing.
-- **Where `main` is protected, or about to be** (`website-team-setup` §5-A), a save should
-  then wait on a new branch until it is merged. This is expected, not yet tried on GitHub; if
-  a save only shows an error, the editor tells the assistant. Recommend the protection. The
-  other choice, no protection on `main`, puts every save live unreviewed. The owner decides.
+- **Where `main` is protected, or about to be** (`website-team-setup` §5-A), a save waits on
+  a new branch until a pull request merges it. A "New branch..." window opens with `edit/`
+  filled in; the person types a name after it and clicks "Create branch and save". Someone
+  then has to open the pull request and merge it; the owner can ask the assistant. In the
+  test, `main` and the live site did not change until then. Only saving was tried with `main`
+  protected: if the editor shows an error and offers no branch, as a refused delete did in
+  the test on a `production` branch that a GitHub rule closed, the person tells the
+  assistant. In the test the `edit/` branch and the preview Cloudflare built from it stayed
+  after the merge, and a login on that preview answered 500. (`website-team-setup` §3 has
+  GitHub delete merged branches; whether the preview goes with the branch was not tried.)
+  After the merge, delete the branch if GitHub did not.
+  Recommend the protection. The other choice, no protection on `main`, takes every save on
+  `main` unreviewed: live on a single-stage site, to the preview on a two-stage one. The owner
+  decides.
   The protection is no review by a second person: it asks for no approval, so an editor can
   merge their own pull request. Where GitHub offers no such rule, `website-team-setup` §5-B
   is only a git hook on each computer, and a browser save does not pass it.
+
+### A two-stage site
+
+Step 3's branch prefix keeps `production` out of the editor's branch list, and that is all it
+does: opened by its address, `https://<site>/keystatic/branch/production` still opens, and a
+save there goes to `production`. Offer GitHub mode here only when all of the following holds.
+Tell the owner points 2 to 4 before you set anything up, then do point 1 before any editor
+gets access. The write-access warning above still applies: the rule prevents accidents, it
+does not stop someone who means harm.
+
+1. **Two rules on GitHub come first**, both in `website-team-setup` §3b: the table's rule
+   against deleting and force-pushing `production`, and `production: owner only` ("Restrict
+   updates on `production`"), which lets only repository admins update it. GitHub lists
+   deleting as a rule of its own ("Restrict deletions"), so do not count on the second to
+   stop one. Set both and read them back. Then run the setup steps further down. Step 6 has
+   one `npm run ship` in it, which must publish something and pass: for the owner, git prints
+   "Bypassed rule violations", the admin's exception working. Only after step 7 does an
+   editor get access.
+   **Do not offer it** where GitHub has no such rule (a private repository on the free plan),
+   or where someone who is not a repository admin is to run `npm run ship`.
+2. **The owner does not edit `production` in the admin**, nor does any other repository admin.
+   They are on the rule's exception list, so their save and delete there go through: live with
+   no preview, and the next `npm run ship` stops until `production` is merged back into
+   `main`. The owner saves to `main` or an `edit/` branch like everyone else.
+3. **Say what was not tested:** a second person's account has not been seen refused. In the
+   test of 2026-12-28 only a rule with no exceptions refused anything, and it refused the
+   owner's own account. That an editor with write access is refused rests on GitHub's
+   documentation.
+4. **Say what an editor meets.** A save on `main`, or a merged `edit/` branch, is for the
+   preview; it goes live when the owner runs `git pull`, then `npm run ship`. (In the test,
+   `main` no longer changed the live site once the site had two stages; a save on `main` from
+   the admin was not tried there on its own.) Where the rule refuses someone on `production`,
+   a save opens the "New branch..." window, and a delete only shows a red bar ("Repository
+   rule violations found" and "Cannot update this protected ref.") with no offer of a branch:
+   the editor tells the assistant. (Both seen with the exception list empty.)
+
+The editor uses the admin on the live site's address. On a preview address the login answered
+500 (on 2026-12-23, and on 2026-12-28 on an `edit/` branch's preview). The likely cause, not
+checked: a preview does not get the Worker's secrets.
+
+### Setting it up
 
 A site that already has GitHub mode: run step 5's `git check-ignore` line, do steps 1 to 3
 again and take the kit's new `tests/check_analytics_gate.sh`. The next build puts the site
 back in `dist/`.
 
-The steps were first tested on 2026-12-23 on a site made from the starter, deployed as a
-Worker by Workers Builds from `main` as its production branch (single-stage). Versions:
-Astro 7.5.1, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10, `@astrojs/cloudflare`
-14.4.11, Wrangler 4.173.1. An edit saved in the browser was live within 57 seconds of its
-commit. That live test ran an older layout, with the site in `dist/client`. Steps 1 to 3
-have changed since and have run on a development computer only, not on Cloudflare.
+The steps ran on Cloudflare on 2026-12-28 on a site made from the starter, deployed as a
+Worker by Workers Builds from `main` as its production branch (single-stage). The same site
+was then switched to two stages for the rule above. Versions:
+Astro 7.5.3, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10, `@astrojs/cloudflare`
+14.4.11, Wrangler 4.177.0. A save on `main` was live about a minute later, and so was a
+merged `edit/` branch after its merge. That was one test site, one public repository on a
+personal account, and one GitHub account, the owner's: no second editor's login, and no
+refusal of one, was tested.
 
 1. **Adapter, one exact version:** `npm install --save-exact @astrojs/cloudflare@14.4.11`.
    Not `npx astro add cloudflare`: that installed v15 (released 2026-12-11), which replaces
@@ -146,7 +192,7 @@ have changed since and have run on a development computer only, not on Cloudflar
    step failed (`ENOENT: no such file or directory, scandir 'dist'`). The kit deploys with
    Wrangler. If `astro add cloudflare` already ran, it also left `cloudflare.config.ts`, a
    `.cloudflare/types` entry in `tsconfig.json`, and in `package.json` a `cf` dependency and
-   a `generate-types` script. The 2026-12-23 test kept them all and still built and deployed;
+   a `generate-types` script. An earlier test, on 2026-12-23, kept them all and still built and deployed;
    v14's code does not mention `cloudflare.config.ts`. Whether they break `npm run check` was
    not checked.
 2. **The config.** Copy this skill's file into the site. In the command, the name in braces
@@ -188,11 +234,12 @@ have changed since and have run on a development computer only, not on Cloudflar
    storage: { kind: 'github', repo: 'owner/name', branchPrefix: 'edit/' },
    ```
    The editor's branch list then offers the default branch and branches that start with
-   `edit/`. Any editor can still publish; this only keeps `production` out of the list. A
-   save on an `edit/` branch is not live until that branch is merged; the owner can ask the
-   assistant to do it. Cloudflare may build such a branch as a preview.
+   `edit/`. This is no permission: it only keeps `production` out of the list, and on a
+   single-stage site any editor can still publish. A save on an `edit/` branch is not live
+   until that branch is merged (on a two-stage site, not until the owner then ships); the
+   owner can ask the assistant to merge it. Cloudflare may build such a branch as a preview.
 
-   On a two-stage site (an owner who wants GitHub mode there despite the warning above),
+   On a two-stage site (only under "A two-stage site" above),
    first run `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. It must
    print `main`, because Keystatic always lists the default branch. On any other answer stop
    and ask the owner.
@@ -218,17 +265,25 @@ have changed since and have run on a development computer only, not on Cloudflar
 
    Then open https://github.com/settings/installations and see that the app has **one**
    repository, before any secret goes to the Worker.
-6. **Secrets:** `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET` and
-   `KEYSTATIC_SECRET` go to the Worker, once each: `npx wrangler secret put <NAME>`. Without
-   them `/api/keystatic/github/login` answers 500 ("Missing required config").
-   `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG` is read at build time: set it as a build variable in
-   Workers Builds.
-7. **Check in a browser:** open `https://<site>/keystatic`, log in with GitHub, edit an
-   entry and save. The commit goes to the branch the editor saves to, by default the
-   repository's default branch (Keystatic opens it after login; `main` in the test), and
-   Workers Builds deploys it when that is its production branch. Tell the editor to log out
-   of the admin after editing: its login token is a cookie that scripts on any page of the
-   site can read (read in Keystatic's code). Weigh that before adding an outside script.
+6. **Build variable, deploy, then secrets.** `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG` is read at
+   build time: set it as a build variable in Workers Builds. Publish the changes of steps 1
+   to 4 the way the site publishes any change (on a two-stage site that ends with
+   `npm run ship`, which puts the admin on the live site). After that,
+   `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET` and `KEYSTATIC_SECRET` go
+   to the Worker, once each: `npx wrangler secret put <NAME>`. Without them
+   `/api/keystatic/github/login` answers 500 ("Missing required config"). The test deployed
+   the site with the admin first and set the secrets after, on one stage; a two-stage site
+   was not set up from the start.
+7. **Check in a browser:** open `https://<site>/keystatic`, log in with GitHub, edit an entry
+   and save. The commit goes to the branch the editor saves to, by default the repository's
+   default branch (Keystatic opens it after login; `main` in the test), and Workers Builds
+   deploys it when that is its production branch. Where `main` is protected, the save asks
+   for a new `edit/` branch instead: open its pull request, merge it once its checks pass,
+   then look at the live site. On a two-stage site a save or a merge reaches only the
+   preview: check it there, `git pull`, `npm run ship`, then look at the live site. Tell the
+   editor to log out of the admin after editing: its login token is a cookie that scripts on
+   any page of the site can read (read in Keystatic's code). Weigh that before adding an
+   outside script.
 
 **When an editor leaves**, remove them from the repository's collaborators. That is the step
 that counts. If they left in anger, also roll the Worker's build token and secrets.
@@ -253,19 +308,20 @@ that counts. If they left in anger, also roll the Worker's build token and secre
 9. Merge or close any open `edit/` branches.
 
 What it does to the kit's own checks:
-- A save is a commit that nobody reviewed. CI runs on it, but Workers Builds does not wait
-  for CI: in the test, CI on the editor's commit failed and ended at 10:16:01Z, and the edit
-  was live by 10:13:49Z.
+- Without the protection above, a save on `main` goes live on a single-stage site without
+  waiting for CI (on a two-stage one it reaches the preview). CI runs on the commit, but
+  Workers Builds does not wait for it: in a test on 2026-12-23, CI on the editor's commit
+  failed and ended at 10:16:01Z, and the edit was live by 10:13:49Z. With the protection, the
+  test's pull request could not be merged before CI had passed.
 - `tests/workers-config.spec.ts` still passes, but it no longer proves that no code runs: the
   adapter's generated config has `main`, and the Worker runs first for the Keystatic paths.
   The header comment of the starter's `wrangler.jsonc` (serves `dist/` with no code of its
   own) is no longer true either.
 
-Not tested: a ruleset that requires pull requests on `main` (GitHub would refuse the direct
-commit; Keystatic can save to a branch instead). A second editor. Keystatic Cloud in place of
-your own GitHub App. A site on Cloudflare Pages in place of a Worker. The CI test installs
-what npm had published before 2026-12-28, so a newer Wrangler or Vite plugin, which the
-adapter brings with it, is not tested.
+Not tested: a second editor. A private repository, or one owned by an organization.
+Keystatic Cloud in place of your own GitHub App. A site on Cloudflare Pages in place of a
+Worker. The CI test installs what npm had published before 2026-12-28, so a newer Wrangler
+or Vite plugin, which the adapter brings with it, is not tested.
 
 ## Caveats
 - Keystatic's default content format is **Markdoc** (`.mdoc`), not plain `.md` — pick
