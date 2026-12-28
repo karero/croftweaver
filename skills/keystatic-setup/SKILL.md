@@ -255,9 +255,10 @@ that counts. If they left in anger, also roll the Worker's build token and secre
 9. Merge or close any open `edit/` branches.
 
 What it does to the kit's own checks:
-- A save is a commit that nobody reviewed. CI runs on it, but Workers Builds does not wait
-  for CI: in a test on 2026-12-23, CI on the editor's commit failed and ended at 10:16:01Z,
-  and the edit was live by 10:13:49Z.
+- Without the protection above, a save is a commit that nobody reviewed. CI runs on it, but
+  Workers Builds does not wait for CI: in a test on 2026-12-23, CI on the editor's commit
+  failed and ended at 10:16:01Z, and the edit was live by 10:13:49Z. With the protection, the
+  test's pull request could not be merged before CI had passed.
 - `tests/workers-config.spec.ts` still passes, but it no longer proves that no code runs: the
   adapter's generated config has `main`, and the Worker runs first for the Keystatic paths.
   The header comment of the starter's `wrangler.jsonc` (serves `dist/` with no code of its
