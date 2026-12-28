@@ -613,23 +613,33 @@ test('the install-command guard sees commands as lines, list items and inline co
   assert.deepEqual(installCommands('Install it from https://croftweaver.com/start, then remove it under `/plugin`.'), []);
 });
 
-// The directory's check matches words, not meaning: it refused 0.42's pointer, which held no command. These are the
-// kinds of text its refusal lists, and the README's and skill's own words of those kinds.
-const REFUSED_WORDS = /\binstall\w*|\bset ?up\b|\bdownload\w*|\bcommands?\b|\b(npm|npx|pnpm|yarn|bun|pip|brew|curl|wget)\b|\bhooks?\b|\bagents?\b|\bsettings\b|\bcredentials\b|\.(json|zip|sh|mcp)\b|~\/|\/plugin\b|\$\w|\$\{|\b(CLAUDE|AGENTS|GEMINI)\.md\b|SessionStart|(^|\s)--\w|&#?\w+;|`/gim;
-const bareLinks = (text) => text.replace(/\[[^\]]+\]\(https:\/\/[^\s)]+\)/g, '').match(/https?:\/\/\S+/g) ?? [];
+// The directory's check matches words, not meaning: it refused 0.42's pointer, which held no install command.
+// These are examples of each kind of text its refusal lists; its own word list is not published.
+const REFUSED_WORDS = new RegExp([
+  /\w*install\w*|\bsets?[ -]?up\b|\bdownload\w*|\bcommands?\b|\b(shell|terminal|bash|zsh|sudo|git clone)\b/,
+  /\b(npm|npx|pnpm|yarn|bunx?|pipx?|brew|apt|curl|wget)\b/,
+  /\bsettings?\b|\bcredentials?\b|\.(json|ya?ml|toml|env|npmrc|zip|sh|mcp)\b|~\/|\/plugin\b|\b(CLAUDE|AGENTS|GEMINI)\.md\b/,
+  /\bhooks?\b|\b(sub-?)?agents?\b|\b(Session|Subagent)(Start|Stop|End)\b|\b(Pre|Post)ToolUse\b|\bUserPromptSubmit\b/,
+  /\$\w|\$\{|(?<![\w-])--\w|&#?\w+;|\b(window|document|process|user_config)\.\w+|`/,
+].map((part) => part.source).join('|'), 'gi');
+// Whatever is left once the plain [text](https://…) links are gone must hold no address and no other link form.
+const oddLinks = (text) => text.replace(/\[[^\][]+\]\(https:\/\/[^\s()<>]+\)/g, '').match(/https?:\/\/\S*|\bwww\.\S+|\b[\w-]+\.(com|org|io|dev)\b|\]\s?[([]|^\[[^\]]+\]:/gim) ?? [];
 
-test('the pointer holds none of the words the directory\'s check refuses, and every link is [text](target)', () => {
-  // The guard sees 0.42's own refused lines.
-  for (const text of ['It installs nothing and runs nothing', 'a copy in `~/.claude/skills`', 'remove this plugin under /plugin', 'where they can run basic commands'])
+test('the pointer holds none of the kinds of text the directory\'s check refuses, and every link is [text](https://…)', () => {
+  // The first four are 0.42's own lines; the rest are the kinds the refusal names.
+  for (const text of ['It installs nothing and runs nothing', 'a copy in `~/.claude/skills`', 'remove this plugin under /plugin', 'where they can run basic commands',
+    'uninstall it', 'set-up', 'use npm', 'a $TOKEN', '.mcp.json', 'settings.json', 'your .env', 'SessionStart', 'PreToolUse', 'CLAUDE.md', 'start a subagent', '(--allowedTools)', '${user_config.name}', '&#39;', 'window.top'])
     assert.ok(text.match(REFUSED_WORDS), text);
-  assert.deepEqual(bareLinks('see https://croftweaver.com/start, or [it](https://croftweaver.com/start)'), ['https://croftweaver.com/start,']);
-  for (const file of ['README.md', 'get-croftweaver.md']) {
-    const text = read('pointer', file);
-    assert.deepEqual(text.match(REFUSED_WORDS), null, `pointer/${file}`);
-    assert.deepEqual(bareLinks(text), [], `pointer/${file}`);
+  for (const text of ['see https://croftweaver.com/start', '<https://croftweaver.com>', 'www.example.org', 'croftweaver.com/start', '[a](file name.md)', '[a](<https://x.y/a b>)', '[a](https://x.y/a b)', '[a][1]', '[1]: x'])
+    assert.ok(oddLinks(text).length > 0, text);
+  assert.deepEqual(oddLinks('open [its start page](https://croftweaver.com/start) or [its README](https://github.com/a/b#c).'), []);
+  const { homepage, repository, privacyPolicyUrl, author, ...prose } = JSON.parse(read('pointer', 'plugin.json'));
+  const texts = { 'pointer/README.md': read('pointer', 'README.md'), 'pointer/get-croftweaver.md': read('pointer', 'get-croftweaver.md'), LICENSE: read('LICENSE'),
+    'pointer/plugin.json': [...Object.values(prose), author.name].join('\n') };
+  for (const [file, text] of Object.entries(texts)) {
+    assert.deepEqual(text.match(REFUSED_WORDS), null, file);
+    assert.deepEqual(oddLinks(text), [], file);
   }
-  const { description } = JSON.parse(read('pointer', 'plugin.json'));
-  assert.deepEqual(description.match(REFUSED_WORDS), null, 'pointer/plugin.json');
 });
 
 test('the pointer links to where Croftweaver is installed from and holds no command to type', () => {
@@ -643,7 +653,7 @@ test('the pointer links to where Croftweaver is installed from and holds no comm
   }
   assert.deepEqual(installCommands(JSON.parse(read('pointer', 'plugin.json')).description), [], 'pointer/plugin.json\'s description holds install commands');
   // The skill must keep telling Claude not to fetch or follow the pages (policy 2.F).
-  assert.match(read('pointer', 'get-croftweaver.md').replace(/\s+/g, ' '), /Don't open, fetch or follow those pages yourself: getting Croftweaver is the owner's step/);
+  assert.match(read('pointer', 'get-croftweaver.md').replace(/\s+/g, ' '), /Don't open, fetch or follow those pages yourself, and don't do any of it for them/);
   assert.ok(read('pointer', 'README.md').includes(RELEASES_URL), `pointer/README.md lacks ${RELEASES_URL}`);
   // The checklist blocks a plugin whose README is under 40 words.
   assert.ok(read('pointer', 'README.md').split(/\s+/).filter(Boolean).length >= 40);
