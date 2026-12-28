@@ -267,22 +267,22 @@ refusal of one, was tested.
    repository, before any secret goes to the Worker.
 6. **Build variable, deploy, then secrets.** `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG` is read at
    build time: set it as a build variable in Workers Builds. Publish the changes of steps 1
-   to 4 (commit and push; on a two-stage site then `npm run ship`, which puts the admin on
-   the live site). After that, `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET`
-   and `KEYSTATIC_SECRET` go to the Worker, once each: `npx wrangler secret put <NAME>`.
-   Without them `/api/keystatic/github/login` answers 500 ("Missing required config"). The
-   test deployed the site with the admin first and set the secrets after, on one stage; a
-   two-stage site was not set up from the start.
+   to 4 the way the site publishes any change (on a two-stage site that ends with `npm run
+   ship`, which puts the admin on the live site). After that, `KEYSTATIC_GITHUB_CLIENT_ID`,
+   `KEYSTATIC_GITHUB_CLIENT_SECRET` and `KEYSTATIC_SECRET` go to the Worker, once each: `npx
+   wrangler secret put <NAME>`. Without them `/api/keystatic/github/login` answers 500
+   ("Missing required config"). The test deployed the site with the admin first and set the
+   secrets after, on one stage; a two-stage site was not set up from the start.
 7. **Check in a browser:** open `https://<site>/keystatic`, log in with GitHub, edit an
    entry and save. The commit goes to the branch the editor saves to, by default the
    repository's default branch (Keystatic opens it after login; `main` in the test), and
    Workers Builds deploys it when that is its production branch. Where `main` is protected,
    the save asks for a new `edit/` branch instead: open its pull request, merge it once its
-   checks pass, then look at the live site. On a two-stage site a save or a merge reaches only
-   the preview: check it there, `git pull`, `npm run ship`, then look at the live site. Tell
-   the editor to log out of the admin after editing: its login token is a cookie that scripts on any
-   page of the site can read (read in Keystatic's code). Weigh that before adding an outside
-   script.
+   checks pass, then look at the live site. On a two-stage site a save or a merge reaches
+   only the preview: check it there, `git pull`, `npm run ship`, then look at the live site.
+   Tell the editor to log out of the admin after editing: its login token is a cookie that
+   scripts on any page of the site can read (read in Keystatic's code). Weigh that before
+   adding an outside script.
 
 **When an editor leaves**, remove them from the repository's collaborators. That is the step
 that counts. If they left in anger, also roll the Worker's build token and secrets.

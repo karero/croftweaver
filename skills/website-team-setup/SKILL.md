@@ -173,7 +173,7 @@ JSON
 # Read back every ruleset, so the table's deletion and force-push rule shows beside this one:
 for id in $(gh api "repos/$OWNER/$REPO/rulesets" --jq '.[].id'); do
   gh api "repos/$OWNER/$REPO/rulesets/$id" \
-     --jq '{name, enforcement, bypass_actors, conditions, current_user_can_bypass, rules: [.rules[].type]}'
+     --jq '{id, name, enforcement, bypass_actors, conditions, current_user_can_bypass, rules: [.rules[].type]}'
 done
 ```
 It must show the table's rule, `active` on `refs/heads/production` with `deletion` and
