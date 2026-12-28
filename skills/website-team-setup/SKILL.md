@@ -75,6 +75,8 @@ Ask, one at a time, offer the options, record the answers — they feed §§2, 7
    live, `npm run ship`). Offer **owner only** as the default, or **every
    collaborator**. Single-stage sites skip this: a merge is live there, and the merge
    rule is the whole gate.
+   With Keystatic's browser editor on a two-stage site, only repository admins publish
+   (§3b, "Restrict updates on `production`").
 5. **How will they work?** Codex in the browser (nothing to install; GitHub connection
    in Codex), Codex or Claude Code locally (needs `SETUP.md`'s tools), or both. Decides
    what `TEAM-GUIDE.md` (§8) says.
@@ -132,10 +134,58 @@ the current value first, change only what differs, and say what you changed.
 | **Workflow token** | leave **read-only** (default) | The kit's CI writes nothing to the repo. | Settings → Actions → General |
 | **Dependabot** | **security updates on**; version updates: the starter ships a monthly grouped `.github/dependabot.yml`; keep it if someone merges the pull request, delete it if not (ask the owner who that is); a new major of any package but the two held back comes as its own pull request and may stay open | Security updates arrive as ordinary pull requests that CI checks; the monthly pull request is only worth having if someone reads it, and without the file security updates stay on. | Settings → Code security; `.github/dependabot.yml` |
 | **Secret scanning + push protection** | **on** where the plan offers it (free on public repos; paid on private) | Catches a token pasted into a commit before it lands; the kit's `.gitignore` is the backstop either way. | Settings → Code security |
-| **`production` branch** (two-stage) | protect against **deletion and force-push only** — no pull-request rule | `npm run ship` pushes `main:production` directly (a fast-forward push); a pull-request rule on `production` would break it. No ship has been seen through these two rules on a real site yet, so after the first one, check that it went through. By GitHub's documentation a fast-forward push is not a force push, "Block force pushes" stops force pushes only, and creating a branch is a separate rule ("Restrict creations") that this set does not use, so a normal ship should pass. Rulesets need a public repo or a paid plan: on a free private repo this one is refused like §5-A's, and `production` has no server-side protection at all. Where rulesets are available, GitHub documents a **Restrict updates** rule (only bypass actors may push) and lists the repository admin role as a bypass actor, which would make "who may ship" (§1 Q4) enforced; this is not yet tested on a real site, so until it is, "who may ship" stays a written rule in `AGENTS.md`. | second ruleset, §5-A shape with only the `deletion` and `non_fast_forward` rules, `include: ["refs/heads/production"]` |
+| **`production` branch** (two-stage) | protect against **deletion and force-push only** — no pull-request rule | `npm run ship` pushes `main:production` directly (a fast-forward push); a pull-request rule on `production` would break it. No ship has been seen through these two rules on a real site yet, so after the first one, check that it went through. By GitHub's documentation a fast-forward push is not a force push, "Block force pushes" stops force pushes only, and creating a branch is a separate rule ("Restrict creations") that this set does not use, so a normal ship should pass. Rulesets need a public repo or a paid plan: on a free private repo this one is refused like §5-A's, and `production` has no server-side protection at all. Where rulesets are available, a second rule can also enforce "who may ship" (§1 Q4) when the answer is the repository's admins: see "Restrict updates on `production`" below this table. | second ruleset, §5-A shape with only the `deletion` and `non_fast_forward` rules, `include: ["refs/heads/production"]` |
 | **Cloudflare GitHub App** | access to **this repo only** | The app gets read access to every repo it is granted; least privilege. | GitHub → Settings → Applications → Cloudflare Workers and Pages → Configure (see §6.2) |
 | **2FA** | recommended, not required: each collaborator turns on two-factor sign-in and adds a passkey | The website is the owner's, and anyone who gets into a collaborator's account can change it, so recommend it to each collaborator in those words. Never make it a condition: a personal-account repo cannot require it (only organizations can), and GitHub itself requires it only for some accounts (it tells those by email and on the site). Do not count on GitHub prompting a collaborator who only edits content; `TEAM-GUIDE.md` gives them the link. There is nothing to check from your side: `gh api users/<login>` shows nothing about 2FA, and GitHub documents no 2FA marker on Settings → Collaborators for a personal-account repo, so if the owner wants to know, ask. | the collaborator, at https://github.com/settings/security |
 | **Watching** | each collaborator watches the repo (at least "Participating and @mentions", the default) | Otherwise nobody sees a review comment or a failed check on their pull request. | the "Watch" button on the repo |
+
+#### Restrict updates on `production`
+
+For a two-stage site where only repository admins publish: on a personal account, the owner.
+**Required** before anyone gets Keystatic's browser editor there (`keystatic-setup`, "A
+two-stage site"). Without the editor it is optional. Do not set it where a collaborator who
+is not an admin is to run `npm run ship`: that push is refused. It is a rule of its own, beside
+the deletion and force-push rule above: an admin exception on that one would let the owner do
+both by accident.
+
+```bash
+# Create only if no ruleset of that name exists yet.
+gh api "repos/$OWNER/$REPO/rulesets" --jq 'map(select(.name=="production: owner only")) | length'
+# 0 → create:
+gh api -X POST "repos/$OWNER/$REPO/rulesets" --input - <<'JSON'
+{
+  "name": "production: owner only",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [ { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" } ],
+  "conditions": { "ref_name": { "include": ["refs/heads/production"], "exclude": [] } },
+  "rules": [ { "type": "update" } ]
+}
+JSON
+# Read it back (and every one of that name, when the count was not 0):
+for id in $(gh api "repos/$OWNER/$REPO/rulesets" --jq '.[] | select(.name=="production: owner only") | .id'); do
+  gh api "repos/$OWNER/$REPO/rulesets/$id" \
+     --jq '{enforcement, bypass_actors, conditions, current_user_can_bypass, rules: [.rules[].type]}'
+done
+```
+The read-back must show `active`, that one bypass actor (role 5 is "Repository admin"),
+`refs/heads/production`, the one rule `update`, and, run by the owner,
+`current_user_can_bypass: "always"`. Keep `bypass_mode` `always`: by GitHub's documentation
+`pull_request` allows the exception on pull requests only, and `npm run ship` pushes directly.
+
+**Seen on a test repository on 2026-12-28** (public, personal account): with this rule the
+owner's `npm run ship` passed, git printing "Bypassed rule violations". The values of
+`enforcement`, `bypass_actors`, `conditions` and `rules` above are the saved answer of GitHub's
+API; `target`, and that this POST body creates the rule, are from
+[GitHub's REST reference](https://docs.github.com/en/rest/repos/rules) and were not run.
+With the exception list empty, the owner's ship was refused.
+**Not seen:** a second person's account refused; a private repository or an organization.
+
+**Way back:** send the same body with `"enforcement": "disabled"` to
+`gh api -X PUT "repos/$OWNER/$REPO/rulesets/<id>" --input -`, or switch it off on the rule's
+page (**Settings → Rules → Rulesets**), and read it back. In the test `npm run ship` passed
+with the rule disabled. On a site with the browser editor, first take away the editor's
+access: without the rule the editor is not offered there.
 
 Skipped on purpose: CODEOWNERS with required code-owner review (needs the paid
 ruleset option on private repos and adds a review step the team did not ask for);

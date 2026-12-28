@@ -101,14 +101,8 @@ local mode is genuinely too technical.
 **GitHub mode passes the kit's own checks and ran on Cloudflare on 2026-12-28, on a
 single-stage site.** It runs on Workers only: Cloudflare Pages does not run this Worker.
 
-**Do not offer it on the kit's two-stage site** (`main` is the preview, `production` is
-live). The branch prefix of step 3 keeps `production` out of the editor's branch list, and
-that is all it does: opened by its address, `https://<site>/keystatic/branch/production`
-still opens, and a save there goes to `production`. In a test on 2026-12-23 such a save went
-live with no preview, and promoting `main` was then refused until someone merged
-`production` into `main` (`docs/BUGLOG.md`, the two-stage row). On the preview address the
-login answered 500: the secrets were set only for production, and setting them for previews
-was not tried.
+**On the kit's two-stage site** (`main` is the preview, `production` is live), offer it only
+under the conditions in "A two-stage site" below.
 
 **Tell the owner before you set it up:**
 
@@ -131,18 +125,57 @@ was not tried.
   after the merge, and a login on that preview answered 500. (`website-team-setup` §3 has
   GitHub delete merged branches; whether the preview goes with the branch was not tried.)
   After the merge, delete the branch if GitHub did not.
-  Recommend the protection. The other choice, no protection on `main`, puts every save live
-  unreviewed. The owner decides.
+  Recommend the protection. The other choice, no protection on `main`, takes every save on
+  `main` unreviewed: live on a single-stage site, to the preview on a two-stage one. The owner
+  decides.
   The protection is no review by a second person: it asks for no approval, so an editor can
   merge their own pull request. Where GitHub offers no such rule, `website-team-setup` §5-B
   is only a git hook on each computer, and a browser save does not pass it.
+
+### A two-stage site
+
+Step 3's branch prefix keeps `production` out of the editor's branch list, and that is all it
+does: opened by its address, `https://<site>/keystatic/branch/production` still opens, and a
+save there goes to `production`. Offer GitHub mode here only when all of the following holds,
+in this order. The write-access warning above still applies: the rule prevents accidents, it
+does not stop someone who means harm.
+
+1. **A rule on GitHub comes first:** `production: owner only`, which lets only repository
+   admins update `production`. Set it and read it back (`website-team-setup` §3b, "Restrict
+   updates on `production`"). Run the setup steps 1 to 6 further down, then one `npm run ship`
+   that publishes something and passes (it also puts the admin on the live site), then setup
+   step 7. For the owner, git prints "Bypassed rule violations": that is the admin's exception
+   working. Only then does an editor get access; where a collaborator already has write access,
+   set the rule before setup step 5.
+   **Do not offer it** where GitHub has no such rule (a private repository on the free plan),
+   or where someone who is not a repository admin is to run `npm run ship`.
+2. **The owner does not edit `production` in the admin.** The owner is on the rule's exception
+   list, so the owner's save and delete there go through: live with no preview, and the next
+   `npm run ship` stops until `production` is merged back into `main`. The owner saves to
+   `main` or an `edit/` branch like everyone else.
+3. **Say what was not tested:** a second person's account has not been seen refused. In the
+   test of 2026-12-28 only a rule with no exceptions refused anything, and it refused the
+   owner's own account. That an editor with write access is refused rests on GitHub's
+   documentation.
+4. **Say what an editor meets.** A save on `main`, or a merged `edit/` branch, is for the
+   preview; it goes live when the owner runs `npm run ship`. (In the test, `main` no longer
+   changed the live site once the site had two stages; a save on `main` from the admin was not
+   tried there on its own.) Where the rule refuses someone on `production`, a save opens the
+   "New branch..." window, and a delete only shows a red bar ("Repository rule violations
+   found" and "Cannot update this protected ref.") with no offer of a branch: the editor tells
+   the assistant. (Both seen with the exception list empty.)
+
+The editor uses the admin on the live site's address. On a preview address the login answered
+500 (on 2026-12-23, and on 2026-12-28 on an `edit/` branch's preview). The likely cause, not
+checked: a preview does not get the Worker's secrets.
 
 A site that already has GitHub mode: run step 5's `git check-ignore` line, do steps 1 to 3
 again and take the kit's new `tests/check_analytics_gate.sh`. The next build puts the site
 back in `dist/`.
 
 The steps ran on Cloudflare on 2026-12-28 on a site made from the starter, deployed as a
-Worker by Workers Builds from `main` as its production branch (single-stage). Versions:
+Worker by Workers Builds from `main` as its production branch (single-stage). The same site
+was then switched to two stages for the rule above. Versions:
 Astro 7.5.3, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10, `@astrojs/cloudflare`
 14.4.11, Wrangler 4.177.0. A save on `main` was live about a minute later, and so was a
 merged `edit/` branch after its merge. That was one test site, one public repository on a
@@ -201,7 +234,7 @@ refusal of one, was tested.
    save on an `edit/` branch is not live until that branch is merged; the owner can ask the
    assistant to do it. Cloudflare may build such a branch as a preview.
 
-   On a two-stage site (an owner who wants GitHub mode there despite the warning above),
+   On a two-stage site (only under "A two-stage site" above),
    first run `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. It must
    print `main`, because Keystatic always lists the default branch. On any other answer stop
    and ask the owner.
