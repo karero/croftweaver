@@ -125,11 +125,11 @@ was not tried.
   filled in; the person types a name after it and clicks "Create branch and save". Someone
   then has to open the pull request and merge it; the owner can ask the assistant. In the
   test, `main` and the live site did not change until then. Only saving was tried with `main`
-  protected: if the editor shows an error and offers no branch, as a refused delete did on a
-  locked `production`, the person tells the assistant. In the test the `edit/` branch and the
-  preview Cloudflare built from it stayed after the merge, and a login on that preview
-  answered 500; they stay until someone deletes them. (`website-team-setup` §3 has GitHub
-  delete merged branches; whether the preview goes with the branch was not tried.)
+  protected: if the editor shows an error and offers no branch, as a refused delete did in
+  the test on a `production` branch that a GitHub rule closed, the person tells the
+  assistant. In the test the `edit/` branch and the preview Cloudflare built from it stayed
+  after the merge, and a login on that preview answered 500. (`website-team-setup` §3 has
+  GitHub delete merged branches; whether the preview goes with the branch was not tried.)
   Recommend the protection. The other choice, no protection on `main`, puts every save live
   unreviewed. The owner decides.
   The protection is no review by a second person: it asks for no approval, so an editor can
@@ -260,8 +260,8 @@ that counts. If they left in anger, also roll the Worker's build token and secre
 9. Merge or close any open `edit/` branches.
 
 What it does to the kit's own checks:
-- Without the protection above, a save goes live without waiting for CI. CI runs on the
-  commit, but Workers Builds does not wait for it: in a test on 2026-12-23, CI on the
+- Without the protection above, a save on `main` goes live without waiting for CI. CI runs
+  on the commit, but Workers Builds does not wait for it: in a test on 2026-12-23, CI on the
   editor's commit failed and ended at 10:16:01Z, and the edit was live by 10:13:49Z. With
   the protection, the test's pull request could not be merged before CI had passed.
 - `tests/workers-config.spec.ts` still passes, but it no longer proves that no code runs: the
