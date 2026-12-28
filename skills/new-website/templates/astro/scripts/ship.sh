@@ -1117,9 +1117,9 @@ if [ "$kind" != ok ]; then
       echo "    npm run ship"
       ;;
     rule)
-      echo "✗ GitHub refused the push: a rule on 'production' does not allow it."
-      echo "  Nothing was published and $here. git's own lines above say what the rule"
-      echo "  objects to. The rules are on GitHub, in the repository's Settings → Rules."
+      echo "✗ GitHub refused the push: a rule on the branch does not allow it."
+      echo "  Nothing was published and $here. git's own lines above name the branch and"
+      echo "  what the rule objects to. The rules are on GitHub, in Settings → Rules."
       echo "  Where a rule lets only repository admins update 'production', publishing takes"
       echo "  an admin who is on that rule's exception (bypass) list."
       ;;

@@ -513,7 +513,7 @@ To https://github.com/you/your-site.git
  ! [remote rejected] c2a89ed08cd9baa5d5d329153bf81c801c0864d9 -> production (push declined due to repository rule violations)
 error: failed to push some refs to 'https://github.com/you/your-site.git'
 EOF
-expect ruleblock 1 1 "a rule on 'production' does not allow it"
+expect ruleblock 1 1 "a rule on the branch does not allow it"
 case "${SHIP_GATE_SKIP_WORDING:-}" in ''|0|false|no)
   for want in "Nothing was published" "Settings → Rules" "exception (bypass) list"; do
     if ! grep -qF "$want" "$work/ruleblock.log"; then
@@ -527,7 +527,7 @@ esac
 # ...and with a stop asked for during the push, git's refusal still counts.
 mark rulestop stop
 attempt rulestop 1 1 < "$work/cases/ruleblock/1.out"
-expect rulestop 1 1 "a rule on 'production' does not allow it"
+expect rulestop 1 1 "a rule on the branch does not allow it"
 # A push that passes on a rule's exception says "rule violations" too, and went out. The
 # "Bypassed" words are as noted down after that test; its line breaks are not from a capture.
 mark rulebypass news
