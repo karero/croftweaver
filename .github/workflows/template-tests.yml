@@ -67,7 +67,7 @@ jobs:
             n=$((n + 1))
             case "$f" in
               # whats-new.sh: verify-windows runs the recovery command it prints.
-              skills/new-website/templates/astro/*|skills/new-website/scripts/tests/*|skills/website-scorecard/*|skills/website-contact-form/*|skills/website-hero-carousel/*|skills/website-brand-kit/*|skills/website-tagline/*|skills/website-motion/*|skills/keystatic-setup/*|scripts/whats-new.sh|scripts/test_served_build.sh|scripts/test_keystatic_github.sh|scripts/tests/fixtures/keystatic-github/*|.github/workflows/template-tests.yml) run=true ;;
+              skills/new-website/templates/astro/*|skills/new-website/templates/.gitignore|skills/new-website/scripts/tests/*|skills/website-scorecard/*|skills/website-contact-form/*|skills/website-hero-carousel/*|skills/website-brand-kit/*|skills/website-tagline/*|skills/website-motion/*|skills/keystatic-setup/*|scripts/whats-new.sh|scripts/test_served_build.sh|scripts/test_keystatic_github.sh|scripts/tests/fixtures/keystatic-github/*|.github/workflows/template-tests.yml) run=true ;;
               \"*) run=true ;;
             esac
           done <<EOF
