@@ -119,6 +119,8 @@ was not tried.
   Cloudflare's builds of other branches on, and a build holds a token that may deploy; read,
   not tried), or by changing what the owner's `npm run ship` runs. That is true of every
   collaborator today. So give this only to someone you would trust with the live site itself.
+- **The admin pages lack the site's protections.** `public/_headers` does not apply to
+  `/keystatic`: no Content-Security-Policy and no rule against framing.
 - **Where `main` is protected, or about to be** (`website-team-setup` §5-A), a save should
   then wait on a new branch until it is merged. This is expected, not yet tried on GitHub; if
   a save only shows an error, the editor tells the assistant. Recommend the protection. The
@@ -127,8 +129,9 @@ was not tried.
   merge their own pull request. Where GitHub offers no such rule, `website-team-setup` §5-B
   is only a git hook on each computer, and a browser save does not pass it.
 
-A site that already has GitHub mode: do steps 1 to 3 again and take the kit's new
-`tests/check_analytics_gate.sh`. The next build puts the site back in `dist/`.
+A site that already has GitHub mode: run step 5's `git check-ignore` line, do steps 1 to 3
+again and take the kit's new `tests/check_analytics_gate.sh`. The next build puts the site
+back in `dist/`.
 
 The steps were first tested on 2026-12-23 on a site made from the starter, deployed as a
 Worker by Workers Builds from `main` as its production branch (single-stage). Versions:
@@ -244,8 +247,10 @@ that counts. If they left in anger, also roll the Worker's build token and secre
 6. `rm -rf .wrangler/server .wrangler/deploy` on **every** computer that has built the site.
    With `githubMode` gone nothing clears these folders, so even `npm run deploy:live` there
    would upload the old Worker.
-7. Delete `.env`, then the Worker's secrets and the build variable.
-8. Merge or close any open `edit/` branches.
+7. Commit, publish the way the site is published, and check in a browser that
+   `https://<the site's address>/keystatic` now shows the site's 404 page.
+8. Delete `.env`, then the Worker's secrets and the build variable.
+9. Merge or close any open `edit/` branches.
 
 What it does to the kit's own checks:
 - A save is a commit that nobody reviewed. CI runs on it, but Workers Builds does not wait

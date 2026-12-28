@@ -7,7 +7,7 @@ let built;
 const guard = {
   name: 'keystatic-github',
   hooks: {
-    // Astro empties dist/ before a build but not these two, and Wrangler uploads what is in them.
+    // Astro empties dist/ before a build but not these two: the old Worker, and Wrangler's pointer to it.
     'astro:config:setup': ({ command, config }) => {
       if (command !== 'build') return;
       for (const dir of ['server', 'deploy']) rmSync(new URL(`.wrangler/${dir}`, config.root), { recursive: true, force: true });
