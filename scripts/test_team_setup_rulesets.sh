@@ -28,9 +28,12 @@ else
   fail "expected exactly two bash blocks that POST a ruleset"
 fi
 
-# gh: answers the count with $COUNT ("fail": exits 1), records a POST and its body, says nothing else.
+# gh: answers the count with $COUNT, records a POST and its body, says nothing else. "fail" is what
+# gh 2.108.0 did for a repository that does not exist: the error body on stdout, exit 1.
+ERRBODY="$HERE/tests/fixtures/team-setup/gh-2.108.0_rulesets-404.json"
+[ -s "$ERRBODY" ] || { echo "FAIL — captured gh error body missing: $ERRBODY"; exit 1; }
 mkdir "$T/stub" \
-  && printf '#!/bin/sh\ncase "$*" in\n  *"-X POST"*) echo post >>"$GH_LOG"; cat >"$GH_BODY" ;;\n  *length*) [ "$COUNT" = fail ] && exit 1; echo "$COUNT" ;;\nesac\n' >"$T/stub/gh" \
+  && printf '#!/bin/sh\ncase "$*" in\n  *"-X POST"*) echo post >>"$GH_LOG"; cat >"$GH_BODY" ;;\n  *length*) [ "$COUNT" = fail ] && { cat "$ERRBODY"; exit 1; }; echo "$COUNT" ;;\nesac\n' >"$T/stub/gh" \
   && chmod +x "$T/stub/gh" \
   || { echo "FAIL — could not build the stand-in gh."; exit 1; }
 
@@ -42,7 +45,7 @@ for block in "$T"/block.*; do
   for sh in "${shells[@]}"; do
     for count in 0 1 2 fail; do
       : >"$T/gh.log"; : >"$T/body"
-      OWNER=o REPO=r COUNT="$count" GH_LOG="$T/gh.log" GH_BODY="$T/body" PATH="$T/stub:$PATH" "$sh" "$block" >"$T/out" 2>&1
+      OWNER=o REPO=r COUNT="$count" GH_LOG="$T/gh.log" GH_BODY="$T/body" ERRBODY="$ERRBODY" PATH="$T/stub:$PATH" "$sh" "$block" >"$T/out" 2>&1
       posts="$(grep -c . "$T/gh.log")"
       if [ "$count" = 0 ]; then
         if [ "$posts" = 1 ] && grep -qF "\"name\": \"$name\"" "$T/body"; then

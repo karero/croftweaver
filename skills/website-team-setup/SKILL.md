@@ -173,7 +173,7 @@ gh api -X POST "repos/$OWNER/$REPO/rulesets" --input - <<'JSON'
 }
 JSON
 else
-  echo "Not created: the count of rulesets with this name is '$n', not 0."
+  echo "Not created: expected 0 rulesets with this name, got: $n"
 fi
 # Read back every ruleset, so the table's deletion and force-push rule shows beside this one:
 for id in $(gh api "repos/$OWNER/$REPO/rulesets" --jq '.[].id'); do
@@ -296,7 +296,7 @@ gh api -X POST "repos/$OWNER/$REPO/rulesets" --input - <<'JSON'
 }
 JSON
 else
-  echo "Not created: the count of rulesets with this name is '$n', not 0."
+  echo "Not created: expected 0 rulesets with this name, got: $n"
 fi
 gh api "repos/$OWNER/$REPO/rulesets" --jq '.[] | "\(.name) \(.enforcement)"'
 ```
