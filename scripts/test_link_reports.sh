@@ -295,7 +295,7 @@ printf '%s\n' "<a href='/one'>1</a> <a href=/two>2</a> <a class=x href=\"https:/
 # attribute with no value before href hides nothing.
 printf '%s\n' "<a href=\"/four\" title=\"href='/fake'\">4</a> <a title=\"set href=https://a.invalid/title\" href=\"https://a.invalid/real\">r</a>" \
   "<a title=\"a > b\" href=\"https://a.invalid/gt\">g</a> <a href=\"https://a.invalid/last\" data-note=\"see /href=https://a.invalid/note\">l</a>" \
-  "<a download href=https://a.invalid/dl>d</a> <a data-astro-prefetch href=/five>5</a>" >>"$S/dist/index.html"
+  "<a download href='https://a.invalid/dl'>d</a> <a data-astro-prefetch href=/five>5</a>" >>"$S/dist/index.html"
 for pg in one two three four five; do printf '<p>x</p>\n' >"$S/dist/$pg.html"; done
 run
 il

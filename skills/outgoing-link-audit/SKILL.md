@@ -27,23 +27,6 @@ add any newly-dead domain to the test) only after the user confirms.
 Monthly, or before a notable release / before launch. It hits third-party servers,
 so it is deliberately **not** part of CI (`npm test` must stay hermetic and offline).
 
-## Prerequisite: does the site even have external links?
-
-If the build has no outgoing anchors there is nothing to audit — say so and stop:
-
-```bash
-cd "$(git rev-parse --show-toplevel)"
-[ -d dist ] || npm run build >/dev/null
-SITE_HOST=$(sed -E '/^[[:space:]]*\/\//d' astro.config.mjs \
-  | grep -oE "site:[[:space:]]*['\"]https?://[^'\"]+" \
-  | sed -E "s#.*://(www\.)?##; s#/.*##" | head -1)
-HREF="href=(\"https?://[^\"]+\"|'https?://[^']+'|https?://[^[:space:]>\"']+)"
-ATTR="[^[:space:]\"'>/=]+([[:space:]]*=[[:space:]]*(\"[^\"]*\"|'[^']*')[[:space:]/]*|[[:space:]]*=[[:space:]]*[^[:space:]\"'>][^[:space:]>]*[[:space:]]+|[[:space:]/]+)"
-grep -rhoE "<a[[:space:]/]+($ATTR)*$HREF" dist --include='*.html' \
-  | grep -oE "$HREF\$" | sed -E "s/^href=//; s/^[\"']//; s/[\"']\$//" \
-  | grep -vE "://(www\.)?${SITE_HOST}(/|$|:)" | sort -u | wc -l
-```
-
 ## Shortcut: the shared script does steps 1–3
 
 `scripts/check_external_links.sh` already builds, extracts, fetches and prints the
@@ -52,6 +35,9 @@ grouped report (DEAD / REDIRECT / UNVERIFIED / OK). Run it first:
 ```bash
 bash scripts/check_external_links.sh
 ```
+
+The report's first line counts the distinct external links. With 0 there is nothing
+to audit — say so and stop.
 
 Then apply **judgment** to its output (the bit a script can't do — see the box in
 step 2) and do step 4 (fixes). The procedure below explains what the script does and
