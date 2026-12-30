@@ -346,7 +346,7 @@ allowlist), then sequences the sibling skills through **positioning → content 
 > stay in the report; once the copy has what you want from them, delete that line. Plain
 > `make whats-new` shows the suite's recent skill changes.
 >
-> The toolkit's own test folders inside its skills never reach a site. The scaffold and
+> The skills a new site starts with arrive without the toolkit's own tests. The scaffold and
 > `--refresh` both leave them out, and a change inside them alone is not reported as an update.
 >
 > Frozen template files (`tests/*` incl. `_helpers.ts`, plus `CONTENT_GUIDE.md`,
