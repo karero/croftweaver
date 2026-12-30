@@ -177,7 +177,7 @@ setting, is in [What the skills run on your computer](docs/WHAT-THE-SKILLS-RUN.m
 
 ## What the directory plugin sends
 
-The Croftweaver plugin submitted to Anthropic's plugin directory is a short version: one
+The Croftweaver plugin listed in Anthropic's plugin directory is a short version: one
 skill, a page of text that says what Croftweaver is and where to get it. It is text only: it
 holds no scripts, hooks or servers, installs nothing, and sends and stores nothing. Once you install Croftweaver itself, see
 [What leaves your computer](#what-leaves-your-computer) above.
@@ -244,6 +244,10 @@ claude plugin install croftweaver@croftweaver
 ```
 
 (The address is written out in full so that nothing needs a GitHub key.)
+
+These two commands install the full kit. Anthropic's plugin directory also lists a plugin
+called "Croftweaver", but that one can't build a website: it only explains what Croftweaver
+is and links to this page.
 
 Then go to step 3. As a plugin the skills carry its name in front
 (`/croftweaver:new-website`). You stay on the release you installed until you run
