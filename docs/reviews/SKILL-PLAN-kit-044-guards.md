@@ -1,8 +1,7 @@
 # Plan: three small guards for 0.44
 
 One script that copies the skills into a new site, one clear stop when Playwright's browser is
-missing, and one CI step that asks Wrangler whether the starter still deploys. Each part stands
-alone. Nothing is built.
+missing, and one CI check for a leftover folder that stops Wrangler. Each part stands alone. Nothing is built.
 
 | # | Step | State | Evidence |
 |---|------|-------|----------|
@@ -18,7 +17,7 @@ deletes one more folder, from the skill copy it has just replaced.
 
 **If one part has to go, drop part 2.** Its bug is rated low, and Playwright's
 own output already names an install command, once per failed test. Part 1 is the largest, but it mends sites that come out
-incomplete. Part 3 is one CI step.
+incomplete. Part 3 is one short CI step.
 
 "Run" below means run by hand on 2026-12-30 on a Mac, against `origin/main` at `8c7be33e`
 (Playwright 1.66.1, Wrangler 4.177.0). Everything else is a proposal.
@@ -55,7 +54,7 @@ bash "$SKILLS_ROOT"/new-website/scripts/copy-skills.sh "$PROJECT_SKILLS_DIR"
   first one that failed, and does not undo an owner's edit.
 - It exits 1 and names each skill that is not in the site at the end, and each one that is a link
   or has no `SKILL.md`. It refuses a name that is not one of the four optional ones before it
-  copies anything. On success it prints how many skills are there.
+  copies anything. On success it says how many of the skills asked for are in place.
 
 **Finding the suite** stays step 0's job in SKILL.md, which already sets `SKILLS_ROOT` for every
 install: `make install`'s links, the zip, Codex and Antigravity folders, and both plugins. The
@@ -65,21 +64,24 @@ and needs nothing.
 
 **The left-behind list is written twice,** in the script and in `whats-new.sh`, as the same line,
 and a test compares the two. One shared file would be tidier, but 15 test sandboxes copy
-`whats-new.sh` alone and would all have to change. `whats-new.sh` today handles one path; its
-three `:(exclude)` arguments and its removal after a refresh each become a loop over the list.
+`whats-new.sh` alone and would all have to change. `whats-new.sh` today handles one path. It
+names that path in three git calls (`:(exclude)`) and in the removal after a refresh; each of the
+four then goes through the whole list.
 
 **Files that change**
 
 | File | Change |
 |---|---|
-| `skills/new-website/SKILL.md` | the call above replaces the `cp` block, the four optional lines and the check for links; the text on what each skill is for stays, without the word "twenty-nine"; the stamp step stays |
+| `skills/new-website/SKILL.md` | the call above replaces the `cp` block, the four optional lines and the check for links; the text on what each skill is for stays, without the word "twenty-nine"; the stamp step stays. The description's "full copy list in §3" names the script |
+| `skills/keystatic-setup/SKILL.md`, `skills/astro-i18n-setup/SKILL.md` | three mentions of new-website's "§3 copy list" name the script's optional list |
 | `scripts/whats-new.sh` | the two-path list, and its comment |
 | `scripts/antigravity_release_test.py` and its test | reads the names and the left-behind list from the script; for an older release given with `--since` it still reads the `cp` block. SKILL.md no longer has an `rm`, so the tool no longer excuses a leftover folder when Antigravity refused the `rm`: `refused_rm()` and its tests go |
-| `scripts/test_whats_new_removed_skill.sh`, section 10 | runs the new call as SKILL.md writes it |
+| `scripts/test_whats_new_removed_skill.sh`, section 10 | runs the new call as SKILL.md writes it. It reads `LEFT_BEHIND` as one path today; with two, `test ! -e` on the whole line would always pass, so it checks that the list has both entries and then each folder |
 | `skills/website-motion/SKILL.md` | two sentences name test files a site will no longer have; they say "the toolkit's own test" instead |
 | `README.md` ("One folder never reaches a site") | two folders |
 | `docs/WHAT-THE-SKILLS-RUN.md`, `new-website` | names the script; "29 skills" becomes "the skills a site keeps", so there is no count to go stale |
-| `scripts/test_mktemp_guard.sh` | lists the new script, which calls `mktemp`; the guard fails on one it does not know |
+| `scripts/test_mktemp_guard.sh`, `scripts/check_cdpath_safe.sh` | each guard fails on a shell script it does not know. The new one goes in `EXEMPT` ("set -e ends it on a failed mktemp") and in `NOT_RUN` (with no argument it only prints its usage) |
+| `scripts/package.sh` | the script joins `REQUIRED`, beside new-website's SKILL.md, which now depends on it |
 
 **Run:** a scratch copy of this script, 36 lines, against `origin/main`'s skills. With each skill a
 link it copied 29, none of them a link; `diff -rq` against the source showed only the two test
@@ -88,8 +90,8 @@ folders missing. From a plain tree, into a path with a space, with two optional 
 With `keystatic` for `keystatic-setup`: exit 2, nothing copied.
 
 **Not checked:** whether Antigravity runs the script under the release test's settings, which
-deny the `rm` command. The script has an `rm` inside, which Antigravity may or may not look at. The next
-full Antigravity run shows it. If it refuses, that run fails and names the missing skills.
+deny the `rm` command. The script has an `rm` inside, which Antigravity may or may not look at. The
+next full Antigravity run shows it. If it refuses, skills are missing and that run fails.
 
 ### Scenarios
 
@@ -112,8 +114,8 @@ All in `scripts/test_whats_new_removed_skill.sh`, unless named. It runs in `make
 | The same call with `website-qa` removed from the install exits 1 and names it | the 0.42 bug again: a site lacks a skill and nothing says so |
 | A link in the destination exits 1; a wrong optional name exits 2 and copies nothing | the site's repository holds a link into one person's computer; a site goes without the Keystatic skill its owner chose |
 | A second run after a failure completes the set and leaves an edited `SKILL.md` as it was | a retry overwrites an owner's edit |
-| The two `LEFT_BEHIND` lines are equal; both folders are absent after a copy and after a refresh; a change inside either alone is not reported | a refresh brings back what the scaffold left out, or tells owners to refresh for nothing |
-| No `.md` file in the copied `website-motion` names `fixture.spec.ts` or `motion-fixture` | a site's assistant is sent to a file that is not there |
+| The two `LEFT_BEHIND` lines are equal; both folders are absent after a copy and after a refresh; a change inside either alone is not reported | a refresh brings back what the scaffold left out, or tells owners to refresh for nothing. The test that makes the removal fail stays as it is: both folders go through the same loop |
+| No `.md` file in the copied `website-motion` names `fixture.spec.ts` or `motion-fixture` | one of these two mentions comes back. It does not find a mention in other words |
 | `scripts/tests/test_antigravity_release_test.py`: names come from the script; a missing skill fails; a leftover test folder fails; an older release's block is still read | the release test passes a site that is incomplete |
 
 ### Rollback and existing sites
@@ -147,19 +149,23 @@ that fails with Playwright's "Executable doesn't exist", it stops the run:
 > again: npx playwright install chromium
 
 - **It asks Playwright, not a list of paths.** The config's `hasHeadlessShell` looks for the
-  browser by folder name, and earlier rows record how such names go wrong. A launch cannot
-  disagree with the tests: it is the same launch.
+  browser by folder name, and earlier rows record how such names go wrong. This is the launch the
+  tests make, with the same options.
 - **A working fallback passes,** because the launch options already hold the fallback browser.
 - **Any other launch error is let through,** such as a missing Linux library: the tests then fail
-  with that error, as today. If a site's first project is not Chromium, the check does nothing.
+  with that error, as today.
+- **It looks at the first project only,** which is the one the starter has. If a site has made that
+  one Firefox or WebKit, the check returns at once.
 - **It sits in the test config, not in `verify.mjs`,** so it covers `npm test`, `npm run verify`,
   the pre-push hook and the owner's CI in one place.
 - Playwright starts the web server first, so the site is built before the stop. That costs a few
   seconds on the starter.
 
-`scripts/test_served_build.sh` copies the config into a small site of its own and needs the new
-file beside it. `AGENTS.md` and `SETUP.md` already give the install command, which also installs
-the headless shell (**run:** `npx playwright install --dry-run chromium` lists both).
+`scripts/test_served_build.sh` runs the config in a small site of its own, on purpose without a
+browser, so its derived config sets `globalSetup: undefined` beside `webServer: undefined`.
+`scripts/antigravity_release_test.py` adds the new file to those that must equal the template's.
+`AGENTS.md` and `SETUP.md` already give the install command, which also installs the headless shell
+(**run:** `npx playwright install --dry-run chromium` lists both).
 
 **Run,** with a scratch copy of the file:
 
@@ -168,6 +174,8 @@ the headless shell (**run:** `npx playwright install --dry-run chromium` lists b
 | no browser | exit 1 and no test ran: the message, then Playwright's few lines on where it was thrown; the same with `CI=1` |
 | browser there | tests pass; the extra launch took 0.23 s |
 | pinned browser missing, fallback there | tests pass |
+| no browser, first project Firefox, a spec that opens no page | passes: the check stays out |
+| no browser, `globalSetup: undefined`, the same spec | passes |
 | the browser file is there but exits at once | Playwright's own errors, no advice to install |
 | the new config line without the new file | exit 1: `Cannot find module './tests/_browser-ready.ts'` |
 
@@ -183,8 +191,14 @@ the headless shell (**run:** `npx playwright install --dry-run chromium` lists b
 | Test | Without the guard |
 |---|---|
 | A `template-tests` step, in the job `playwright` after the suite: `npm test` with an empty browser folder and `SITE_TEST_CLOUD_BROWSERS` naming a folder that is not there must exit non-zero, print the install command, and hold no test failure | the owner again gets one launch error per test |
-| `playwright-config.test.mjs`: with the pinned browser missing and a fallback folder whose browser file is a small script that starts the real one (a link did not work when run), a one-line spec passes through the shipped config (its web server removed) | the check stops people whose fallback works, as in cloud sessions |
+| A new `skills/new-website/scripts/tests/browser-ready.test.mjs`, on the shipped config without its web server. The pinned browser is missing and a fallback is there (its browser file a small script that starts the real one; a link did not work when run): a spec that opens a page passes | the check stops people whose fallback works, as in cloud sessions |
 | The same file: a browser that exists but exits at once gives Playwright's error and not the install command | owners are told to install a browser they have |
+| The same file: no Chromium and a first project of Firefox: a spec that opens no page passes | a site that tests with Firefox is told to install Chromium |
+
+The new test file needs an installed browser, so it runs after the job's "Install Playwright
+browser" step; `playwright-config.test.mjs` runs before that step. The check knows a
+missing browser by Playwright's words, "Executable doesn't exist". If an update changes them, the
+first test goes red in that update's pull request.
 
 The first test uses `npm test` because that is the command `verify.mjs` and the hook run;
 `scripts/test_verify.sh` already covers how they pass its failure on.
@@ -193,68 +207,65 @@ The first test uses `npm test` because that is the command `verify.mjs` and the 
 
 Revert the pull request. A site that took it removes the config line and the file. An existing
 site has nothing to do; to have the check, it takes `playwright.config.ts` and
-`tests/_browser-ready.ts` **together**. `whats-new.sh` already tracks both paths. The release note
-says "together"; a site that takes only the config gets the loud error above.
+`tests/_browser-ready.ts` **together**. `whats-new.sh` already tracks both
+paths; its line for the config will say "take it together with `tests/_browser-ready.ts`". A site
+that takes only the config gets the loud error above.
 
-## Part 3: CI asks whether Wrangler still deploys the starter
+## Part 3: CI fails if the build leaves a `.cloudflare/` folder
 
 ### What and why
 
-Nothing in CI runs a deploy (`docs/BUGLOG.md`, 2026-11-18): `scripts/deploy.sh --dry-run` stops
-before Wrangler, and the suite uses `astro preview`. A Wrangler update that rejects the starter's
-config would pass CI and reach owners at their first publish.
+The bug row (`docs/BUGLOG.md`, 2026-11-18) asks for two things in CI: a successful
+`wrangler deploy --dry-run` of the starter, and a failure when the build leaves a `.cloudflare/`
+folder. **The first is there since 2026-12-28.** `scripts/test_keystatic_github.sh` ends by taking
+Keystatic off again, builds the starter as plain files and requires the dry run to pass. It is a job
+of `template-tests.yml`, runs when the starter's files change, a Wrangler update included, and
+counts for the required check `template-tests-ok`. The CI run on `58e1c150` (0.43, 2026-12-28)
+printed "ok   removed: a deploy takes files only".
+
+**The second is missing, and the dry run does not cover it.** **Run,** on a real new site (created
+as SKILL.md says, icons made, built), with an empty home folder and no token:
+
+| Command | `.cloudflare/` absent | a file in `.cloudflare/output/v1/` |
+|---|---|---|
+| `wrangler deploy --dry-run` | exit 0, "Read 21 files from the assets directory" | **exit 0, the same words** |
+| `wrangler deploy` | stops for want of a token | exit 1: "Cloudflare Build Output was found at `.cloudflare/output`" |
+| `wrangler preview` | stops for want of a token | exit 1, the same error |
+
+So an Astro update that starts writing that folder would pass CI and stop owners at their next
+publish.
 
 ### How
 
 One step in `template-tests.yml`, job `playwright`, straight after "Run template test suite",
-which has just built `dist/`:
+which has just built the site:
 
 ```yaml
-- name: The built starter still deploys (Wrangler dry run, no login)
-  env:
-    WRANGLER_SEND_METRICS: 'false'
+- name: The build left no .cloudflare folder
   run: |
-    if [ -e .cloudflare ]; then echo "::error::the build left a .cloudflare folder: wrangler deploy can refuse to run beside it"; exit 1; fi
-    npx --no-install wrangler deploy --dry-run
+    if [ -e .cloudflare ]; then echo "::error::the build left a .cloudflare folder; wrangler deploy and wrangler preview can refuse to run beside it"; exit 1; fi
 ```
 
-It needs no token and no new job. The workflow already runs when the starter's files change, so
-a Dependabot update of Wrangler gets it, and the required check `template-tests-ok` covers it.
+And one comment line at the dry run in `test_keystatic_github.sh`: it is also CI's only check that
+Wrangler accepts the starter as plain files, so it must not go when that test is trimmed.
 
-**Run,** on a real new site (created as SKILL.md says, icons made, built), with an empty home
-folder and no token: exit 0, no `.cloudflare` folder, and
+A second dry run in this step would cost a second or so and add little: the same Wrangler, and a
+`wrangler.jsonc` that test has edited and put back.
 
-```
-⛅️ wrangler 4.177.0
-✨ Read 21 files from the assets directory …/dist
-Total Upload: 0.31 KiB / gzip: 0.22 KiB
-No bindings found.
---dry-run: exiting now.
-```
-
-**The folder check is needed beside the dry run.** With files in `.cloudflare/output/v1`, the dry
-run still exits 0, while a real `wrangler deploy` and `wrangler preview` both stop, before they
-ask for a login: "Cloudflare Build Output was found at `.cloudflare/output`".
-
-**What it does not show:** login, the upload, or anything Cloudflare checks on its side. It does
-not cover `wrangler preview`, which has no `--dry-run`.
+**What CI still does not show:** login, the upload, anything Cloudflare checks on its side, and
+`wrangler preview`, which has no `--dry-run` (**run:** it exits 1 with its usage text).
 
 ### Scenarios
 
-- **3.1** A Wrangler update rejects the starter's config: its pull request is red.
-- **3.2** An Astro update starts writing `.cloudflare/`: red, with the reason.
+- **3.1** An Astro update starts writing `.cloudflare/`: its pull request is red, with the reason.
+- **3.2** A Wrangler update rejects the starter's config: red, from the dry run that is there today.
 - **3.3** Nothing changed: green, no secret used.
 
 ### Tests
 
-The step is itself the test, so the builder shows that it can fail. In the pull request, quote the
-step's own commands run by hand on a built starter:
-
-| Run | Must give | Without the guard |
-|---|---|---|
-| with `.cloudflare/output/v1/` holding a file | red, from the folder check | the dry run alone stays green, and owners' first deploy stops |
-| with `assets.directory` naming a folder that is not there (**run:** exit 1) | red, from Wrangler | a config Wrangler rejects reaches owners |
-| unchanged | green | |
+The step is itself the test, so the builder shows that it can fail: run its line in a built starter
+with `.cloudflare/output/v1/` holding a file (must exit 1) and without (must exit 0), and quote both
+in the pull request. Without the step, the table above is what happens: CI green, owners stopped.
 
 ### Rollback and existing sites
 
@@ -263,6 +274,7 @@ Remove the step. It lives in the toolkit's CI only, so existing sites have nothi
 ## Building it
 
 Two pull requests, so that either can be reverted alone: A is part 1, B is parts 2 and 3. Each
-closes its rows in `docs/BUGLOG.md` and adds a row there for the release notes. Another change for
+closes its rows in `docs/BUGLOG.md` (the 2026-11-18 row names both the dry run that was there and
+the new step) and adds a row there for the release notes. Another change for
 0.44 is under way at the same time; the builder starts from `main` after it has merged, or
 confirms first that the two share no file.
