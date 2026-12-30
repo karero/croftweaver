@@ -82,6 +82,7 @@ if (!process.env.TEST_WORKER_INDEX) process.env.SITE_TEST_BUILD = randomUUID();
 // output Cloudflare serves. Never test a dev mock of the thing you ship.
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './tests/_browser-ready.ts', // one clear stop when the browser is not installed
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

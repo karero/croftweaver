@@ -629,7 +629,7 @@ process_tests_stamp() {  # $1 = tests dir, $2 = baseline commit, $3 = baseline s
       skills/new-website/templates/SETUP.md)
         echo "  templates/SETUP.md (site copy: SETUP.md — setup steps the site's skills point into; copied unchanged at scaffold, so unless the site edited it, take the new version)" ;;
       skills/new-website/templates/astro/playwright.config.ts)
-        echo "  templates/astro/playwright.config.ts (site copy: playwright.config.ts)" ;;
+        echo "  templates/astro/playwright.config.ts (site copy: playwright.config.ts — take it together with tests/_browser-ready.ts, which it names)" ;;
       skills/new-website/templates/astro/.github/workflows/ci.yml)
         echo "  templates/astro/.github/workflows/ci.yml (site copy: .github/workflows/ci.yml)" ;;
       skills/new-website/templates/astro/.github/dependabot.yml)

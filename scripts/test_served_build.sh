@@ -35,12 +35,12 @@ ln -s "$SITE/node_modules" "$T/site/node_modules"
 port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
 # Only the build-id test runs (-g below): the cases here are about that test alone, and the
 # file's other tests are not what they set up.
-# The site's own config, minus its web server, pointed at the static server. The run id is set
-# after the site's config has set its own, in the main process only, as the site's config does.
+# The site's own config, minus its web server and browser check, pointed at the static server.
+# The run id is set after the site's config has set its own, in the main process only, as the site's config does.
 cat >"$T/site/run.config.ts" <<EOF
 import base from './playwright.config';
 if (!process.env.TEST_WORKER_INDEX) process.env.SITE_TEST_BUILD = process.env.CASE_RUN_ID;
-export default { ...base, webServer: undefined, retries: 0, use: { ...base.use, baseURL: 'http://127.0.0.1:$port' } };
+export default { ...base, webServer: undefined, globalSetup: undefined, retries: 0, use: { ...base.use, baseURL: 'http://127.0.0.1:$port' } };
 EOF
 python3 -m http.server --bind 127.0.0.1 --directory "$T/www" "$port" >/dev/null 2>&1 &
 server=$!

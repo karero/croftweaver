@@ -127,6 +127,7 @@ else bad "no modules listed: there is no Worker" "$T/dry.log"; fi
 if [ "$(grep -oE 'env\.[A-Za-z0-9_]+' "$T/dry.log" | sort -u)" = env.ASSETS ]; then ok "env.ASSETS is the only binding"
 else bad "env.ASSETS is not the only binding" "$T/dry.log"; fi
 if [ ! -e dist/server ]; then ok "there is no dist/server"; else bad "dist/server exists"; fi
+if [ ! -e .cloudflare ]; then ok "there is no .cloudflare folder"; else bad "the build left a .cloudflare folder, which can stop wrangler deploy"; fi
 
 holding="$(grep -rlF --exclude-dir=node_modules -- "$SECRET" . | LC_ALL=C sort)"
 if [ "$holding" = $'./.env\n./.wrangler/server/.dev.vars' ]; then ok "the build copies the secret to .wrangler/server/.dev.vars and nowhere else"
@@ -208,6 +209,7 @@ edit wrangler.jsonc '$_ = "" if /"run_worker_first"/'
 setup npm uninstall --no-audit --no-fund @astrojs/cloudflare
 setup rm -rf .wrangler/server .wrangler/deploy
 check "removed: the build passes" npm run build
+# Also CI's only check that Wrangler accepts the starter as plain files: keep it if this test is trimmed.
 if dry_run && ! grep -qF 'redirected Wrangler configuration' "$T/dry.log" && ! grep -qE 'modules\)' "$T/dry.log" \
    && grep -qF 'No bindings found' "$T/dry.log"; then ok "removed: a deploy takes files only"
 else bad "removed: a deploy still takes the Worker" "$T/dry.log"; fi
