@@ -79,6 +79,13 @@ test('`use.headless` wins over launchOptions.headless, for the check as for the 
   for (const args of r.launches) assert.doesNotMatch(args, /--headless/);
 });
 
+test('`use.channel` wins over launchOptions.channel', () => {
+  // With no browser at all, only the channel the tests use gives the missing-browser error.
+  const r = run(OPENS_A_PAGE, { override: "use: { ...base.use, channel: 'chromium', launchOptions: { channel: 'no-such-channel' } }" });
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /so no test ran/);
+});
+
 test('a first project that is not Chromium is not asked for Chromium', () => {
   const r = run(NO_PAGE, { override: "projects: [{ name: 'firefox', use: { ...devices['Desktop Firefox'] } }]" });
   assert.equal(r.status, 0, r.out);
