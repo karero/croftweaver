@@ -556,7 +556,8 @@ and once `<site>` exists, tell the owner its full path (the output of `pwd` insi
    never runs unasked), `website-new-page` (adding or rewriting a page — same rule: copied, never
    runs unasked; it runs when the owner asks for a new page, an article or a rewrite), `website-launch-check` (the launch check: run at steps 5a, 10c and 12a, and
    whenever the owner asks), and `website-team-setup` (copied so the day a second person joins, the session that
-   sets up the team finds it; it never runs on its own either):
+   sets up the team finds it; it never runs on its own either).
+
    **Conditional setup skills** — name one in the command below ONLY when the interview
    selected it (they don't ship with a declared one-language, CMS-free site without a
    contact form; a multilingual-PHASED site is single-locale at scaffold time and still
@@ -572,8 +573,8 @@ and once `<site>` exists, tell the owner its full path (the output of `pwd` insi
 
    **Copy them with the script, not by hand.** It copies the always-on skills and the ones
    you name into `$PROJECT_SKILLS_DIR` as real folders, never as links back to this
-   machine, and leaves the toolkit's own test folders behind. If it fails, fix what it
-   names and run it again: it keeps the skills already there.
+   machine, and leaves the tests of `website-brand-kit` and `website-motion` behind. If it
+   fails, fix what it names and run it again: it keeps the skills already there.
    ```bash
    # Add at the end the optional skills the interview chose: keystatic-setup, astro-i18n-setup,
    # website-contact-form, website-hero-carousel.

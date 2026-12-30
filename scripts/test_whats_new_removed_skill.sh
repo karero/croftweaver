@@ -357,6 +357,12 @@ out="$(copy_step "$LINKS" "$LK" 2>&1)"; rc=$?
 check "bad destination: exits 1"                                test "$rc" -eq 1
 check "bad destination: names the link"                         has "$out" "website-qa (a link, not a folder)"
 check "bad destination: names the folder without SKILL.md"      has "$out" "copywriting (there, but without SKILL.md)"
+# A link nobody asked for is one too: the site's repository would point into this computer.
+OL="$T/otherlink/.claude/skills"; mkdir -p "$OL"; ln -s "$KIT/website-qa" "$OL/my-own"; ln -s nowhere "$OL/.hidden"
+out="$(copy_step "$LINKS" "$OL" 2>&1)"; rc=$?
+check "other link: exits 1"                                     test "$rc" -eq 1
+check "other link: names it"                                    has "$out" "my-own (a link, not a folder)"
+check "other link: names a hidden one too"                      has "$out" ".hidden (a link, not a folder)"
 # A copy that stops half-way (a link to nothing inside the skill) leaves no skill behind, so a
 # later run does not keep half of one.
 HALF="$(install half website-qa)"; mkdir "$HALF/website-qa"; printf '# qa\n' > "$HALF/website-qa/SKILL.md"

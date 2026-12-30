@@ -66,10 +66,10 @@ suite_has() {  # $1 = skill name
   git -C "$REPO_DIR" cat-file -e "HEAD:skills/$1" 2>/dev/null
 }
 
-# Folders of bundled skills that never go to a site: the toolkit's own tests, which no site
-# runs. --refresh deletes them after the copy, and the report ignores changes inside them, so
-# a site is never told to refresh for a file it does not get. new-website's copy-skills.sh
-# holds the same line and leaves out the same folders; a test compares the two.
+# Folders of toolkit tests that never go to a site, since no site runs them. --refresh deletes
+# them after the copy, and the report ignores changes inside them, so a site is never told to
+# refresh for a file it does not get. new-website's copy-skills.sh holds the same line; a test
+# compares the two.
 LEFT_BEHIND='website-brand-kit/scripts/tests website-motion/tests'
 EXCLUDE_LEFT_BEHIND=()
 for l in $LEFT_BEHIND; do EXCLUDE_LEFT_BEHIND+=(":(exclude)skills/$l"); done
