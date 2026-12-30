@@ -363,6 +363,14 @@ out="$(copy_step "$LINKS" "$OL" 2>&1)"; rc=$?
 check "other link: exits 1"                                     test "$rc" -eq 1
 check "other link: names it"                                    has "$out" "my-own (a link, not a folder)"
 check "other link: names a hidden one too"                      has "$out" ".hidden (a link, not a folder)"
+TD="$T/dotdot/.claude/skills"; mkdir -p "$TD"; ln -s nowhere "$TD/..notes"
+out="$(copy_step "$LINKS" "$TD" 2>&1)"; rc=$?
+check "two-dot link: exits 1"                                   test "$rc" -eq 1
+check "two-dot link: names it"                                  has "$out" "..notes (a link, not a folder)"
+LF="$T/linkfolder/.claude"; mkdir -p "$LF" "$T/elsewhere"; ln -s "$T/elsewhere" "$LF/skills"
+out="$(copy_step "$LINKS" "$LF/skills" 2>&1)"; rc=$?
+check "linked skills folder: exits 1"                           test "$rc" -eq 1
+check "linked skills folder: names it"                          has "$out" "skills (a link, not a folder)"
 # A copy that stops half-way (a link to nothing inside the skill) leaves no skill behind, so a
 # later run does not keep half of one.
 HALF="$(install half website-qa)"; mkdir "$HALF/website-qa"; printf '# qa\n' > "$HALF/website-qa/SKILL.md"

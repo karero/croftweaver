@@ -37,8 +37,8 @@ for s in $ALWAYS "$@"; do
     mv "$tmp/$s" "$dest/$s"; n=$((n + 1))
   else failed="$failed $s (not copied from $from);"; fi
 done
-# Any link, asked for or not, would leave the site pointing into this computer.
-for p in "$dest"/* "$dest"/.[!.]*; do
+# Any link, asked for or not, or the folder itself, would leave the site pointing outside itself.
+for p in "$dest" "$dest"/* "$dest"/.[!.]* "$dest"/..?*; do
   [ ! -L "$p" ] || failed="$failed ${p##*/} (a link, not a folder);"
 done
 [ -z "$failed" ] || { echo "error: the skills are not all in place:$failed fix that and run this again." >&2; exit 1; }
