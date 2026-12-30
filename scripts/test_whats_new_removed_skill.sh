@@ -370,7 +370,11 @@ check "two-dot link: names it"                                  has "$out" "..no
 LF="$T/linkfolder/.claude"; mkdir -p "$LF" "$T/elsewhere"; ln -s "$T/elsewhere" "$LF/skills"
 out="$(copy_step "$LINKS" "$LF/skills" 2>&1)"; rc=$?
 check "linked skills folder: exits 1"                           test "$rc" -eq 1
-check "linked skills folder: names it"                          has "$out" "skills (a link, not a folder)"
+check "linked skills folder: says so"                           has "$out" "is a link, not a folder: nothing copied"
+check "linked skills folder: nothing is written through it"     test -z "$(ls -A "$T/elsewhere")"
+out="$(copy_step "$LINKS" "$LF/skills/" 2>&1)"; rc=$?
+check "folder with a slash at the end: refused"                 test "$rc" -eq 2
+check "folder with a slash at the end: nothing is written"      test -z "$(ls -A "$T/elsewhere")"
 # A copy that stops half-way (a link to nothing inside the skill) leaves no skill behind, so a
 # later run does not keep half of one.
 HALF="$(install half website-qa)"; mkdir "$HALF/website-qa"; printf '# qa\n' > "$HALF/website-qa/SKILL.md"

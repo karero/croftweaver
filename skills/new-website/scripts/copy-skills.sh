@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies the bundled skills into a new site; fails unless all asked for are there and none is a link.
-# usage: copy-skills.sh <the site's skills folder> [optional skill …]
+# usage: copy-skills.sh <the site's skills folder, no / at the end> [optional skill …]
 set -euo pipefail
 ALWAYS='website-positioning website-positioning-check website-content-guide website-seo-geo
 website-design-system website-testimonials website-qa website-review ai-seo schema-markup
@@ -12,9 +12,11 @@ OPTIONAL='keystatic-setup astro-i18n-setup website-contact-form website-hero-car
 # Toolkit tests that stay behind. whats-new.sh holds the same line; a test compares them.
 LEFT_BEHIND='website-brand-kit/scripts/tests website-motion/tests'
 
-usage="usage: copy-skills.sh <the site's skills folder> [optional skill …]"
-[ -n "${1:-}" ] || { echo "$usage" >&2; exit 2; }
+usage="usage: copy-skills.sh <the site's skills folder, no / at the end> [optional skill …]"
+# A path ending in / would hide a linked folder from the check below.
+case "${1:-}" in ''|*/) echo "$usage" >&2; exit 2 ;; esac
 dest="$1"; shift
+[ ! -L "$dest" ] || { echo "error: $dest is a link, not a folder: nothing copied." >&2; exit 1; }
 for s in "$@"; do
   known=''
   for o in $OPTIONAL; do [ "$s" != "$o" ] || known=1; done
@@ -37,8 +39,8 @@ for s in $ALWAYS "$@"; do
     mv "$tmp/$s" "$dest/$s"; n=$((n + 1))
   else failed="$failed $s (not copied from $from);"; fi
 done
-# Any link, asked for or not, or the folder itself, would leave the site pointing outside itself.
-for p in "$dest" "$dest"/* "$dest"/.[!.]* "$dest"/..?*; do
+# Any link, asked for or not, would leave the site pointing outside itself.
+for p in "$dest"/* "$dest"/.[!.]* "$dest"/..?*; do
   [ ! -L "$p" ] || failed="$failed ${p##*/} (a link, not a folder);"
 done
 [ -z "$failed" ] || { echo "error: the skills are not all in place:$failed fix that and run this again." >&2; exit 1; }
