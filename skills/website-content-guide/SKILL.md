@@ -125,7 +125,8 @@ of factors that can identify content with good E-E-A-T is useful", and that of t
 - **Authoritativeness:** `sameAs` profiles that actually resolve (LinkedIn,
   GitHub, public register); Organization schema; corroborating external mentions.
 - **Trust:** imprint/legal entity page, clear contact, privacy page, last-updated
-  timestamps, HTTPS, zero broken links.
+  timestamps, HTTPS, zero broken links. Change a last-updated date only when the
+  content really changed, and after a big change say what changed.
 
 **Claims on the page.** Give every figure what a reader needs to check it:
 - **Every figure carries its source, its date and what it counts:** "120 clients since
