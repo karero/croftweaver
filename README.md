@@ -374,10 +374,10 @@ allowlist), then sequences the sibling skills through **positioning → content 
 > never marked MISSING.
 >
 > After you take a newer `scripts/ship.sh` and `tests/check_ship_push.sh`, run
-> `SHIP_TEST_TTY=1 bash tests/check_ship_push.sh` once in the site's folder: without the
-> variable, which the site's own checks do not set, the cases for the question asked before
-> publishing are skipped. A test of your own that puts a stand-in in place of `node` must pass `node -e`
-> on to the real one, which `ship.sh` runs.
+> `SHIP_TEST_TTY=1 bash tests/check_ship_push.sh` once in the site's folder (it needs the
+> `script` command): without the variable, which the site's own checks do not set, the cases
+> for the question asked before publishing are skipped. A test of your own that puts a stand-in
+> in place of `node` must pass `node -e` on to the real one, which `ship.sh` runs.
 >
 > **Windows:** `npm create croftweaver` (above) runs in any terminal. By hand, run
 > `./scripts/install.sh` from **Git Bash** or **WSL**, or copy

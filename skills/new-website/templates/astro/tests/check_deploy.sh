@@ -303,8 +303,8 @@ printf '#!/bin/sh\nfor a; do u="$a"; done\necho "$u" >> "%s/curl.log"\ngit -C "%
 chmod +x "$fakebin/sleep" "$fakebin/curl"
 
 # deploy.sh runs every Wrangler call of both commands through node_modules/.bin with WRANGLER_HIDE_BANNER=true,
-# with the variable unset in the caller's shell and set to false there. A call that reaches Wrangler another
-# way is not seen here.
+# whether the caller's shell leaves it unset or sets it to false; both are run. A call that reaches Wrangler
+# another way is not seen here.
 for m in live preview; do
   if [ "$m" = live ]; then w=deploy; else w=preview; fi
   for caller in "" WRANGLER_HIDE_BANNER=false; do
