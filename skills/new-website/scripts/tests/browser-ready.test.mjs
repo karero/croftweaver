@@ -25,8 +25,8 @@ const OPENS_A_PAGE = "import { test } from '@playwright/test';\ntest('opens a pa
 const NO_PAGE = "import { test } from '@playwright/test';\ntest('opens no page', () => {});\n";
 
 // Runs one spec with no pinned browser. `fallback` is the body of the cloud folder's browser file, or
-// none; `override` is added to the shipped config. A fallback may note each start in $STARTS.
-function run(spec, { fallback, override = '' }) {
+// none; `override` is added to the shipped config, `args` to the command line. A fallback may note each start in $STARTS.
+function run(spec, { fallback, override = '', args = [] }) {
   const root = mkdtempSync(path.join(tmpdir(), 'pwready-'));
   const site = path.join(root, 'site');
   const cloud = path.join(root, 'cloud');
@@ -47,7 +47,7 @@ export default { ...base, webServer: undefined, retries: 0, ${override} };
     writeFileSync(shell, `#!/bin/sh\n${fallback}\n`);
     chmodSync(shell, 0o755);
   }
-  const r = spawnSync(process.execPath, [path.join(NODE_MODULES, '@playwright', 'test', 'cli.js'), 'test', '-c', 'run.config.ts'],
+  const r = spawnSync(process.execPath, [path.join(NODE_MODULES, '@playwright', 'test', 'cli.js'), 'test', '-c', 'run.config.ts', ...args],
     { cwd: site, encoding: 'utf8', env: { ...process.env, CI: '', PLAYWRIGHT_BROWSERS_PATH: path.join(root, 'none'), SITE_TEST_CLOUD_BROWSERS: cloud, STARTS: starts } });
   const launches = existsSync(starts) ? readFileSync(starts, 'utf8').trim().split('\n') : [];
   rmSync(root, { recursive: true, force: true });
@@ -88,6 +88,21 @@ test('`use.channel` wins over launchOptions.channel', () => {
 
 test('a first project that is not Chromium is not asked for Chromium', () => {
   const r = run(NO_PAGE, { override: "projects: [{ name: 'firefox', use: { ...devices['Desktop Firefox'] } }]" });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /1 passed/);
+});
+
+const TWO = "projects: [{ name: 'firefox', use: { ...devices['Desktop Firefox'] } }, { name: 'chromium', use: { ...devices['Desktop Chrome'] } }]";
+
+test('a later Chromium project is checked too', () => {
+  const r = run(NO_PAGE, { override: TWO });
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /so no test ran/);
+});
+
+test('a project that --project leaves out is not asked for its browser', () => {
+  const chromiumFirst = "projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }, { name: 'firefox', use: { ...devices['Desktop Firefox'] } }]";
+  const r = run(NO_PAGE, { override: chromiumFirst, args: ['--project=firefox'] });
   assert.equal(r.status, 0, r.out);
   assert.match(r.out, /1 passed/);
 });
