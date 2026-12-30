@@ -13,13 +13,10 @@ OPTIONAL='keystatic-setup astro-i18n-setup website-contact-form website-hero-car
 LEFT_BEHIND='internal-link-audit/scripts/tests website-brand-kit/scripts/tests website-launch-check/scripts/tests website-motion/tests website-new-page/scripts/tests'
 
 usage="usage: copy-skills.sh <the site's skills folder, no / at the end> [optional skill …]"
-# A path ending in /, /. or /.. would hide a linked folder from the check below.
-case "${1:-}" in ''|*/|*/.|*/..) echo "$usage" >&2; exit 2 ;; esac
+# A path ending in / would hide a linked folder from the check below.
+case "${1:-}" in ''|*/) echo "$usage" >&2; exit 2 ;; esac
 dest="$1"; shift
 [ ! -L "$dest" ] || { echo "error: $dest is a link, not a folder: nothing copied." >&2; exit 1; }
-# Also the folder that holds it (.claude). Not higher up: /tmp on a Mac is a link.
-parent="$(dirname -- "$dest")"
-[ ! -L "$parent" ] || { echo "error: $parent is a link: nothing copied." >&2; exit 1; }
 for s in "$@"; do
   known=''
   for o in $OPTIONAL; do [ "$s" != "$o" ] || known=1; done
@@ -27,7 +24,18 @@ for s in "$@"; do
 done
 # Not `pwd -P`: make install links each skill on its own, so its siblings sit beside the link.
 from="$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)"
+had=1; [ -d "$dest" ] || had=''
 mkdir -p "$dest"
+# The skills folder and the one that holds it (.claude) must not be links, however the path is
+# spelled: from two levels up, the path as named and the real one must agree. Links higher up
+# are fine (/tmp on a Mac is one).
+named="$(CDPATH='' cd -- "$dest" && pwd -L)"
+real="$(CDPATH='' cd -P -- "$dest" && pwd -P)"
+site="${named%/*/*}"
+if [ "$real" != "$(CDPATH='' cd -- "$site" && pwd -P)${named#"$site"}" ]; then
+  [ -n "$had" ] || rmdir "$dest"
+  echo "error: $dest is reached through a link (it is really $real): no skills copied." >&2; exit 1
+fi
 tmp="$(mktemp -d "$dest/.copy.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 failed='' n=0
@@ -35,7 +43,7 @@ for s in $ALWAYS "$@"; do
   if [ -L "$dest/$s" ]; then continue # named below
   elif [ -e "$dest/$s" ]; then
     if [ ! -f "$dest/$s/SKILL.md" ]; then failed="$failed $s (there, but without SKILL.md);"
-    elif ! links="$(find "$dest/$s" -type l)" || [ -n "$links" ]; then failed="$failed $s (there, with a link inside);"
+    elif ! links="$(find "$dest/$s" -type l)" || [ -n "$links" ]; then failed="$failed $s (there, with a link inside or unreadable);"
     else echo "kept $s: it is already there"; n=$((n + 1)); fi
   # Copied aside and moved into place, so a copy that stops half-way is not taken for a skill.
   elif [ -f "$from/$s/SKILL.md" ] && cp -RL "$from/$s" "$tmp/$s"; then

@@ -346,9 +346,8 @@ allowlist), then sequences the sibling skills through **positioning → content 
 > stay in the report; once the copy has what you want from them, delete that line. Plain
 > `make whats-new` shows the suite's recent skill changes.
 >
-> Two folders never reach a site: `website-brand-kit/scripts/tests` and
-> `website-motion/tests`, the toolkit's own tests. The scaffold and `--refresh` both leave
-> them out, and a change inside them alone is not reported as an update.
+> The toolkit's own test folders inside its skills never reach a site. The scaffold and
+> `--refresh` both leave them out, and a change inside them alone is not reported as an update.
 >
 > Frozen template files (`tests/*` incl. `_helpers.ts`, plus `CONTENT_GUIDE.md`,
 > `AGENTS.md`, `PUBLISHING.md`, `SETUP.md`, `playwright.config.ts`,

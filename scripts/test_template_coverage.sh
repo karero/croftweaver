@@ -11,6 +11,7 @@
 # changed. These cases pin that the guard now fails for a file left out at the root, under
 # claude/ and (as before) under astro/, for a tracked or a site-owned root file dropped from
 # its list, and for a folder it cannot read, and that it passes on the templates as they are.
+# In a git checkout, an ignored file is left out; a new or a tracked one still counts.
 #
 # It enters the way make check and CI do: it runs the guard script, which finds its files from
 # where it sits, so the copies are laid out as the repo is.
@@ -96,7 +97,7 @@ expect "a new file under templates/astro/ still fails" "$c" fail "$TPL/astro/new
 # In a git checkout, as make check runs it: what git ignores is left out, nothing else.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 in_git() { git -C "$1" init -q && git -C "$1" add -A || { echo "FAIL — could not make $1 a git repository."; exit 1; }; }
-fresh; in_git "$c"; mkdir -p "$c/$TPL/astro/node_modules/pkg" && echo x >"$c/$TPL/astro/node_modules/pkg/index.js"
+fresh; in_git "$c"; mkdir -p "$c/$TPL/astro/node_modules/pkg" && echo x >"$c/$TPL/astro/node_modules/pkg/index.js" && echo x >"$c/$TPL/astro/node_modules/pkg/a\"b.js"
 expect "a file git ignores is left out" "$c" pass "accounted for"
 
 fresh; in_git "$c"; echo new >"$c/$TPL/astro/new-file.txt"
