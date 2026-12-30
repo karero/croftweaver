@@ -48,7 +48,7 @@ for block in "$T"/block.*; do
       OWNER=o REPO=r COUNT="$count" GH_LOG="$T/gh.log" GH_BODY="$T/body" GH_COUNT="$T/count" ERRBODY="$ERRBODY" PATH="$T/stub:$PATH" "$sh" "$block" >"$T/out" 2>&1
       posts="$(grep -c . "$T/gh.log")"
       # The count must ask for this block's own name, on one page of up to 100 rulesets.
-      grep -F "rulesets?per_page=100 " "$T/count" | grep -qF ".name==\"$name\"" \
+      [ "$(cat "$T/count")" = "api repos/o/r/rulesets?per_page=100 --jq map(select(.name==\"$name\")) | length" ] \
         || fail "$sh, $name: count $count asked for: $(cat "$T/count")"
       if [ "$count" = 0 ]; then
         if [ "$posts" = 1 ] && grep -qF "\"name\": \"$name\"" "$T/body"; then

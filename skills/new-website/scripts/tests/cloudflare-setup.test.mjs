@@ -1239,7 +1239,7 @@ test('40: a token that ends in 30 days is refused: the checklist says a week at 
   scenario(freshState({ token: { status: 'active', expires_on: new Date(Date.now() + 30 * 86_400_000).toISOString() } }), async ({ api, go }) => {
     const r = await go();
     assert.equal(r.code, 1, r.out);
-    assert.match(r.out, /The checklist says a week at most/);
+    assert.match(r.out, /The checklist says a week at most: make one with 7 days under Token expiration/);
     onlyReads(api);
   }));
 

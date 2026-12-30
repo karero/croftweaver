@@ -79,7 +79,7 @@ winget install OliverBetz.ExifTool     # strip EXIF/GPS (verify id; or download 
 winget install Obsidian.Obsidian       # Markdown reader/editor
 # cwebp/dwebp CLIs: download libwebp from Google if needed — otherwise `magick` does WebP.
 # oxipng / jpegoptim: optional on Windows; `magick` covers PNG/JPEG optimisation + AVIF.
-npx playwright install chromium        # per machine, once
+npx playwright install chromium        # per machine, once (re-run after a Playwright upgrade)
 ```
 > On Windows, prefer building/testing inside **WSL2 (Ubuntu)** for parity with Cloudflare's
 > Linux build environment — fewer line-ending/path surprises. If you build in WSL2, install

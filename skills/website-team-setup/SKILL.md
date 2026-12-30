@@ -176,7 +176,7 @@ else
   echo "Not created: expected 0 rulesets with this name, got: $n"
 fi
 # Read back every ruleset, so the table's deletion and force-push rule shows beside this one:
-for id in $(gh api "repos/$OWNER/$REPO/rulesets" --jq '.[].id'); do
+for id in $(gh api "repos/$OWNER/$REPO/rulesets?per_page=100" --jq '.[].id'); do
   gh api "repos/$OWNER/$REPO/rulesets/$id" \
      --jq '{id, name, enforcement, bypass_actors, conditions, current_user_can_bypass, rules: [.rules[].type]}'
 done
@@ -298,7 +298,7 @@ JSON
 else
   echo "Not created: expected 0 rulesets with this name, got: $n"
 fi
-gh api "repos/$OWNER/$REPO/rulesets" --jq '.[] | "\(.name) \(.enforcement)"'
+gh api "repos/$OWNER/$REPO/rulesets?per_page=100" --jq '.[] | "\(.name) \(.enforcement)"'
 ```
 **A ruleset that already exists is not proof.** A "protect main" left behind by an
 earlier attempt, or edited in the dashboard since, may be looser than the one above
@@ -306,7 +306,7 @@ earlier attempt, or edited in the dashboard since, may be looser than the one ab
 is not 0, read every one of them back (leftovers come in twos) and compare each with
 the JSON above, rule by rule:
 ```bash
-for id in $(gh api "repos/$OWNER/$REPO/rulesets" --jq '.[] | select(.name=="protect main") | .id'); do
+for id in $(gh api "repos/$OWNER/$REPO/rulesets?per_page=100" --jq '.[] | select(.name=="protect main") | .id'); do
   echo "== ruleset $id"
   gh api "repos/$OWNER/$REPO/rulesets/$id" \
      --jq '{enforcement, bypass_actors, conditions, rules: [.rules[] | {type, parameters}]}'
