@@ -41,15 +41,11 @@ UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15"
 # a[href] scope — excludes <link rel="dns-prefetch"> resource hints, which 404 on the
 # bare host but aren't navigable links). Decode &#x26; and &amp; to &, drop our own domain
 # (hosts compared as lower-case plain strings, as in check_internal_links.sh).
-# The href may be double-quoted, single-quoted or unquoted (raw HTML); `data-href` is not one.
-# Attributes before it are taken whole, so `href=` written inside another one's value is not a link.
-HREF="href=(\"https?://[^\"]+\"|'https?://[^']+'|https?://[^[:space:]>\"']+)"
-ATTR="[^[:space:]>/=]+([[:space:]]*=[[:space:]]*(\"[^\"]*\"|'[^']*')[[:space:]/]*|[[:space:]]*=[[:space:]]*[^[:space:]\"'>][^[:space:]>]*[[:space:]]+|[[:space:]/]+)"
 URLS=()
 while IFS= read -r line; do URLS+=("$line"); done < <(
-  grep -rhoE "<a[[:space:]/]+($ATTR)*$HREF" dist --include='*.html' \
-    | grep -oE "$HREF\$" \
-    | sed -E "s/^href=//; s/^[\"']//; s/[\"']\$//" \
+  grep -rhoE '<a [^>]*href="https?://[^"]+"' dist --include='*.html' \
+    | grep -oE 'href="https?://[^"]+"' \
+    | sed -E 's/^href="//; s/"$//' \
     | SITE_HOST="$SITE_HOST" awk '{ h = $0; sub(/^[^:]*:\/\//, "", h); sub(/[\/?#].*/, "", h); h = tolower(h); sub(/^www\./, "", h); if (h ~ /^\[/) sub(/\].*/, "]", h); else sub(/:.*/, "", h); if (h != ENVIRON["SITE_HOST"]) print }' \
     | sed -E 's/&#x26;/\&/g; s/&amp;/\&/g' \
     | sort -u

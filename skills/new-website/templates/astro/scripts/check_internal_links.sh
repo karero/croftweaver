@@ -95,17 +95,12 @@ trap 'rm -f "$LINKS" "$PAGESF"' EXIT
 LINKS=$(mktemp) || { echo "✗ mktemp failed — cannot audit links without a temporary file." >&2; exit 1; }
 PAGESF=$(mktemp) || { echo "✗ mktemp failed — cannot audit links without a temporary file." >&2; exit 1; }
 
-# An <a>'s href in any quoting; raw HTML in a page is not rewritten to double quotes. `data-href` is not one.
-# Attributes before it are taken whole, so `href=` written inside another one's value is not a link.
-HREF="href=(\"[^\"]+\"|'[^']+'|[^[:space:]>\"']+)"
-ATTR="[^[:space:]>/=]+([[:space:]]*=[[:space:]]*(\"[^\"]*\"|'[^']*')[[:space:]/]*|[[:space:]]*=[[:space:]]*[^[:space:]\"'>][^[:space:]>]*[[:space:]]+|[[:space:]/]+)"
-
 # One pass over the built HTML: record every page, and every "target<TAB>source" edge.
 for f in $(find dist -name '*.html' 2>/dev/null); do
   src=$(file_to_path "$f")
   echo "$src" >> "$PAGESF"
-  grep -oE "<a[[:space:]/]+($ATTR)*$HREF" "$f" 2>/dev/null \
-    | grep -oE "$HREF\$" | sed -E "s/^href=//; s/^[\"']//; s/[\"']\$//; s/&#x26;/\&/g; s/&amp;/\&/g" \
+  grep -oE '<a [^>]*href="[^"]+"' "$f" 2>/dev/null \
+    | grep -oE 'href="[^"]+"' | sed -E 's/^href="//; s/"$//; s/&#x26;/\&/g; s/&amp;/\&/g' \
     | while IFS= read -r href; do
         tgt=$(normalize "$href") && printf '%s\t%s\n' "$tgt" "$src"
       done >> "$LINKS"

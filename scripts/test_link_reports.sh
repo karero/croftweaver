@@ -286,43 +286,5 @@ printf "export default { site: 'https://example.com', x: { site: 'https://www.ex
 run
 if [ "$rc" -eq 0 ] && [ -z "$urls" ]; then ok "the same host twice (www too) is one site"; else fail "same host twice: exit $rc, asked [$urls], out: $out"; fi
 
-# Single-quoted and unquoted href (raw HTML in a page) are links like any other; data-href is none.
-site quotes
-mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
-printf '%s\n' "<a href='/one'>1</a> <a href=/two>2</a> <a class=x href=\"https://example.com/three\">3</a>" \
-  "<a href='https://a.invalid/s'>s</a> <a href=https://a.invalid/b>b</a> <a data-href=\"https://a.invalid/data\">d</a>" >"$S/dist/index.html"
-# Text inside another attribute is not a link, a ">" in a quoted value does not end the tag, and neither an
-# attribute with no value nor a stray quote before href hides it.
-printf '%s\n' "<a href=\"/four\" title=\"href='/fake'\">4</a> <a title=\"set href=https://a.invalid/title\" href=\"https://a.invalid/real\">r</a>" \
-  "<a title=\"a > b\" href=\"https://a.invalid/gt\">g</a> <a href=\"https://a.invalid/last\" data-note=\"see /href=https://a.invalid/note\">l</a>" \
-  "<a download href='https://a.invalid/dl'>d</a> <a data-astro-prefetch href=/five>5</a>" \
-  "<a class=\"x\"\" href=\"https://a.invalid/stray\">s</a>" >>"$S/dist/index.html"
-for pg in one two three four five; do printf '<p>x</p>\n' >"$S/dist/$pg.html"; done
-run
-il
-if [ "$urls" = "$(printf 'https://a.invalid/%s\n' b dl gt last real s stray)" ] && printf '%s' "$out" | grep -q 'ORPHANS.*(0)'; then
-  ok "single-quoted and unquoted href are read by both reports; data-href is not a link"
-else
-  fail "quoting: curl was asked for [$urls], internal out: $out"
-fi
-
-# What a real build emits (scripts/tests/fixtures/link-reports): Astro double-quotes a template's
-# attributes but leaves raw HTML, from set:html or markdown, single-quoted or unquoted. The first file's
-# links: /tpl-single, /tpl-bare, one external (beside a data-href), /set-html-single, /set-html-bare;
-# the second's: /md-single, /md-native (its unquoted one came out as text, so it is no link).
-FIXT="$HERE/tests/fixtures/link-reports"
-site capture
-mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
-cp "$FIXT/astro-7.5.3_set-html-links.html" "$S/dist/index.html" && cp "$FIXT/astro-7.5.3_markdown-raw-links.html" "$S/dist/md.html" \
-  || { echo "FAIL — could not copy the captured pages."; exit 1; }
-for pg in tpl-single tpl-bare set-html-single set-html-bare md-single md-native data-only; do printf '<p>x</p>\n' >"$S/dist/$pg.html"; done
-run
-il
-if [ "$urls" = "https://ext.invalid/tpl" ] && [ "$(printf '%s\n' "$orph" | grep '^/')" = "$(printf '/data-only\n/md')" ]; then
-  ok "a real build's pages: every quoting is read, data-href is not"
-else
-  fail "captured pages: curl was asked for [$urls], orphans: $orph"
-fi
-
 if [ "$fails" -ne 0 ]; then echo "$fails check(s) FAILED"; exit 1; fi
 echo "all checks passed"
