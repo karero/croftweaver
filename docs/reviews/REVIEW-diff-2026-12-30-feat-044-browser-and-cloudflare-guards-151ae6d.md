@@ -6,6 +6,7 @@ Base `b586acc2` · depth: Normal · verdict: CLEAN · authority used: post, comm
 |---|---|---|---|---|---|
 | 1 | 151ae6dd | full | codex gpt-6.1-sol, config effort · fresh-eyes claude-sonnet-5-6 | 113 s, 56,578 · 180 s, 212,281 | 2/3/2 |
 | 2 | 817d8563 | delta since 151ae6dd | codex gpt-6.1-sol, medium | 105 s, 42,773 | 0/1/0 |
+| last pass | f78dcf23 | delta since 817d8563: the new test and this record | codex gpt-6.1-sol, medium | 69 s, 38,011 | 0/1/0 |
 
 Codex ran as codex-cli 0.180.0, read-only, alone (REVIEW-RULES). Gate 20261230T212018Z-80252.
 
@@ -18,8 +19,11 @@ Codex ran as codex-cli 0.180.0, read-only, alone (REVIEW-RULES). Gate 20261230T2
 | B5 | RISK | fresh-eyes | 1 | The release test's skip for an older release also covered `playwright.config.ts` | fixed, with a test |
 | B6, B7 | NIT | fresh-eyes | 1 | The report named the check for a release without it; the `dist/` message claimed an order it cannot check | fixed |
 | C1 | RISK | codex | 2 | Nothing failed if `launchOptions.channel` won over `use.channel` | test added (1c8259ef) |
+| D1 | RISK | codex | last pass | The record cited no source for the runner's precedence | refuted: the excerpt below |
 
-C1, with the order swapped to `launchOptions?.channel ?? channel` (externally verified in Playwright 1.66.1, `lib/index.js`: `use.channel` is set over `launchOptions`):
+D1, Playwright 1.66.1, `playwright/lib/index.js` lines 195–205: the runner's `_browserOptions` spreads `...launchOptions` into its options, then, `if (headless !== void 0)`, sets `options.headless`, and, `if (channel !== void 0)`, sets `options.channel`.
+
+C1, with the order swapped to `launchOptions?.channel ?? channel`:
 
 ```
 ✖ `use.channel` wins over launchOptions.channel
@@ -29,4 +33,4 @@ C1, with the order swapped to `launchOptions?.channel ?? channel` (externally ve
 ℹ fail 1
 ```
 
-Notes: no full round after round 2, as it added one test case only.
+Notes: no full round after round 2, as it added one test case only; one Codex pass read it with this record.
