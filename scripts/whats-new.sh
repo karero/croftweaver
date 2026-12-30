@@ -70,7 +70,7 @@ suite_has() {  # $1 = skill name
 # them after the copy, and the report ignores changes inside them, so a site is never told to
 # refresh for a file it does not get. new-website's copy-skills.sh holds the same line; a test
 # compares the two.
-LEFT_BEHIND='website-brand-kit/scripts/tests website-motion/tests'
+LEFT_BEHIND='internal-link-audit/scripts/tests website-brand-kit/scripts/tests website-launch-check/scripts/tests website-motion/tests website-new-page/scripts/tests'
 EXCLUDE_LEFT_BEHIND=()
 for l in $LEFT_BEHIND; do EXCLUDE_LEFT_BEHIND+=(":(exclude)skills/$l"); done
 

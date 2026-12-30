@@ -573,8 +573,8 @@ and once `<site>` exists, tell the owner its full path (the output of `pwd` insi
 
    **Copy them with the script, not by hand.** It copies the always-on skills and the ones
    you name into `$PROJECT_SKILLS_DIR` as real folders, never as links back to this
-   machine, and leaves the tests of `website-brand-kit` and `website-motion` behind. If it
-   fails, fix what it names and run it again: it keeps the skills already there.
+   machine, and leaves the toolkit's own tests behind. If it fails, fix what it names and run
+   it again: it keeps the skills already there.
    ```bash
    # Add at the end the optional skills the interview chose: keystatic-setup, astro-i18n-setup,
    # website-contact-form, website-hero-carousel.
