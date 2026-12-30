@@ -150,8 +150,8 @@ organization).
 For a two-stage site where only repository admins publish: on a personal account, the owner.
 **Required** before anyone gets Keystatic's browser editor there, together with the table's
 deletion and force-push rule (`keystatic-setup`, "A two-stage site"). Without the editor it
-is optional, and the pointer to `keystatic-setup` does not matter: a site without browser editing
-may not have that skill. Do not set it where a collaborator who is not an admin is to run `npm run ship`:
+is optional, and you can skip the pointer to `keystatic-setup`, a skill a site without browser
+editing may not have. Do not set it where a collaborator who is not an admin is to run `npm run ship`:
 by GitHub's documentation that push is refused. It is a rule of its own, beside the deletion
 and force-push rule above: an admin exception on that one would let the owner do both by
 accident.
