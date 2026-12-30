@@ -299,13 +299,13 @@ def turns(depth, websites):
 
 
 def live_in_group(pgid):
-    """The processes still running in process group pgid, its leader aside."""
+    """The processes still running in process group pgid."""
     try:
-        r = subprocess.run(["ps", "-A", "-o", "pid=,pgid=,stat="], capture_output=True, timeout=60)
-    except (OSError, subprocess.TimeoutExpired):
+        r = subprocess.run(["ps", "-A", "-o", "pid=,pgid=,stat="], capture_output=True, timeout=60, check=True)
+    except (OSError, subprocess.SubprocessError):
         return ["not checked (ps failed)"]
     rows = [line.split() for line in r.stdout.decode(errors="replace").splitlines()]
-    return [int(pid) for pid, group, stat in rows if int(group) == pgid and int(pid) != pgid and not stat.startswith("Z")]
+    return [int(pid) for pid, group, stat in rows if int(group) == pgid and not stat.startswith("Z")]
 
 
 def run_group(cmd, cwd, stdin_path, stdout_path, stderr_path, deadline, env=None, left=None):
@@ -330,7 +330,7 @@ def run_group(cmd, cwd, stdin_path, stdout_path, stderr_path, deadline, env=None
                     running = ["not ended: %s" % running]  # the report must not call these killed
             if left is not None:
                 left.extend(running)
-            p.wait()
+            p.wait(timeout=60)  # a refused kill ends here with an error instead of hanging
 
 
 def usage_text(agy, cwd):

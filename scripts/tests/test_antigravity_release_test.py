@@ -455,22 +455,41 @@ class BrowserInstallReport(unittest.TestCase):
 class GroupThatCannotBeEnded(unittest.TestCase):
     """run_group when the system refuses to end the group, which no stubbed run can bring about."""
 
-    def run_refused(self, script):
+    def run_refused(self, script, deadline=30, refuse=None):
         spec = importlib.util.spec_from_file_location("agytest", TOOL)
         t = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(t)
         left, err = [], io.StringIO()
         with tempfile.TemporaryDirectory() as d, contextlib.redirect_stderr(err), \
-                mock.patch.object(t.os, "killpg", side_effect=PermissionError(1, "Operation not permitted")):
-            rc = t.run_group(["sh", "-c", script], d, None, os.path.join(d, "o"), os.path.join(d, "e"), 30, left=left)
+                mock.patch.object(t.os, "killpg", side_effect=refuse or PermissionError(1, "Operation not permitted")):
+            rc = t.run_group(["sh", "-c", script], d, None, os.path.join(d, "o"), os.path.join(d, "e"), deadline, left=left)
         for pid in re.findall(r"\d+", str(left)):
-            os.kill(int(pid), signal.SIGKILL)
+            try:
+                os.kill(int(pid), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
         return rc, left, err.getvalue()
 
     def test_a_process_still_running_is_said_and_the_exit_code_kept(self):
         rc, left, err = self.run_refused("sleep 600 & exit 0")
         self.assertEqual(rc, 0)
         self.assertRegex(" ".join(left), r"^not ended: \[\d+\]$")
+        self.assertIn("could not end what sh left running", err)
+
+    def test_a_leader_past_the_deadline_is_said(self):
+        def refuse(pid, sig):
+            os.kill(pid, sig)  # the leader only, so that run_group's wait returns
+            raise PermissionError(1, "Operation not permitted")
+        rc, left, err = self.run_refused("exec sleep 600", deadline=0.2, refuse=refuse)
+        self.assertIsNone(rc)
+        self.assertRegex(" ".join(left), r"^not ended: \[\d+\]$")
+        self.assertIn("could not end what sh left running", err)
+
+    def test_a_ps_that_fails_is_not_read_as_nothing_left(self):
+        run = subprocess.run
+        with mock.patch.object(subprocess, "run", side_effect=lambda cmd, **kw: run(["false"], **kw)):
+            rc, left, err = self.run_refused("exit 0")
+        self.assertEqual((rc, left), (0, ["not ended: ['not checked (ps failed)']"]))
         self.assertIn("could not end what sh left running", err)
 
     def test_a_group_with_nothing_running_is_not_reported(self):
