@@ -27,7 +27,7 @@ Repository: https://github.com/[OWNER]/[REPO] · Who to ask: [OWNER_NAME]
 ## Option B — Codex or Claude Code on your computer
 
 One-time setup: install Node, git and the GitHub CLI (if the repository has a `SETUP.md`,
-it says how), and Codex or Claude Code. Sign in once with `gh auth login`, then:
+it says how), and Codex or Claude Code. Sign in once with `gh auth login` and `gh auth setup-git`, then:
 ```bash
 git clone https://github.com/[OWNER]/[REPO].git && cd [REPO]
 npm ci && npx playwright install chromium
