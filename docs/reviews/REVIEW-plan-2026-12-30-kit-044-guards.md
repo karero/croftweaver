@@ -15,6 +15,7 @@ RISK open).
 | 3 | `99d614fb` | Codex | 0 / 1 / 0 | 63,857 (104) |
 | 3 | `99d614fb` | GLM 5.3 | 1 / 1 / 2 | 42,900 (242) |
 | full read | `c93d0725` | Opus | 0 / 2 / 4 | 148,759 (249) |
+| wording pass | `1af6c757` | Codex | 2 / 1 / 0 | 60,961 (102) |
 
 **What Codex and GLM have not seen in a full round:** the folder check on a site with Keystatic's
 GitHub mode (P29) and the test case for a pinned skill (P32). The manager session decided that no
@@ -45,9 +46,12 @@ round 4 was needed: the build's own review sees the real lines.
 | P25 | NIT | GLM | "stops for want of a token" had no run | refuted: run, and in the evidence |
 | P26 | NIT | GLM | which guard has which list | fixed |
 | P27 | BUG | GLM | scenario 1.5 read as if every skill lost its tests | fixed: it names the two folders |
-| P28 | RISK | Codex | the repository root can have a `dist/` too | fixed: the claim is "a folder without a build" |
+| P28 | RISK | Codex | the repository root can have a `dist/` too | fixed: the claim is "a folder without a `dist/`" |
 | P29 | RISK | GLM | the folder check missed the build with Keystatic's GitHub mode | fixed: one line in that test; run in a scratch copy |
 | P30, P31 | NIT | GLM | a comparison covered two skills, not 29; a check's reach was not stated | fixed |
-| P32 | RISK | full read | no test reaches the git call for pinned skills, so a missed edit there stays green | fixed: a test case; the miss shown in a scratch suite |
+| P32 | RISK | full read | no test checks the left-behind folders through the git call for pinned skills, so a missed edit there stays green | fixed: a test case; the miss shown in a scratch suite |
 | P33 | RISK | full read | the run with a fallback browser used specs that open no page | fixed: run again with `seo.spec.ts`, 11 passed |
 | P34–P37 | NIT | full read | figures with no record, and files the builder must also touch | fixed |
+| P38 | BUG | wording pass | "no test reaches" the pinned-skills call was false: section 11 of the test runs it, with other files | fixed: the sentence names what no test checks |
+| P39 | BUG | wording pass | the step refuses a folder without a `dist/`, not every folder "without a build" | fixed: the sentence says `dist/` |
+| P40 | RISK | wording pass | the outputs behind P32 and P33 were not in the evidence it was sent | answered: they went with the confirmation |

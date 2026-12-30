@@ -115,7 +115,7 @@ All in `scripts/test_whats_new_removed_skill.sh`, unless named. It runs in `make
 | The same call with `website-qa` removed from the install exits 1 and names it | the 0.42 bug again: a site lacks a skill and nothing says so |
 | A link in the destination exits 1; a wrong optional name, and two names quoted as one, exit 2 and copy nothing | the site's repository holds a link into one person's computer; a site goes without the Keystatic skill its owner chose |
 | A second run after a failure completes the set and leaves an edited `SKILL.md` as it was | a retry overwrites an owner's edit |
-| The two `LEFT_BEHIND` lines are equal; both folders are absent after a copy and after a refresh; a change inside either alone is not reported, also for a skill the site pins with its own baseline (that is a git call of its own, and no test reaches it today) | a refresh brings back what the scaffold left out, or tells owners to refresh for nothing. **Run** in a scratch suite: with only that call left unconverted, a pinned `website-motion` is reported, and the case without a pin stays green. The test that makes the removal fail stays as it is: both folders go through the same loop |
+| The two `LEFT_BEHIND` lines are equal; both folders are absent after a copy and after a refresh; a change inside either alone is not reported, also for a skill the site pins with its own baseline (that is a git call of its own, and no test checks the left-behind folders through it today) | a refresh brings back what the scaffold left out, or tells owners to refresh for nothing. **Run** in a scratch suite: with only that call left unconverted, a pinned `website-motion` is reported, and the case without a pin stays green. The test that makes the removal fail stays as it is: both folders go through the same loop |
 | No `.md` file in the copied `website-motion` names `fixture.spec.ts` or `motion-fixture` | one of these two mentions comes back. It does not find a mention in other words, or in the skill's scripts |
 | `scripts/tests/test_antigravity_release_test.py`: names come from the script; a missing skill fails; leftover test files fail; an older release's block is still read | the release test passes a site that is incomplete |
 
@@ -250,7 +250,7 @@ which has just built the site:
     if [ -e .cloudflare ]; then echo "::error::the build left a .cloudflare folder; wrangler deploy and wrangler preview can refuse to run beside it"; exit 1; fi
 ```
 
-The first line makes the step fail in a folder without a build; without it, the check would pass there.
+The first line makes the step fail in a folder without a `dist/`; without it, the check would pass there.
 
 And in `scripts/test_keystatic_github.sh`:
 
