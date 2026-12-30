@@ -378,6 +378,24 @@ check "linked skills folder: nothing is written through it"     test -z "$(ls -A
 out="$(copy_step "$LINKS" "$LF/skills/" 2>&1)"; rc=$?
 check "folder with a slash at the end: refused"                 test "$rc" -eq 2
 check "folder with a slash at the end: nothing is written"      test -z "$(ls -A "$T/elsewhere")"
+# Other spellings and places of a link that would take the skills out of the site.
+out="$(copy_step "$LINKS" "$LF/skills/." 2>&1)"; rc=$?
+check "linked folder as skills/.: exits 2"                      test "$rc" -eq 2
+check "linked folder as skills/.: nothing is written"           test -z "$(ls -A "$T/elsewhere")"
+mkdir -p "$T/linkparent" "$T/elsewhere2"; ln -s "$T/elsewhere2" "$T/linkparent/.claude"
+out="$(copy_step "$LINKS" "$T/linkparent/.claude/skills" 2>&1)"; rc=$?
+check "linked .claude: exits 1"                                 test "$rc" -eq 1
+check "linked .claude: says so"                                 has "$out" "linkparent/.claude is a link: nothing copied"
+check "linked .claude: nothing is written through it"           test -z "$(ls -A "$T/elsewhere2")"
+IN="$T/inside/.claude/skills"; mkdir -p "$IN/copywriting/more"; printf '# c\n' > "$IN/copywriting/SKILL.md"
+ln -s "$KIT/website-qa" "$IN/copywriting/more/qa"
+out="$(copy_step "$LINKS" "$IN" 2>&1)"; rc=$?
+check "link inside a kept skill: exits 1"                       test "$rc" -eq 1
+check "link inside a kept skill: names the skill"               has "$out" "copywriting (there, with a link inside)"
+# A link higher up than the folder that holds the skills folder is no reason to stop (/tmp on a Mac).
+mkdir -p "$T/realhome/site"; ln -s "$T/realhome" "$T/homelink"
+out="$(copy_step "$LINKS" "$T/homelink/site/.claude/skills" 2>&1)"; rc=$?
+check "link above the site: exits 0"                            test "$rc" -eq 0
 # A copy that stops half-way (a link to nothing inside the skill) leaves no half-copied skill, so a
 # later run does not keep half of one.
 HALF="$(install half website-qa)"; mkdir "$HALF/website-qa"; printf '# qa\n' > "$HALF/website-qa/SKILL.md"
