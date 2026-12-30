@@ -76,7 +76,7 @@ four then goes through the whole list.
 | `skills/new-website/SKILL.md` | the call above replaces the `cp` block, the four optional lines and the check for links; the text on what each skill is for stays, without the word "twenty-nine"; the stamp step stays. The description's "full copy list in §3" names the script |
 | `skills/keystatic-setup/SKILL.md`, `skills/astro-i18n-setup/SKILL.md` | three mentions of new-website's "§3 copy list" name the script's optional list |
 | `scripts/whats-new.sh` | the two-path list, and its comment |
-| `scripts/antigravity_release_test.py` and its test | reads the names and the left-behind list from the script; for an older release given with `--since` it still reads the `cp` block. SKILL.md no longer has an `rm`, so the tool no longer excuses a leftover folder when Antigravity refused the `rm`: `refused_rm()` and its tests go |
+| `scripts/antigravity_release_test.py` and its test | reads the names and the left-behind list from the script; for an older release given with `--since` it still reads the `cp` block. SKILL.md no longer has an `rm`, so the tool no longer excuses a leftover folder when Antigravity refused the `rm`: `refused_rm()` goes with its tests, its stub scenarios, its capture (`agy-1.5.25-export-cd-rm-refused.ndjson`) and that file's entry in the fixtures' README |
 | `scripts/test_whats_new_removed_skill.sh`, section 10 | runs the new call as SKILL.md writes it. It reads `LEFT_BEHIND` as one path today; with two, `test ! -e` on the whole line would always pass, so it checks that the list has both entries and then each folder |
 | `skills/website-motion/SKILL.md` | two sentences name test files a site will no longer have; they say "the toolkit's own test" instead |
 | `README.md` ("One folder never reaches a site") | two folders |
@@ -115,7 +115,7 @@ All in `scripts/test_whats_new_removed_skill.sh`, unless named. It runs in `make
 | The same call with `website-qa` removed from the install exits 1 and names it | the 0.42 bug again: a site lacks a skill and nothing says so |
 | A link in the destination exits 1; a wrong optional name, and two names quoted as one, exit 2 and copy nothing | the site's repository holds a link into one person's computer; a site goes without the Keystatic skill its owner chose |
 | A second run after a failure completes the set and leaves an edited `SKILL.md` as it was | a retry overwrites an owner's edit |
-| The two `LEFT_BEHIND` lines are equal; both folders are absent after a copy and after a refresh; a change inside either alone is not reported | a refresh brings back what the scaffold left out, or tells owners to refresh for nothing. The test that makes the removal fail stays as it is: both folders go through the same loop |
+| The two `LEFT_BEHIND` lines are equal; both folders are absent after a copy and after a refresh; a change inside either alone is not reported, also for a skill the site pins with its own baseline (that is a git call of its own, and no test reaches it today) | a refresh brings back what the scaffold left out, or tells owners to refresh for nothing. **Run** in a scratch suite: with only that call left unconverted, a pinned `website-motion` is reported, and the case without a pin stays green. The test that makes the removal fail stays as it is: both folders go through the same loop |
 | No `.md` file in the copied `website-motion` names `fixture.spec.ts` or `motion-fixture` | one of these two mentions comes back. It does not find a mention in other words, or in the skill's scripts |
 | `scripts/tests/test_antigravity_release_test.py`: names come from the script; a missing skill fails; leftover test files fail; an older release's block is still read | the release test passes a site that is incomplete |
 
@@ -164,7 +164,9 @@ that fails with Playwright's "Executable doesn't exist", it stops the run:
 
 `scripts/test_served_build.sh` runs the config in a small site of its own, on purpose without a
 browser, so its derived config sets `globalSetup: undefined` beside `webServer: undefined`.
-`scripts/antigravity_release_test.py` adds the new file to those that must equal the template's.
+`scripts/antigravity_release_test.py` adds the new file to those that must equal the template's, and
+the made-up template in its test gets the file too. The starter's `README.md` lists its `tests/`
+files by name: one more. `whats-new.sh` changes its line for the config (below).
 `AGENTS.md` and `SETUP.md` already give the install command, which also installs the headless shell
 (**run:** `npx playwright install --dry-run chromium` lists both).
 
@@ -173,8 +175,8 @@ browser, so its derived config sets `globalSetup: undefined` beside `webServer: 
 | Case | Result |
 |---|---|
 | no browser | exit 1 and no test ran: the message, then Playwright's few lines on where it was thrown; the same with `CI=1` |
-| browser there | tests pass; the extra launch took 0.23 s |
-| pinned browser missing, fallback there | tests pass |
+| browser there | tests pass; one more launch and close takes 0.17 to 0.31 s |
+| pinned browser missing, fallback there, a spec that opens pages | tests pass |
 | no browser, first project Firefox, a spec that opens no page | passes: the check stays out |
 | no browser, `globalSetup: undefined`, the same spec | passes |
 | the browser file is there but exits at once | Playwright's own errors, no advice to install |
@@ -192,7 +194,7 @@ browser, so its derived config sets `globalSetup: undefined` beside `webServer: 
 | Test | Without the guard |
 |---|---|
 | A `template-tests` step, in the job `playwright` after the suite: `npm test` with an empty browser folder and `SITE_TEST_CLOUD_BROWSERS` naming a folder that is not there must exit non-zero, print the install command, and hold no test failure | the owner again gets one launch error per test |
-| A new `skills/new-website/scripts/tests/browser-ready.test.mjs`, on the shipped config without its web server. The pinned browser is missing and a fallback is there (its browser file a small script that starts the real one; a link did not work when run): a spec that opens a page passes | the check stops people whose fallback works, as in cloud sessions |
+| A new `skills/new-website/scripts/tests/browser-ready.test.mjs`, on the shipped config without its web server. The pinned browser is missing and a fallback is there (its browser file a small script that starts the real one; with a link instead, the specs that open a page failed when run): a spec that opens a page passes | the check stops people whose fallback works, as in cloud sessions |
 | The same file: a browser that exists but exits at once gives Playwright's error and not the install command | owners are told to install a browser they have |
 | The same file: no Chromium and a first project of Firefox: a spec that opens no page passes | a site that tests with Firefox is told to install Chromium |
 
