@@ -25,7 +25,7 @@ fi
 # Own production host, derived from `site:` in astro.config.mjs so this stays
 # domain-agnostic across sites, in lower case. Falls back to matching nothing if unset.
 # The key must start its name (`website:` is another key), read as bytes, as in scripts/ship.sh.
-# A line that starts with // is skipped, so an old address kept in a comment is not read.
+# A line that starts with // is skipped; an old address in a trailing or /* */ comment is read.
 SITE_HOST=$(export LC_ALL=C; hi=$'\200-\377'; ws=$'\302\240|\357\273\277|\341\232\200|\342\200[\200-\212\250\251\257]|\342\201\237|\343\200\200'; sed -E '/^[[:space:]]*\/\//d' astro.config.mjs 2>/dev/null \
   | grep -oE "(^|[^[:alnum:]_\$.$hi-]|$ws)site:[[:space:]]*['\"]https?://[^'\"]+" \
   | tr 'A-Z' 'a-z' | sed -E "s#.*://(www\.)?##; s#^(\[[^]]*\]|[^/:]*).*#\1#" | sort -u)
@@ -44,7 +44,7 @@ UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15"
 # The href may be double-quoted, single-quoted or unquoted (raw HTML); `data-href` is not one.
 # Attributes before it are taken whole, so `href=` written inside another one's value is not a link.
 HREF="href=(\"https?://[^\"]+\"|'https?://[^']+'|https?://[^[:space:]>\"']+)"
-ATTR="[^[:space:]\"'>/=]+([[:space:]]*=[[:space:]]*(\"[^\"]*\"|'[^']*')[[:space:]/]*|[[:space:]]*=[[:space:]]*[^[:space:]\"'>][^[:space:]>]*[[:space:]]+|[[:space:]/]+)"
+ATTR="[^[:space:]>/=]+([[:space:]]*=[[:space:]]*(\"[^\"]*\"|'[^']*')[[:space:]/]*|[[:space:]]*=[[:space:]]*[^[:space:]\"'>][^[:space:]>]*[[:space:]]+|[[:space:]/]+)"
 URLS=()
 while IFS= read -r line; do URLS+=("$line"); done < <(
   grep -rhoE "<a[[:space:]/]+($ATTR)*$HREF" dist --include='*.html' \

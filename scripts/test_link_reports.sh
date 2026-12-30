@@ -291,15 +291,16 @@ site quotes
 mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
 printf '%s\n' "<a href='/one'>1</a> <a href=/two>2</a> <a class=x href=\"https://example.com/three\">3</a>" \
   "<a href='https://a.invalid/s'>s</a> <a href=https://a.invalid/b>b</a> <a data-href=\"https://a.invalid/data\">d</a>" >"$S/dist/index.html"
-# Text inside another attribute is not a link, a ">" in a quoted value does not end the tag, and an
-# attribute with no value before href hides nothing.
+# Text inside another attribute is not a link, a ">" in a quoted value does not end the tag, and neither an
+# attribute with no value nor a stray quote before href hides it.
 printf '%s\n' "<a href=\"/four\" title=\"href='/fake'\">4</a> <a title=\"set href=https://a.invalid/title\" href=\"https://a.invalid/real\">r</a>" \
   "<a title=\"a > b\" href=\"https://a.invalid/gt\">g</a> <a href=\"https://a.invalid/last\" data-note=\"see /href=https://a.invalid/note\">l</a>" \
-  "<a download href='https://a.invalid/dl'>d</a> <a data-astro-prefetch href=/five>5</a>" >>"$S/dist/index.html"
+  "<a download href='https://a.invalid/dl'>d</a> <a data-astro-prefetch href=/five>5</a>" \
+  "<a class=\"x\"\" href=\"https://a.invalid/stray\">s</a>" >>"$S/dist/index.html"
 for pg in one two three four five; do printf '<p>x</p>\n' >"$S/dist/$pg.html"; done
 run
 il
-if [ "$urls" = "$(printf 'https://a.invalid/%s\n' b dl gt last real s)" ] && printf '%s' "$out" | grep -q 'ORPHANS.*(0)'; then
+if [ "$urls" = "$(printf 'https://a.invalid/%s\n' b dl gt last real s stray)" ] && printf '%s' "$out" | grep -q 'ORPHANS.*(0)'; then
   ok "single-quoted and unquoted href are read by both reports; data-href is not a link"
 else
   fail "quoting: curl was asked for [$urls], internal out: $out"

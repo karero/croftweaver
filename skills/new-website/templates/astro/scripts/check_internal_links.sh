@@ -45,7 +45,7 @@ fi
 # Own production host, derived from `site:` in astro.config.mjs so this stays
 # domain-agnostic. An absolute link to this host counts as internal, same as the tests.
 # The key must start its name (`website:` is another key), read as bytes, as in scripts/ship.sh.
-# A line that starts with // is skipped, so an old address kept in a comment is not read.
+# A line that starts with // is skipped; an old address in a trailing or /* */ comment is read.
 SITE_HOST=$(export LC_ALL=C; hi=$'\200-\377'; ws=$'\302\240|\357\273\277|\341\232\200|\342\200[\200-\212\250\251\257]|\342\201\237|\343\200\200'; sed -E '/^[[:space:]]*\/\//d' astro.config.mjs 2>/dev/null \
   | grep -oE "(^|[^[:alnum:]_\$.$hi-]|$ws)site:[[:space:]]*['\"]https?://[^'\"]+" \
   | tr 'A-Z' 'a-z' | sed -E "s#.*://(www\.)?##; s#/.*##" | sort -u)
@@ -98,7 +98,7 @@ PAGESF=$(mktemp) || { echo "✗ mktemp failed — cannot audit links without a t
 # An <a>'s href in any quoting; raw HTML in a page is not rewritten to double quotes. `data-href` is not one.
 # Attributes before it are taken whole, so `href=` written inside another one's value is not a link.
 HREF="href=(\"[^\"]+\"|'[^']+'|[^[:space:]>\"']+)"
-ATTR="[^[:space:]\"'>/=]+([[:space:]]*=[[:space:]]*(\"[^\"]*\"|'[^']*')[[:space:]/]*|[[:space:]]*=[[:space:]]*[^[:space:]\"'>][^[:space:]>]*[[:space:]]+|[[:space:]/]+)"
+ATTR="[^[:space:]>/=]+([[:space:]]*=[[:space:]]*(\"[^\"]*\"|'[^']*')[[:space:]/]*|[[:space:]]*=[[:space:]]*[^[:space:]\"'>][^[:space:]>]*[[:space:]]+|[[:space:]/]+)"
 
 # One pass over the built HTML: record every page, and every "target<TAB>source" edge.
 for f in $(find dist -name '*.html' 2>/dev/null); do

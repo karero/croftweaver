@@ -63,6 +63,12 @@ for block in "$T"/block.*; do
       fi
     done
   done
+  # Pasted into an interactive zsh, "#" starts no comment: an apostrophe in one opens a quote and nothing runs.
+  if grep -q "^[[:space:]]*#.*'" "$block"; then
+    fail "$name: a comment line holds an apostrophe"
+  else
+    ok "$name: no apostrophe in a comment line"
+  fi
 done
 
 if [ "$fails" -ne 0 ]; then echo "$fails check(s) FAILED"; exit 1; fi

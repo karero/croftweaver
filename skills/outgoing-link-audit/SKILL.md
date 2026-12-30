@@ -40,8 +40,9 @@ The report's first line counts the distinct external links. With 0 there is noth
 to audit — say so and stop.
 
 Then apply **judgment** to its output (the bit a script can't do — see the box in
-step 2) and do step 4 (fixes). The procedure below explains what the script does and
-is the manual fallback.
+step 2) and do step 4 (fixes). The procedure below explains what the script does. On a
+site without the script, take it from
+`skills/new-website/templates/astro/scripts/check_external_links.sh`.
 
 ## Procedure
 

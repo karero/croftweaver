@@ -175,7 +175,7 @@ JSON
 else
   echo "Not created: expected 0 rulesets with this name, got: $n"
 fi
-# Read back every ruleset, so the table's deletion and force-push rule shows beside this one:
+# Read back every ruleset, so the deletion and force-push rule from the table shows beside this one:
 for id in $(gh api "repos/$OWNER/$REPO/rulesets?per_page=100" --jq '.[].id'); do
   gh api "repos/$OWNER/$REPO/rulesets/$id" \
      --jq '{id, name, enforcement, bypass_actors, conditions, current_user_can_bypass, rules: [.rules[].type]}'
