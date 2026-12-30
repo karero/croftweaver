@@ -94,6 +94,7 @@ fresh; echo new >"$c/$TPL/astro/new-file.txt"
 expect "a new file under templates/astro/ still fails" "$c" fail "$TPL/astro/new-file.txt"
 
 # In a git checkout, as make check runs it: what git ignores is left out, nothing else.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 in_git() { git -C "$1" init -q && git -C "$1" add -A || { echo "FAIL — could not make $1 a git repository."; exit 1; }; }
 fresh; in_git "$c"; mkdir -p "$c/$TPL/astro/node_modules/pkg" && echo x >"$c/$TPL/astro/node_modules/pkg/index.js"
 expect "a file git ignores is left out" "$c" pass "accounted for"

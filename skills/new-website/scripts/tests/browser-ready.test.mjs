@@ -106,3 +106,15 @@ test('a project that --project leaves out is not asked for its browser', () => {
   assert.equal(r.status, 0, r.out);
   assert.match(r.out, /1 passed/);
 });
+
+test('a Playwright that does not say which projects are selected: the first is checked, nothing crashes', () => {
+  const spec = `import { test } from '@playwright/test';
+import browserReady from './_browser-ready';
+test('called as an older Playwright calls it', async () => {
+  await browserReady({ projects: [{ use: { browserName: 'firefox' } }, { use: {} }] } as never);
+});
+`;
+  const r = run(spec, { override: "projects: [{ name: 'firefox', use: { ...devices['Desktop Firefox'] } }]" });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /1 passed/);
+});
