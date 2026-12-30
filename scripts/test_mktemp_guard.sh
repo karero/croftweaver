@@ -76,6 +76,7 @@ EXEMPT=(
   "skills/independent-review/scripts/check_perl_minimum.sh|checks mktemp itself"
   "skills/independent-review/scripts/merge_link.sh|set -e ends it on a failed mktemp"
   "skills/independent-review/scripts/independent_review.sh|run_agy does not check mktemp (docs/BUGLOG.md)"
+  "skills/new-website/scripts/copy-skills.sh|set -e ends it on a failed mktemp"
   "skills/new-website/templates/astro/scripts/check_internal_links.sh|makes files, not a folder, and runs from a site's folder with its dist/: its own cases are below the SCRIPTS loop"
   "skills/new-website/templates/astro/scripts/ship.sh|the probe here runs outside a git repo, where its first git call whose failure stops the run (git rev-parse --abbrev-ref HEAD) fails, exit 128, before any mktemp; tests/check_ship_push.sh fails each of its mktemp calls in turn (case S15)"
   "skills/new-website/templates/astro/tests/check_analytics_gate.sh|set -e ends it on a failed mktemp"

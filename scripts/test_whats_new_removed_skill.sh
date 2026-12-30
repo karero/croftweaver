@@ -10,11 +10,11 @@
 # a removed skill, that the two ways out still work, and that a site with only ordinary
 # updates reads exactly as before.
 #
-# Cases 9 and 10 pin the one folder a site never gets: the brand kit's scripts/tests, the
-# toolkit's own 1.7 MB test suite. A refresh must not bring it back, a change inside it alone
+# Cases 9 and 10 pin the two folders a site never gets, the toolkit's own tests of the brand
+# kit and of website-motion. A refresh must not bring them back, a change inside them alone
 # must not tell a site to refresh, and new-website's copy step (run here as SKILL.md writes
-# it) must leave out the same folder whats-new.sh names. Another skill's tests still travel:
-# wordpress-inspector's SKILL.md runs its own.
+# it) must leave them out. Case 10 also pins that step's copy script: every skill arrives or
+# the step fails. Another skill's tests still travel: wordpress-inspector's SKILL.md runs its own.
 #
 # It enters the way a reader does: it runs whats-new.sh on a site folder, and judges what
 # the report prints and what exit status and stamp come back.
@@ -200,7 +200,7 @@ check "locked old copy: warns it may be partly removed"         has "$err" "may 
 check "locked old copy: leaves the stamp"                       test "$(stamp "$S8D")" = "$OLD"
 check "locked old copy: the new copy is not nested inside"      test ! -e "$S8D/.claude/skills/alpha/.alpha.refresh"
 
-# --- 9. the brand kit's scripts/tests stays behind on --refresh, and a change inside it alone
+# --- 9. the two test folders stay behind on --refresh, and a change inside one alone
 # is not an update. alpha's tests stand for a skill whose tests travel.
 SB="$T/suite-bk" BK=skills/website-brand-kit
 mkdir -p "$SB/scripts" "$SB/$BK/scripts/tests" "$SB/skills/alpha/scripts/tests"
@@ -210,18 +210,25 @@ printf 'print(1)\n' > "$SB/$BK/scripts/brand_intake.py"
 printf '# test 1\n' > "$SB/$BK/scripts/tests/test_x.py"
 printf '# alpha\n' > "$SB/skills/alpha/SKILL.md"
 printf '# test 1\n' > "$SB/skills/alpha/scripts/tests/test_a.py"
-$git -C "$SB" init -q && $git -C "$SB" add -A && $git -C "$SB" commit -q -m "two skills"
+MO=skills/website-motion
+mkdir -p "$SB/$MO/templates" "$SB/$MO/tests"
+printf '# motion\n' > "$SB/$MO/SKILL.md"
+printf '// spec\n' > "$SB/$MO/templates/motion.spec.ts"
+printf '// test 1\n' > "$SB/$MO/tests/fixture.spec.ts"
+$git -C "$SB" init -q && $git -C "$SB" add -A && $git -C "$SB" commit -q -m "three skills"
 B0="$($git -C "$SB" rev-parse HEAD)"
-# The site as the scaffold leaves it at B0: the brand kit without its tests, alpha with them.
+# The site as the scaffold leaves it at B0: the two without their tests, alpha with them.
 S9="$T/bk-site"; mkdir -p "$S9/.claude/skills"
-cp -R "$SB/$BK" "$SB/skills/alpha" "$S9/.claude/skills/"
-rm -rf "$S9/.claude/$BK/scripts/tests"
+cp -R "$SB/$BK" "$SB/skills/alpha" "$SB/$MO" "$S9/.claude/skills/"
+rm -rf "$S9/.claude/$BK/scripts/tests" "$S9/.claude/$MO/tests"
 printf 'suite_commit: %s\ncopied: 2026-10-01\n' "$B0" > "$S9/.claude/skills/SUITE-VERSION"
 $git -C "$S9" init -q && $git -C "$S9" add -A && $git -C "$S9" commit -q -m site
 printf '# brand kit, edited\n' > "$SB/$BK/SKILL.md"
 printf '# test 2\n' > "$SB/$BK/scripts/tests/test_x.py"
 printf '# test 2\n' > "$SB/skills/alpha/scripts/tests/test_a.py"
-$git -C "$SB" add -A && $git -C "$SB" commit -q -m "edit both"
+printf '# motion, edited\n' > "$SB/$MO/SKILL.md"
+printf '// test 2\n' > "$SB/$MO/tests/fixture.spec.ts"
+$git -C "$SB" add -A && $git -C "$SB" commit -q -m "edit all"
 B1="$($git -C "$SB" rev-parse HEAD)"
 bash "$SB/scripts/whats-new.sh" --refresh "$S9" >/dev/null 2>&1; rc=$?
 check "brand kit refresh: exit status 0"                        test "$rc" -eq 0
@@ -229,12 +236,27 @@ check "brand kit refresh: the stamp moves to the suite's head"  test "$(stamp "$
 check "brand kit refresh: its SKILL.md is the new one"          test "$(cat "$S9/.claude/$BK/SKILL.md")" = "# brand kit, edited"
 check "brand kit refresh: its scripts arrive"                   test -f "$S9/.claude/$BK/scripts/brand_intake.py"
 check "brand kit refresh: its scripts/tests stays behind"       test ! -e "$S9/.claude/$BK/scripts/tests"
+check "motion refresh: its SKILL.md is the new one"             test "$(cat "$S9/.claude/$MO/SKILL.md")" = "# motion, edited"
+check "motion refresh: its templates arrive"                    test -f "$S9/.claude/$MO/templates/motion.spec.ts"
+check "motion refresh: its tests stay behind"                   test ! -e "$S9/.claude/$MO/tests"
 check "brand kit refresh: alpha's tests still travel"           test "$(cat "$S9/.claude/skills/alpha/scripts/tests/test_a.py")" = "# test 2"
 $git -C "$S9" add -A && $git -C "$S9" commit -q -m refreshed
 printf '# test 3\n' > "$SB/$BK/scripts/tests/test_x.py"
 $git -C "$SB" add -A && $git -C "$SB" commit -q -m "brand kit tests only"
 out="$(bash "$SB/scripts/whats-new.sh" "$S9" 2>&1)"
 check "brand kit tests only: the report says up to date"        has "$out" "Up to date"
+printf '// test 3\n' > "$SB/$MO/tests/fixture.spec.ts"
+$git -C "$SB" add -A && $git -C "$SB" commit -q -m "motion tests only"
+out="$(bash "$SB/scripts/whats-new.sh" "$S9" 2>&1)"
+check "motion tests only: the report says up to date"           has "$out" "Up to date"
+# A pinned skill is compared from its own baseline, by a git call of its own.
+S9P="$T/bk-pinned"; mkdir -p "$S9P/.claude/skills"
+cp -R "$S9/.claude/$BK" "$S9/.claude/$MO" "$S9P/.claude/skills/"
+printf 'website-brand-kit\nwebsite-motion\n' > "$S9P/.claude/skills/REFRESH-KEEP"
+printf 'suite_commit: %s\ncopied: 2026-10-01\npinned: website-brand-kit %s\npinned: website-motion %s\n' \
+  "$($git -C "$SB" rev-parse HEAD)" "$B1" "$B1" > "$S9P/.claude/skills/SUITE-VERSION"
+out="$(bash "$SB/scripts/whats-new.sh" "$S9P" 2>&1)"
+check "pinned, tests only: the report says up to date"          has "$out" "Up to date"
 printf '# brand kit, edited again\n' > "$SB/$BK/SKILL.md"
 $git -C "$SB" add -A && $git -C "$SB" commit -q -m "brand kit skill again"
 out="$(bash "$SB/scripts/whats-new.sh" "$S9" 2>&1)"
@@ -272,17 +294,88 @@ check "folder not removed: running again as told finishes it"   test "$rc" -eq 0
 check "folder not removed: that run moves the stamp"           test "$(stamp "$S9")" = "$B2"
 check "folder not removed: that run leaves no scripts/tests"   test ! -e "$S9/.claude/$BK/scripts/tests"
 
-# --- 10. new-website's copy step, run as SKILL.md writes it, against this checkout's skills
-LEFT="$(sed -n "s/^LEFT_BEHIND='\(.*\)'\$/\1/p" "$HERE/whats-new.sh")"
-check "scaffold: whats-new.sh names the folder left behind"     test -n "$LEFT"
-step="$(awk '/^   mkdir -p "\$PROJECT_SKILLS_DIR"$/ { f = 1 } f && /^   ```$/ { exit } f' "$HERE/../skills/new-website/SKILL.md")"
-check "scaffold: the copy step is found in SKILL.md"            has "$step" "cp -RL"
+# --- 10. new-website's copy step, run as SKILL.md writes it, on this checkout's skills through
+# an install of links, as `make install` leaves one
+KIT="$(CDPATH= cd -- "$HERE/../skills" && pwd)"
+SCRIPT="$KIT/new-website/scripts/copy-skills.sh"
+left_in() { sed -n "s/^LEFT_BEHIND='\(.*\)'\$/\1/p" "$1"; }
+check "scaffold: whats-new.sh names the two folders left behind" test "$(left_in "$HERE/whats-new.sh")" = 'website-brand-kit/scripts/tests website-motion/tests'
+check "scaffold: copy-skills.sh holds the same line"            test "$(left_in "$SCRIPT")" = "$(left_in "$HERE/whats-new.sh")"
+step="$(grep -F 'new-website/scripts/copy-skills.sh "$PROJECT_SKILLS_DIR"' "$KIT/new-website/SKILL.md")"
+check "scaffold: SKILL.md holds the call, once"                 test "$(printf '%s\n' "$step" | grep -c copy-skills)" -eq 1
+# The 29 the cp block of release 0.43 named, and the four optional ones.
+ALWAYS_043='website-positioning website-positioning-check website-content-guide website-seo-geo
+website-design-system website-testimonials website-qa website-review ai-seo schema-markup
+seo-audit site-architecture customer-research copywriting image outgoing-link-audit
+internal-link-audit og-images website-permissions search-console-setup business-listings-setup
+website-motion website-story website-scorecard website-brand-kit website-tagline
+website-new-page website-launch-check website-team-setup'
+OPTIONAL_043='keystatic-setup astro-i18n-setup website-contact-form website-hero-carousel'
+# install <name> <skill to leave out, or -> — a folder of links to every skill. Prints it.
+install() {
+  local d="$T/$1" s; mkdir -p "$d"
+  for s in "$KIT"/*/; do s="${s%/}"; [ "${s##*/}" = "$2" ] || ln -s "$s" "$d/${s##*/}"; done
+  printf '%s' "$d"
+}
+# copy_step <install> <destination> [optional skill…] — SKILL.md's line with names added at its end.
+copy_step() { local root="$1" dest="$2"; shift 2; SKILLS_ROOT="$root" PROJECT_SKILLS_DIR="$dest" bash -c "set -e; $step $*"; }
+# not_arrived <skills folder> <skill…> — the names that are not a real folder with a SKILL.md there.
+not_arrived() { local d="$1" s; shift; for s in "$@"; do [ -d "$d/$s" ] && [ ! -L "$d/$s" ] && [ -f "$d/$s/SKILL.md" ] || printf '%s ' "$s"; done; }
+LINKS="$(install links -)"
 PSD="$T/scaffold/.claude/skills"
-SKILLS_ROOT="$HERE/../skills" PROJECT_SKILLS_DIR="$PSD" bash -c "set -e; $step" >"$T/scaffold.log" 2>&1; rc=$?
+copy_step "$LINKS" "$PSD" >"$T/scaffold.log" 2>&1; rc=$?
 check "scaffold: the copy step exits 0"                         test "$rc" -eq 0
-check "scaffold: the brand kit arrives"                         test -f "$PSD/website-brand-kit/SKILL.md"
-check "scaffold: its scripts arrive"                            test -f "$PSD/website-brand-kit/scripts/brand_intake.py"
-check "scaffold: the folder whats-new.sh names stays behind"    test ! -e "$PSD/$LEFT"
+check "scaffold: every skill of 0.43's block arrives"           test -z "$(not_arrived "$PSD" $ALWAYS_043)"
+check "scaffold: no optional skill that was not asked for"      test ! -e "$PSD/keystatic-setup"
+check "scaffold: no link in the site"                           test -z "$(find "$PSD" -type l)"
+check "scaffold: no temporary folder is left"                   test -z "$(find "$PSD" -maxdepth 1 -name '.copy.*')"
+differs="$(for s in $ALWAYS_043; do diff -rq "$KIT/$s" "$PSD/$s"; done 2>&1)"
+check "scaffold: only the two test folders are missing"         test "$differs" = "Only in $KIT/website-motion: tests
+Only in $KIT/website-brand-kit/scripts: tests"
+check "scaffold: the brand kit's scripts arrive"                test -f "$PSD/website-brand-kit/scripts/brand_intake.py"
+FULL="$T/full site/.claude/skills"
+copy_step "$LINKS" "$FULL" $OPTIONAL_043 >"$T/full.log" 2>&1; rc=$?
+check "scaffold: with the optional skills, exits 0"             test "$rc" -eq 0
+check "scaffold: they all arrive, into a path with a space"     test -z "$(not_arrived "$FULL" $ALWAYS_043 $OPTIONAL_043)"
+# Without website-qa in the install the step fails and names it; put back, a second run adds it
+# and leaves an edited copy alone.
+NOQA="$(install noqa website-qa)"; QA="$T/qa/.claude/skills"
+out="$(copy_step "$NOQA" "$QA" 2>&1)"; rc=$?
+check "missing skill: the step exits 1"                         test "$rc" -eq 1
+check "missing skill: names it"                                 has "$out" "website-qa (not copied from"
+check "missing skill: not in the site"                          test ! -e "$QA/website-qa"
+printf '# the owner edited this\n' > "$QA/copywriting/SKILL.md"
+ln -s "$KIT/website-qa" "$NOQA/website-qa"
+out="$(copy_step "$NOQA" "$QA" 2>&1)"; rc=$?
+check "second run: exits 0"                                     test "$rc" -eq 0
+check "second run: adds the missing skill"                      test -z "$(not_arrived "$QA" $ALWAYS_043)"
+check "second run: says what it kept"                           has "$out" "kept copywriting: it is already there"
+check "second run: the edited SKILL.md stays"                   test "$(cat "$QA/copywriting/SKILL.md")" = "# the owner edited this"
+# A link in the destination, or a folder with no SKILL.md, is not a skill in the site.
+LK="$T/linked/.claude/skills"; mkdir -p "$LK/copywriting"; ln -s "$KIT/website-qa" "$LK/website-qa"
+out="$(copy_step "$LINKS" "$LK" 2>&1)"; rc=$?
+check "bad destination: exits 1"                                test "$rc" -eq 1
+check "bad destination: names the link"                         has "$out" "website-qa (a link, not a folder)"
+check "bad destination: names the folder without SKILL.md"      has "$out" "copywriting (there, but without SKILL.md)"
+# A copy that stops half-way (a link to nothing inside the skill) leaves no skill behind, so a
+# later run does not keep half of one.
+HALF="$(install half website-qa)"; mkdir "$HALF/website-qa"; printf '# qa\n' > "$HALF/website-qa/SKILL.md"
+ln -s "$T/nowhere" "$HALF/website-qa/zz-broken"
+H="$T/halfway/.claude/skills"
+out="$(copy_step "$HALF" "$H" 2>&1)"; rc=$?
+check "half a copy: exits 1"                                    test "$rc" -eq 1
+check "half a copy: names the skill"                            has "$out" "website-qa (not copied from"
+check "half a copy: no skill folder in the site"                test ! -e "$H/website-qa"
+check "half a copy: no temporary folder is left"                test -z "$(find "$H" -maxdepth 1 -name '.copy.*')"
+# An optional name typed wrong, or two quoted as one, stops before anything is copied.
+for bad in keystatic "'keystatic-setup astro-i18n-setup'"; do
+  out="$(copy_step "$LINKS" "$T/wrong" "$bad" 2>&1)"; rc=$?
+  check "wrong name $bad: exits 2"                              test "$rc" -eq 2
+  check "wrong name $bad: names the four"                       has "$out" "these are: $OPTIONAL_043"
+  check "wrong name $bad: copies nothing"                       test ! -e "$T/wrong"
+done
+# No .md file a site's assistant reads names the test files it does not get.
+check "scaffold: website-motion's .md files name no test file"  test -z "$(grep -rlE 'fixture\.spec\.ts|motion-fixture' --include='*.md' "$PSD/website-motion")"
 # finds_none <out> <grep args>: true only when grep finds nothing (exit 1). A match (0) and an
 # error (2: a folder it could not read) are both false; what grep printed is kept in <out>.
 finds_none() { local out="$1"; shift; grep "$@" > "$out" 2>&1; [ "$?" -eq 1 ]; }

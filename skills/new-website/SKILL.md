@@ -6,8 +6,8 @@ description: >
   sequences the website-* skills + existing marketing skills in order, and
   scaffolds the project from its own templates/ (Astro starter overlay + full
   QA test suite + GDPR privacy draft + owner docs + permission allowlist),
-  copying the bundled skill set into the project's skills dir (full copy list
-  in §3) so the repo is self-contained for a third party. Default stack
+  copying the bundled skill set into the project's skills dir (its
+  `scripts/copy-skills.sh`, §3) so the repo is self-contained for a third party. Default stack
   Astro → GitHub → Cloudflare Workers. Use at the very start of any new site.
   Trigger phrases: "new website", "start a new site", "scaffold a website",
   "spin up a site", "build a new website", "set up a new web project",
@@ -532,7 +532,7 @@ and once `<site>` exists, tell the owner its full path (the output of `pwd` insi
    rewrites it when a team forms. `AGENTS.md` stays English for every owner, like the
    skills: agents read it, and its Language rule has them reply in the person's
    language. Only the human-facing `PUBLISHING.md` gets translated (see §4).
-3. **Skills travel with the repo** — copy the twenty-nine always-on skills in, plus any
+3. **Skills travel with the repo** — copy the always-on skills in, plus any
    conditional setup skills selected by the interview, so the handoffs resolve for the
    receiving party. "Always-on" here means always **copied** into the project, not
    necessarily always **run**: `business-listings-setup` travels with every repo but
@@ -557,77 +557,30 @@ and once `<site>` exists, tell the owner its full path (the output of `pwd` insi
    runs unasked; it runs when the owner asks for a new page, an article or a rewrite), `website-launch-check` (the launch check: run at steps 5a, 10c and 12a, and
    whenever the owner asks), and `website-team-setup` (copied so the day a second person joins, the session that
    sets up the team finds it; it never runs on its own either):
-   `$SKILLS_ROOT` entries are often symlinks (e.g. a `make install` checkout
-   symlinks each skill from this suite repo) — use `cp -RL` to dereference
-   them, not `cp -R`, or the copy ships broken symlinks pointing back at the
-   developer's own machine instead of a self-contained skill directory:
+   **Conditional setup skills** — name one in the command below ONLY when the interview
+   selected it (they don't ship with a declared one-language, CMS-free site without a
+   contact form; a multilingual-PHASED site is single-locale at scaffold time and still
+   gets astro-i18n-setup):
+   - `keystatic-setup`: Q3 = "non-technical editor" (Keystatic).
+   - `astro-i18n-setup`: Q4 = "2+ languages at launch" OR "multilingual, one language
+     first" (phased rollout). The phased site NEEDS the skill vendored from day 1 — its
+     Phase 2 instruction is "run astro-i18n-setup when translations are ready", which can't
+     resolve if the skill was never copied.
+   - `website-contact-form`: Q2 = a contact form.
+   - `website-hero-carousel`: the owner wants photos that rotate by themselves (not an
+     interview question: on request).
+
+   **Copy them with the script, not by hand.** It copies the always-on skills and the ones
+   you name into `$PROJECT_SKILLS_DIR` as real folders, never as links back to this
+   machine, and leaves the toolkit's own test folders behind. If it fails, fix what it
+   names and run it again: it keeps the skills already there.
    ```bash
-   mkdir -p "$PROJECT_SKILLS_DIR"
-   cp -RL "$SKILLS_ROOT"/website-positioning \
-         "$SKILLS_ROOT"/website-positioning-check \
-         "$SKILLS_ROOT"/website-content-guide \
-         "$SKILLS_ROOT"/website-seo-geo \
-         "$SKILLS_ROOT"/website-design-system \
-         "$SKILLS_ROOT"/website-testimonials \
-         "$SKILLS_ROOT"/website-qa \
-         "$SKILLS_ROOT"/website-review \
-         "$SKILLS_ROOT"/ai-seo \
-         "$SKILLS_ROOT"/schema-markup \
-         "$SKILLS_ROOT"/seo-audit \
-         "$SKILLS_ROOT"/site-architecture \
-         "$SKILLS_ROOT"/customer-research \
-         "$SKILLS_ROOT"/copywriting \
-         "$SKILLS_ROOT"/image \
-         "$SKILLS_ROOT"/outgoing-link-audit \
-         "$SKILLS_ROOT"/internal-link-audit \
-         "$SKILLS_ROOT"/og-images \
-         "$SKILLS_ROOT"/website-permissions \
-         "$SKILLS_ROOT"/search-console-setup \
-         "$SKILLS_ROOT"/business-listings-setup \
-         "$SKILLS_ROOT"/website-motion \
-         "$SKILLS_ROOT"/website-story \
-         "$SKILLS_ROOT"/website-scorecard \
-         "$SKILLS_ROOT"/website-brand-kit \
-         "$SKILLS_ROOT"/website-tagline \
-         "$SKILLS_ROOT"/website-new-page \
-         "$SKILLS_ROOT"/website-launch-check \
-         "$SKILLS_ROOT"/website-team-setup \
-         "$PROJECT_SKILLS_DIR"/
-   # The brand kit's scripts/tests is the toolkit's own test suite (about 1.7 MB). No site
-   # runs it, so it stays behind; whats-new.sh --refresh leaves out the same folder.
-   rm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests
+   # Add at the end the optional skills the interview chose: keystatic-setup, astro-i18n-setup,
+   # website-contact-form, website-hero-carousel.
+   bash "$SKILLS_ROOT"/new-website/scripts/copy-skills.sh "$PROJECT_SKILLS_DIR"
    ```
    The global copies stay the updateable source of truth; the project copies are
    the frozen handoff set.
-
-   **Conditional setup skills** — run the matching line ONLY when the interview
-   selected it (they don't ship with a declared one-language, CMS-free site without a
-   contact form;
-   a multilingual-PHASED site is single-locale at scaffold time and still
-   gets astro-i18n-setup):
-   ```bash
-   # If Q3 = "non-technical editor" (Keystatic):
-   cp -RL "$SKILLS_ROOT"/keystatic-setup "$PROJECT_SKILLS_DIR"/
-   # If Q4 = "2+ languages at launch" OR "multilingual, one language first"
-   # (phased rollout): the phased site NEEDS the skill vendored from day 1 —
-   # its Phase 2 instruction is "run astro-i18n-setup when translations are
-   # ready", which can't resolve if the skill was never copied.
-   cp -RL "$SKILLS_ROOT"/astro-i18n-setup "$PROJECT_SKILLS_DIR"/
-   # If Q2 = a contact form:
-   cp -RL "$SKILLS_ROOT"/website-contact-form "$PROJECT_SKILLS_DIR"/
-   # If the owner wants photos that rotate by themselves (not an interview question: on request):
-   cp -RL "$SKILLS_ROOT"/website-hero-carousel "$PROJECT_SKILLS_DIR"/
-   ```
-
-   **Sanity check** (always, once all copying above — the primary batch AND
-   any conditional skills — is complete) — confirm nothing was copied as a
-   symlink:
-   ```bash
-   find "$PROJECT_SKILLS_DIR" -maxdepth 1 -type l
-   # Must print nothing. Any output means a skill copied as a symlink, not a
-   # real directory — the handoff repo would ship broken links back to this
-   # machine. Re-run the copy for the listed name(s) with cp -RL.
-   ```
 
    **Stamp the copies** (always, after ALL skills are copied) — records which suite
    state they came from, so `make whats-new PROJECT=<site-dir>` (the site's full path) in the suite repo can later

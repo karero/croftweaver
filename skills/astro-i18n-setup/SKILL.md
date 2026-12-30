@@ -40,8 +40,8 @@ unprefixed, you can build and ship the **primary language first**, then add the 
 locale when the translations are ready — without moving a single existing URL:
 
 0. **Phase 0 — vendor this skill NOW.** A declared-multilingual-phased site gets
-   `astro-i18n-setup` copied into its skills dir at scaffold time (new-website §3's
-   conditional copy list) even while running single-locale — Phase 2 below is
+   `astro-i18n-setup` copied into its skills dir at scaffold time (the optional list of
+   new-website's `scripts/copy-skills.sh`) even while running single-locale — Phase 2 below is
    executed months later by whoever holds the handoff, and the instruction can't
    resolve if the skill isn't in the project.
 1. **Phase 1 — primary only.** Build the site in the default language and ship it. Keep
@@ -418,7 +418,7 @@ follows it. Until then: bare `de` is the supported answer.
 
 ## Wiring (done once in the suite)
 - `new-website/SKILL.md` §1 Q4 → "if 2+ languages: run `astro-i18n-setup`"; add the
-  skill to the §3 bundled-skills copy list (so multilingual handoffs are self-contained).
+  skill to `new-website/scripts/copy-skills.sh`'s optional list (so multilingual handoffs are self-contained).
 - `references/WEBSITE_ARCHITECTURE.md` Part 7 → point at this skill.
 
 ## Verify (scaffold a throwaway 2-locale site in /tmp)

@@ -206,8 +206,8 @@ an "Email Tap" event there, as a click on an email address does.
 ### Skills that run scripts
 
 - **`new-website`** creates the site folder (in the folder you confirm), runs `git init`,
-  `npm create astro@latest`, copies the templates and 29 skills into the site, and runs the
-  build and tests. For Cloudflare it uses `npm run deploy:preview` and
+  `npm create astro@latest`, copies the templates and the skills a site keeps into the site
+  (its `scripts/copy-skills.sh`), and runs the build and tests. For Cloudflare it uses `npm run deploy:preview` and
   `npm run deploy:live` (the site's `scripts/deploy.sh`, which builds the site and runs
   `wrangler preview` or `wrangler deploy`) with a token you make, or `npx wrangler login` (which also asks for a billing permission; see the table below). A site still on Pages uses
   `npx wrangler pages project create` (with `--force`, which stops Wrangler making a Worker instead when an AI assistant runs it) and `npx wrangler pages deploy`. Its
