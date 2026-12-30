@@ -70,7 +70,8 @@ important" ([Google](https://developers.google.com/search/docs/fundamentals/crea
 - **Authoritativeness:** real `sameAs` profiles (LinkedIn, GitHub, register
   entry) that resolve; corroborating external mentions; Organization schema.
 - **Trust:** legal entity / imprint page; clear contact; privacy page;
-  last-updated timestamps on substantive pages; HTTPS; no broken links.
+  last-updated timestamps on substantive pages, changed only when the content
+  really changed; HTTPS; no broken links.
 - **Claims:** every figure carries its source, its date and what it counts; a
   study by a company that sells what it measures says so; what the source found
   stays apart from what the business concludes; each figure is in the facts list.
