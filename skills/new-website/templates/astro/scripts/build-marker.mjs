@@ -100,7 +100,8 @@ const dropNotDrawn = (text) => {
 
 const isAstroSvg = (buf) => {
   const text = dropNotDrawn(buf.toString('utf8'));
-  // Only a d="…" attribute draws: Astro's path as text in CDATA or in an element left in is not the icon.
+  // Looks for d="…" in what is left, so Astro's path as bare text is not the icon. It is a text match:
+  // d="…" written as text inside another element, such as <text>, matches too.
   for (const m of text.matchAll(/\sd\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
     const d = (m[1] ?? m[2]).replace(/\s/g, '');
     if (ASTRO_SVG_OPENINGS.some((opening) => d.includes(opening))) return true;
