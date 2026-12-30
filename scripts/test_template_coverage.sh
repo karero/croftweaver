@@ -93,6 +93,18 @@ expect "a new file under templates/claude/ fails" "$c" fail "$TPL/claude/hooks/n
 fresh; echo new >"$c/$TPL/astro/new-file.txt"
 expect "a new file under templates/astro/ still fails" "$c" fail "$TPL/astro/new-file.txt"
 
+# In a git checkout, as make check runs it: what git ignores is left out, nothing else.
+in_git() { git -C "$1" init -q && git -C "$1" add -A || { echo "FAIL — could not make $1 a git repository."; exit 1; }; }
+fresh; in_git "$c"; mkdir -p "$c/$TPL/astro/node_modules/pkg" && echo x >"$c/$TPL/astro/node_modules/pkg/index.js"
+expect "a file git ignores is left out" "$c" pass "accounted for"
+
+fresh; in_git "$c"; echo new >"$c/$TPL/astro/new-file.txt"
+expect "a new file git does not ignore still fails" "$c" fail "$TPL/astro/new-file.txt"
+
+fresh; in_git "$c"; mkdir -p "$c/$TPL/astro/dist" && echo x >"$c/$TPL/astro/dist/kept.txt"
+git -C "$c" add -f "$TPL/astro/dist/kept.txt" || { echo "FAIL — could not add an ignored file."; exit 1; }
+expect "a tracked file still counts, though its folder is ignored" "$c" fail "$TPL/astro/dist/kept.txt"
+
 # A folder find cannot read: the scan is incomplete, so the guard must stop, not pass on
 # what it did see. Root reads any folder, so the case cannot be set up there.
 if [ "$(id -u)" -ne 0 ]; then

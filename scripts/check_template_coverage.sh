@@ -194,6 +194,20 @@ if [ "$find_rc" -ne 0 ]; then
   echo "FAIL — find exited $find_rc scanning $TEMPLATES_DIR; the file listing is unreliable."
   exit 1
 fi
+# A file git ignores (node_modules or dist from a local run) is no template file. A tracked one
+# still counts, and so does a new one git does not ignore. Outside git, every file counts.
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  ignored="$(printf '%s\n' "$find_output" | git -c core.quotePath=false check-ignore --stdin)"
+  rc=$?
+  if [ "$rc" -gt 1 ]; then
+    echo "FAIL — git check-ignore exited $rc; the file listing is unreliable."
+    exit 1
+  fi
+  if [ "$rc" -eq 0 ]; then
+    find_output="$(awk 'NR==FNR {skip[$0]=1; next} !($0 in skip)' \
+      <(printf '%s\n' "$ignored") <(printf '%s\n' "$find_output"))"
+  fi
+fi
 FILES=()
 while IFS= read -r f; do [ -n "$f" ] && FILES+=("$f"); done <<< "$find_output"
 if [ "${#FILES[@]}" -lt 1 ]; then
