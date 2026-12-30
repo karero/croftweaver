@@ -6,7 +6,7 @@ missing, and one CI check for a leftover folder that stops Wrangler. Each part s
 | # | Step | State | Evidence |
 |---|------|-------|----------|
 | 1 | This plan | ✅ written 2026-12-30 | this file |
-| 2 | Plan review gate (Normal depth) | ⬜ | `REVIEW-plan-2026-12-30-kit-044-guards.md` |
+| 2 | Plan review gate (Normal depth) | ✅ 3 rounds and a full read, no BUG open | `REVIEW-plan-2026-12-30-kit-044-guards.md` |
 | 3 | The maintainer's go to build | ⬜ | |
 | 4 | Pull request A: part 1 | ⬜ | |
 | 5 | Pull request B: parts 2 and 3 | ⬜ | |
