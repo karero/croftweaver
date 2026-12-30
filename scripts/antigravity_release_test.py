@@ -759,7 +759,7 @@ def check_untouched(site, release):
         changes.append("package.json unreadable (%s)" % e)
     for f in ("playwright.config.ts", "tests/_browser-ready.ts"):
         s, t = os.path.join(site, f), os.path.join(tpl, f)
-        if not os.path.isfile(t):  # an older release has no browser check
+        if f == "tests/_browser-ready.ts" and not os.path.isfile(t):  # an older release has no browser check
             continue
         if not os.path.isfile(s) or sha256(s) != sha256(t):
             changes.append(f)
@@ -1028,8 +1028,9 @@ def run(args, agy, level, why, version, global_note, release_src, digest, out):
                     if tail:
                         lines += ["   | " + t for t in tail.strip().splitlines()[-8:]]
                 else:
+                    ready = "tests/_browser-ready.ts, " if os.path.isfile(os.path.join(release, "skills", "new-website", "templates", "astro", "tests", "_browser-ready.ts")) else ""
                     less = " (less %s in UNFILLED_UNTIL_LAUNCH, which the template's test, run with it still listed, says has nothing left to fill)" % gone if gone else ""
-                    lines.append("6. Generated site build + tests:   %s — %s; package.json scripts and dependencies, playwright.config.ts, tests/_browser-ready.ts, tests/*.spec.ts%s and tests/_helpers.ts match the template (PAGES entries not checked)" % ("PASS" if ok_n else "FAIL", d_n, less))
+                    lines.append("6. Generated site build + tests:   %s — %s; package.json scripts and dependencies, playwright.config.ts, %stests/*.spec.ts%s and tests/_helpers.ts match the template (PAGES entries not checked)" % ("PASS" if ok_n else "FAIL", d_n, ready, less))
                     if tail:
                         lines += ["   | " + t for t in tail.strip().splitlines()[-8:]]
                     fails += [] if ok_n else ["build/tests"]

@@ -585,6 +585,8 @@ class TemplateContract(unittest.TestCase):
                 write(os.path.join(root, "playwright.config.ts"), "export default {};\n")
                 write(os.path.join(root, "tests", "_helpers.ts"), "// helpers\n")
             self.assertEqual(t.check_untouched(site, release), ([], None))
+            os.remove(os.path.join(tpl, "playwright.config.ts"))  # only the browser check may be missing
+            self.assertRaises(OSError, t.check_untouched, site, release)
 
 
 @unittest.skipUnless(HAVE_TOOLS, "needs git, node and npm")

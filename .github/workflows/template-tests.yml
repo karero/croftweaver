@@ -248,7 +248,7 @@ jobs:
       # wrangler deploy refuses to run beside Cloudflare's build output folder, and a dry run does not show it.
       - name: The build left no .cloudflare folder
         run: |
-          if [ ! -d dist ]; then echo "::error::no dist folder: this step must follow the suite's build, in the same folder"; exit 1; fi
+          if [ ! -d dist ]; then echo "::error::no dist folder: nothing was built in this folder"; exit 1; fi
           if [ -e .cloudflare ]; then echo "::error::the build left a .cloudflare folder; wrangler deploy and wrangler preview can refuse to run beside it"; exit 1; fi
       # Without a browser the suite must stop once, with the install command, and run no test.
       - name: No browser stops the suite with one message (tests/_browser-ready.ts)

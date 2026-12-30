@@ -1,11 +1,12 @@
 // Tests for the starter's tests/_browser-ready.ts, run by `playwright test` on the shipped config without
-// its web server: when the check must stay out. The stop itself is a step of template-tests.yml.
+// its web server: when the check stays out, and that it launches as the tests do. The stop itself is a
+// step of template-tests.yml.
 // Needs the starter's node_modules and its Chromium (`npx playwright install chromium`); macOS or Linux:
 //   MAKE_ICONS_NODE_MODULES=<the starter's node_modules> node --test skills/new-website/scripts/tests/browser-ready.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -24,11 +25,12 @@ const OPENS_A_PAGE = "import { test } from '@playwright/test';\ntest('opens a pa
 const NO_PAGE = "import { test } from '@playwright/test';\ntest('opens no page', () => {});\n";
 
 // Runs one spec with no pinned browser. `fallback` is the body of the cloud folder's browser file, or
-// none; `override` is added to the shipped config.
+// none; `override` is added to the shipped config. A fallback may note each start in $STARTS.
 function run(spec, { fallback, override = '' }) {
   const root = mkdtempSync(path.join(tmpdir(), 'pwready-'));
   const site = path.join(root, 'site');
   const cloud = path.join(root, 'cloud');
+  const starts = path.join(root, 'starts');
   mkdirSync(path.join(site, 'tests'), { recursive: true });
   for (const file of ['playwright.config.ts', 'package.json', path.join('tests', '_browser-ready.ts')]) {
     cpSync(path.join(TEMPLATE, file), path.join(site, file));
@@ -46,9 +48,10 @@ export default { ...base, webServer: undefined, retries: 0, ${override} };
     chmodSync(shell, 0o755);
   }
   const r = spawnSync(process.execPath, [path.join(NODE_MODULES, '@playwright', 'test', 'cli.js'), 'test', '-c', 'run.config.ts'],
-    { cwd: site, encoding: 'utf8', env: { ...process.env, CI: '', PLAYWRIGHT_BROWSERS_PATH: path.join(root, 'none'), SITE_TEST_CLOUD_BROWSERS: cloud } });
+    { cwd: site, encoding: 'utf8', env: { ...process.env, CI: '', PLAYWRIGHT_BROWSERS_PATH: path.join(root, 'none'), SITE_TEST_CLOUD_BROWSERS: cloud, STARTS: starts } });
+  const launches = existsSync(starts) ? readFileSync(starts, 'utf8').trim().split('\n') : [];
   rmSync(root, { recursive: true, force: true });
-  return { status: r.status, out: r.stdout + r.stderr };
+  return { status: r.status, out: r.stdout + r.stderr, launches };
 }
 
 const posix = { skip: process.platform === 'win32' && 'the fallback browser is a shell script' };
@@ -63,7 +66,17 @@ test('a browser that is there but cannot start gets Playwright\'s error, not the
   const r = run(OPENS_A_PAGE, { fallback: 'exit 1' });
   assert.equal(r.status, 1, r.out);
   assert.match(r.out, /browserType\.launch:/);
+  assert.match(r.out, /1 failed/); // the test ran and reported it, not the check
   assert.doesNotMatch(r.out, /so no test ran/);
+});
+
+test('`use.headless` wins over launchOptions.headless, for the check as for the tests', posix, () => {
+  const r = run(OPENS_A_PAGE, {
+    fallback: 'echo "$*" >> "$STARTS"; exit 1',
+    override: 'use: { ...base.use, headless: false, launchOptions: { ...base.use.launchOptions, headless: true } }',
+  });
+  assert.equal(r.launches.length, 2, r.out); // the check, then the test
+  for (const args of r.launches) assert.doesNotMatch(args, /--headless/);
 });
 
 test('a first project that is not Chromium is not asked for Chromium', () => {
