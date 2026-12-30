@@ -61,6 +61,8 @@ Not every study behind this skill's platform-ranking-factors data and citation-s
 
 The worked content-pattern examples in [references/content-patterns.md](references/content-patterns.md) (Definition Block, Step-by-Step Block, Statistic/Expert Quote/Authoritative Claim blocks, etc.) are structural templates, and the structure does generalize across languages — only the example wording shown is English. Don't read the English wording as meaning the patterns themselves are English-only.
 
+ChatGPT sometimes searches in English for a question asked in another language. One vendor, [Peec AI](https://peec.ai/blog/chatgpt-searches-in-english-even-when-you-don-t) (read 2026-12-29), counted at least one English search in 26% of ChatGPT's answers to non-English questions in November 2026, down from 94% in January; for German it was 22%. The figure moves fast, so check the page before quoting it. Consider an English version when the business also wants customers who read English. For a purely local business this effect alone is no reason to add one: we found no test showing that English pages get small local businesses cited more.
+
 ### Key Difference from Traditional SEO
 
 Traditional SEO gets you ranked. AI SEO gets you **cited**.
@@ -71,6 +73,7 @@ Google says a page must be indexed and eligible to be shown in Google Search wit
 - AI Overviews appear on about 45% of the queries BrightEdge tracks ([BrightEdge](https://www.brightedge.com/resources/weekly-ai-search-insights/ai-overviews-one-year-presence-size-citing), late 2025)
 - When an AI Overview appears, the top-ranked page gets about 58% fewer clicks ([Ahrefs](https://ahrefs.com/blog/ai-overviews-reduce-clicks-update/), desktop, 300,000 keywords, December 2025 against December 2023)
 - In one vendor's study of over 500 queries about finding and comparing brands before buying (the categories and examples it names are business software, such as "best HR software"), tested with GPT-5, Claude Sonnet 4.5 and Perplexity Sonar, 85% of brand mentions cited third-party sites and about 13% the brand's own site ([AirOps](https://airops.com/report/the-influence-of-offsite-signals-in-ai-search), October 2025)
+- Local searches look different. BrightLocal, which sells local SEO tools, ran about 200,000 local searches that named no business through ChatGPT, AI Mode and AI Overviews: 42% of the citations went to business websites (any business's, not only the owner's own) and about 29% to Google Business Profile ([study](https://www.brightlocal.com/research/local-ai-visibility-study/), November 2026; the locations are in the [US, UK and Australia](https://www.brightlocal.com/resources/ai-directory-sources/); both read 2026-12-29). We found no comparable figure for German-speaking countries
 - In the Princeton GEO study, adding citations, quotations or statistics raised a source's visibility in AI answers by 27-41% on the paper's word-count measure and 13-28% on its subjective-impression measure (its text rounds these to 30-40% and 15-30%; [GEO paper](https://arxiv.org/abs/2311.09735), tested on the authors' own simulated engine, not on Google). The gains were measured on pages already given to the engine (see [What the 2026 studies found](#what-the-2026-studies-found))
 
 #### What the 2026 studies found
@@ -79,6 +82,13 @@ Two 2026 studies put being found ahead of what is on the page. Both are preprint
 
 - [Chen & Koudas](https://arxiv.org/abs/2610.15033) (October 2026; read in full on 2026-11-10) followed 158,099 answers that ChatGPT, Gemini and Perplexity gave through their APIs (not the apps people use) over 90 days, to English commercial questions about the US market: one set written for an internet provider, one for a small B2B software vendor. Comparing pages of the same website, a paragraph that answers the question went with more citations from each engine, and a title that does went with more from Gemini and Perplexity but not from ChatGPT, which rewrites a question into its own searches. FAQ blocks, structured data, summary boxes and page speed went with more citations only when different websites were compared, not between pages of one site. When the authors replayed the questions through ChatGPT's API, every page it cited was one its own search had retrieved, and which pages that search found explained 32% of the differences in citations between pages of a website, all page features together 2.8%. In that replay, at equal search rank, author boxes, FAQ blocks and schema markup went with slightly fewer citations. Little-known vendors were named mainly when a page on another site that the engine cited named them. These citation and retrieval findings are associations, not experiments, and an engine's API need not behave like its app.
 - [Martinez](https://arxiv.org/abs/2607.14035) (July 2026; its summary and two passages read on 2026-11-10) reviewed 45 studies published from November 2023 to July 2026. The 2023 GEO paper's gains (the table in Pillar 2) were measured with the page already in front of the engine, and no technique reviewed showed a stable, long-term, cross-platform causal effect on being found or on what readers do next. Relevance to the question was among the most reproducible levers.
+
+On page features the evidence conflicts. Two companies that sell SEO software published studies in 2026 (both read 2026-12-29):
+
+- [SISTRIX](https://www.sistrix.de/news/citation-worthiness-studie-2026/) (October 2026) paired 48,527 pages that ChatGPT, AI Mode or AI Overviews cited in Germany, Austria and Switzerland with an uncited page of the same domain. Pages with a table of contents were cited 1.7 times as often, with Article schema 1.6 times and with FAQ schema 1.5 times. Chen & Koudas found no such difference within a site for FAQ blocks or structured data. SISTRIX's figures are associations too.
+- [Ahrefs](https://ahrefs.com/blog/schema-ai-citations/) (May 2026) followed 1,885 pages that added schema against 4,000 matched pages that did not. Against those, citations showed no clear change in ChatGPT or AI Mode and fell 4.6% in AI Overviews. Every page already had at least 100 AI Overview citations, so it says nothing about pages not cited yet.
+
+Use these features where they help a reader, and don't promise that they raise citations.
 
 So ordinary SEO is still the base, and the first job is a page the engine's search finds: for each question that matters, a page whose title and a paragraph answer it in the words a customer would use. Engines match by meaning, so you don't need a page for every phrasing ([Google's guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) says the same). For a little-known business, being named on other sites (Pillar 3) is part of being found. Pillars 1 and 2 are about a page once it is found.
 
@@ -217,7 +227,8 @@ Give a reader, human or machine, reasons to trust the page. Build citation-worth
 - Author bios with relevant expertise
 
 **Freshness signals**
-- "Last updated: [date]" prominently displayed
+- "Last updated: [date]" prominently displayed, and true: change the date only when the content really changed, and after a big change say what changed. Google counts changing dates to make pages seem fresh, without substantial changes to the content, among its warning signs ([Google](https://developers.google.com/search/docs/fundamentals/creating-helpful-content), read 2026-12-29)
+- Don't re-date unchanged pages because a test says it works. In one vendor's test ([Otterly](https://otterly.ai/blog/publication-date-ai-citations-experiment/), September 2026) 10 of its own pages got 31.5% more AI citations in the 30 days after only the date changed, but it had just two comparison pages, citations fell in Google's AI Mode and Gemini, and Otterly itself advises against re-dating pages without reviewing them
 - Refresh content on a regular schedule, for example quarterly for competitive topics (in one study ChatGPT cited pages updated within three months more often, 6.0 against 3.6 citations on average; [SE Ranking](https://seranking.com/blog/chatgpt-citation-factors/), a correlation, not a tested cause)
 - Current year references and recent statistics
 - Remove or update outdated information
@@ -232,7 +243,7 @@ E-E-A-T is a Google Search idea: Google says its systems look for signs of exper
 
 ### Pillar 3: Presence — Be Where AI Looks
 
-AI answers cite more than your own website, so be present where they look. One measurement is the AirOps figure under "Critical stats" above: in one vendor's study of over 500 queries about finding and comparing brands before buying, 85% of brand mentions cited third-party sites and about 13% the brand's own site. The categories it names are business software, so for other trades read it as a direction, not a share to expect.
+AI answers cite more than your own website, so be present where they look. One measurement is the AirOps figure under "Critical stats" above: in one vendor's study of over 500 queries about finding and comparing brands before buying, 85% of brand mentions cited third-party sites and about 13% the brand's own site. The categories it names are business software, so for other trades read it as a direction, not a share to expect. For a local business, start from the BrightLocal figures in the same list: business websites and Google Business Profile were both cited often. So look after both: a clear website of its own, and a complete Google Business Profile and directory entries (the **business-listings-setup** skill).
 
 **Places worth being present:**
 - Wikipedia (7.8% of the ChatGPT citations Profound counted; [Profound](https://www.tryprofound.com/blog/ai-platform-citation-patterns), 680 million citations across ChatGPT, Google AI Overviews and Perplexity, August 2024 to June 2025)
@@ -459,7 +470,7 @@ OpenRouter a week's run cost about 0.72 US dollars per site (the Costs section o
 ## Common Mistakes
 
 - **Ignoring AI search entirely** — AI Overviews showed on about 45% of the queries BrightEdge tracked in late 2025
-- **Tuning a page no engine finds** — The GEO gains were measured on pages the engine already had, and in a 2026 study (a preprint) FAQ blocks and schema went with more citations only across websites, not within one, and with slightly fewer at equal search rank. Start with a page whose title and a paragraph answer the question (see [What the 2026 studies found](#what-the-2026-studies-found))
+- **Tuning a page no engine finds** — The GEO gains were measured on pages the engine already had, and in a 2026 study (a preprint) FAQ blocks and schema went with more citations only across websites, not within one, and with slightly fewer at equal search rank; another 2026 study did find more within one. Start with a page whose title and a paragraph answer the question (see [What the 2026 studies found](#what-the-2026-studies-found))
 - **Treating AI SEO as separate from SEO** — Good traditional SEO is the foundation; AI SEO adds structure and authority on top
 - **Writing for AI, not humans** — Write for the reader first: content that reads like it was written to game an algorithm is hard to trust
 - **No freshness signals** — Show when content was last updated, and update it (see the freshness note in Pillar 2)
