@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Warn-only outgoing-link liveness check. Fetches every external link in the built
 # site and prints a grouped report. It NEVER fails the build over what it finds (exits 0) — link
-# rot depends on third-party uptime and bot policies, which must not gate a deploy. Only a
-# build it cannot audit (the auto-build fails, or dist/ holds no page) stops it with exit 1.
+# rot depends on third-party uptime and bot policies, which must not gate a deploy. It exits 1 when
+# it cannot audit: no git repository, two different site: hosts, or no built page.
 # The hard gate is tests/links.spec.ts (offline, blocks known-dead domains). This is
 # the network-dependent complement, the script form of the `outgoing-link-audit`
 # skill, used for the pre-launch warning and the monthly scheduled run.
 #
 # Usage: bash scripts/check_external_links.sh   (builds if dist/ is missing)
 # Portable to macOS bash 3.2 (no mapfile / no set -u).
-cd "$(git rev-parse --show-toplevel)" || exit 0
+# Outside a git repository `cd ""` would carry on wherever it was started (bash 3.2) or fail (bash 5).
+TOP="$(git rev-parse --show-toplevel)" && cd "$TOP" \
+  || { echo "✗ not inside a git repository — cannot find the site. Run this from the site's folder (git init it first)." >&2; exit 1; }
 
 if [ ! -d dist ] && ! npm run build >/dev/null 2>&1; then
   echo "✗ build failed — cannot audit links against a missing/partial dist/. Fix the build (npm run build), then re-run." >&2
@@ -23,8 +25,14 @@ fi
 # Own production host, derived from `site:` in astro.config.mjs so this stays
 # domain-agnostic across sites, in lower case. Falls back to matching nothing if unset.
 # The key must start its name (`website:` is another key), read as bytes, as in scripts/ship.sh.
-SITE_HOST=$(export LC_ALL=C; hi=$'\200-\377'; ws=$'\302\240|\357\273\277|\341\232\200|\342\200[\200-\212\250\251\257]|\342\201\237|\343\200\200'; grep -oE "(^|[^[:alnum:]_\$.$hi-]|$ws)site:[[:space:]]*['\"]https?://[^'\"]+" astro.config.mjs 2>/dev/null \
-  | tr 'A-Z' 'a-z' | sed -E "s#.*://(www\.)?##; s#^(\[[^]]*\]|[^/:]*).*#\1#" | head -1)
+# A line that starts with // is skipped, so an old address kept in a comment is not read.
+SITE_HOST=$(export LC_ALL=C; hi=$'\200-\377'; ws=$'\302\240|\357\273\277|\341\232\200|\342\200[\200-\212\250\251\257]|\342\201\237|\343\200\200'; sed -E '/^[[:space:]]*\/\//d' astro.config.mjs 2>/dev/null \
+  | grep -oE "(^|[^[:alnum:]_\$.$hi-]|$ws)site:[[:space:]]*['\"]https?://[^'\"]+" \
+  | tr 'A-Z' 'a-z' | sed -E "s#.*://(www\.)?##; s#^(\[[^]]*\]|[^/:]*).*#\1#" | sort -u)
+if [ "$(printf '%s' "$SITE_HOST" | grep -c .)" -gt 1 ]; then
+  echo "✗ astro.config.mjs holds more than one site: address ($(printf '%s' "$SITE_HOST" | tr '\n' ' ')) — cannot tell which is this site's. Delete the other, or keep it on a line that starts with //." >&2
+  exit 1
+fi
 [ -n "$SITE_HOST" ] || SITE_HOST="__no_site_configured__"
 
 UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15"
@@ -33,11 +41,13 @@ UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15"
 # a[href] scope — excludes <link rel="dns-prefetch"> resource hints, which 404 on the
 # bare host but aren't navigable links). Decode &#x26; and &amp; to &, drop our own domain
 # (hosts compared as lower-case plain strings, as in check_internal_links.sh).
+# The href may be double-quoted, single-quoted or unquoted (raw HTML); `data-href` is not one.
+HREF="href=(\"https?://[^\"]+\"|'https?://[^']+'|https?://[^[:space:]>\"']+)"
 URLS=()
 while IFS= read -r line; do URLS+=("$line"); done < <(
-  grep -rhoE '<a [^>]*href="https?://[^"]+"' dist --include='*.html' \
-    | grep -oE 'href="https?://[^"]+"' \
-    | sed -E 's/^href="//; s/"$//' \
+  grep -rhoE "<a ([^>]*[[:space:]\"'/])?$HREF" dist --include='*.html' \
+    | grep -oE "$HREF\$" \
+    | sed -E "s/^href=//; s/^[\"']//; s/[\"']\$//" \
     | SITE_HOST="$SITE_HOST" awk '{ h = $0; sub(/^[^:]*:\/\//, "", h); sub(/[\/?#].*/, "", h); h = tolower(h); sub(/^www\./, "", h); if (h ~ /^\[/) sub(/\].*/, "]", h); else sub(/:.*/, "", h); if (h != ENVIRON["SITE_HOST"]) print }' \
     | sed -E 's/&#x26;/\&/g; s/&amp;/\&/g' \
     | sort -u

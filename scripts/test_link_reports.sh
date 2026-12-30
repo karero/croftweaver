@@ -240,5 +240,85 @@ else
   fail "internal links, exempt page with inbound links: exit $rc, out: $out"
 fi
 
+# --- what the reports must not pass without checking -----------------------------------------
+# stops <label> — runs both reports from $S and checks each stops with exit 1, says $want and reports nothing.
+stops() {
+  local label="$1" sc o r
+  for sc in "$LS" "$IL"; do
+    o="$(cd "$S" && CURL_LOG="$T/curl.log" PATH="$T/stub:$PATH" GIT_CEILING_DIRECTORIES="$T" bash "$sc" 2>&1 </dev/null)"; r=$?
+    if [ "$r" -eq 1 ] && printf '%s' "$o" | grep -qF "$want" && ! printf '%s' "$o" | grep -q '^# '; then
+      ok "${sc##*/}: $label: exit 1, says so, prints no report"
+    else
+      fail "${sc##*/}: $label: exit $r, out: $o"
+    fi
+  done
+}
+
+# Outside a git repository: the old `cd "$(git rev-parse …)" || exit 0` passed or ran wherever it was.
+site nogit
+rm -rf "$S/.git"
+mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
+printf '<a href="https://a.invalid/p">a</a>\n' >"$S/dist/index.html"
+want='not inside a git repository'
+stops "no git repository"
+
+# A commented-out old address above the real one: the real one counts.
+site moved
+printf "export default {\n  // site: 'https://old.example',\n  site: 'https://example.com',\n};\n" >"$S/astro.config.mjs"
+mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
+printf '<a href="https://example.com/about">a</a><a href="https://old.example/x">o</a>\n' >"$S/dist/index.html"
+printf '<p>x</p>\n' >"$S/dist/about.html"
+run
+il
+if [ "$urls" = "https://old.example/x" ] && printf '%s' "$out" | grep -q 'ORPHANS.*(0)'; then
+  ok "a commented-out old site: is not read: the new host is the own one in both reports"
+else
+  fail "commented-out site:, curl was asked for [$urls], internal out: $out"
+fi
+
+# Two different hosts that are not on comment lines: which one is the site's cannot be told.
+site twohosts
+printf "/*\nsite: 'https://old.example',\n*/\nexport default { site: 'https://example.com' };\n" >"$S/astro.config.mjs"
+mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
+printf '<a href="https://example.com/about">a</a>\n' >"$S/dist/index.html"
+want='more than one site: address'
+stops "two different site: hosts"
+# The same host twice is no ambiguity.
+printf "export default { site: 'https://example.com', x: { site: 'https://www.example.com/' } };\n" >"$S/astro.config.mjs"
+run
+if [ "$rc" -eq 0 ] && [ -z "$urls" ]; then ok "the same host twice (www too) is one site"; else fail "same host twice: exit $rc, asked [$urls], out: $out"; fi
+
+# Single-quoted and unquoted href (raw HTML in a page) are links like any other; data-href is none.
+site quotes
+mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
+printf '%s\n' "<a href='/one'>1</a> <a href=/two>2</a> <a class=x href=\"https://example.com/three\">3</a>" \
+  "<a href='https://a.invalid/s'>s</a> <a href=https://a.invalid/b>b</a> <a data-href=\"https://a.invalid/data\">d</a>" >"$S/dist/index.html"
+for pg in one two three; do printf '<p>x</p>\n' >"$S/dist/$pg.html"; done
+run
+il
+if [ "$urls" = "$(printf 'https://a.invalid/b\nhttps://a.invalid/s')" ] && printf '%s' "$out" | grep -q 'ORPHANS.*(0)'; then
+  ok "single-quoted and unquoted href are read by both reports; data-href is not a link"
+else
+  fail "quoting: curl was asked for [$urls], internal out: $out"
+fi
+
+# What a real build emits (scripts/tests/fixtures/link-reports): Astro double-quotes a template's
+# attributes but leaves raw HTML, from set:html or markdown, single-quoted or unquoted. The first file's
+# links: /tpl-single, /tpl-bare, one external (beside a data-href), /set-html-single, /set-html-bare;
+# the second's: /md-single, /md-native (its unquoted one came out as text, so it is no link).
+FIXT="$HERE/tests/fixtures/link-reports"
+site capture
+mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
+cp "$FIXT/astro-7.5.3_set-html-links.html" "$S/dist/index.html" && cp "$FIXT/astro-7.5.3_markdown-raw-links.html" "$S/dist/md.html" \
+  || { echo "FAIL — could not copy the captured pages."; exit 1; }
+for pg in tpl-single tpl-bare set-html-single set-html-bare md-single md-native data-only; do printf '<p>x</p>\n' >"$S/dist/$pg.html"; done
+run
+il
+if [ "$urls" = "https://ext.invalid/tpl" ] && [ "$(printf '%s\n' "$orph" | grep '^/')" = "$(printf '/data-only\n/md')" ]; then
+  ok "a real build's pages: every quoting is read, data-href is not"
+else
+  fail "captured pages: curl was asked for [$urls], orphans: $orph"
+fi
+
 if [ "$fails" -ne 0 ]; then echo "$fails check(s) FAILED"; exit 1; fi
 echo "all checks passed"

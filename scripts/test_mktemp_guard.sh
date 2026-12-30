@@ -41,6 +41,7 @@ SCRIPTS=(
   scripts/test_config_lines.sh
   scripts/test_link_reports.sh
   scripts/test_site_readers.sh
+  scripts/test_team_setup_rulesets.sh
   scripts/test_orphan_exempt.sh
   scripts/check_cdpath_safe.sh
   scripts/test_clean_denylist.sh

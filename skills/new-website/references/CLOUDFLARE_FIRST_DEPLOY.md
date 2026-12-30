@@ -39,8 +39,9 @@ day the live `workers.dev` address stays off, and the site answers only at its P
 1. The domain is on Cloudflare already ("Going live" below if it is not). The script moves
    no domain.
 2. A token with the rows of the checklist's section 6, Account → Workers Scripts → Edit and
-   Zone → DNS → Edit among them; Zone Resources the one domain, Account Resources their own
-   account; an end date of tomorrow, a week at most, and no start date. The script refuses a
+   Zone → DNS → Edit among them; in the Zone policy **Specific zone** and the one domain, in the
+   Account policy their own account only; under **Token expiration** **7 days**, and no start
+   date. The script refuses a
    token with no end date, one that ends more than eight days ahead (a week, with a day's
    room: the dashboard sets an end date, not a time), one whose zones belong to more than one
    account, and one with DNS Edit in more than one zone (a token made for the account alone
@@ -228,10 +229,12 @@ time and no GitHub connection.
      rows **Zone → Workers Routes → Edit** and **SSL and Certificates → Edit**, scoped to
      the one zone (the rows the Workers Builds token needs for the same step, (B) below;
      not checked for this path). There is no Crawler Hints permission.
-  3. **Account Resources:** only the owner's account. **Zone Resources:** only the one target
-     zone (never "All zones"). If other Workers live in that account, Workers Scripts Edit
-     reaches every one of them: use a separate Cloudflare account for the site.
-  4. **Expiry:** an **End date ~1 week out**, so it dies on its own.
+  3. **Include** in the Account policy: only the owner's account. In the Zone policy:
+     **Specific zone** and the one target zone (never "All zones"). If other Workers live in
+     that account, Workers Scripts Edit reaches every one of them: use a separate Cloudflare
+     account for the site.
+  4. **Token expiration:** **7 days**, so it dies on its own (the page starts on No
+     expiration).
   5. Create → copy the token (**shown once**).
 
 ### Hand a token to the agent safely — never the repo
@@ -507,9 +510,9 @@ name zone rows (as seen on 2026-11-17; the old Create Custom Token step is gone)
 Permissions, only what the steps need: **Account › Cloudflare Pages › Edit** (a.k.a.
 `Pages Write`) to create the project, deploy, **and** attach a custom domain via the Pages REST
 API (`POST /accounts/{id}/pages/projects/{name}/domains`); **Zone › DNS › Edit**, scoped to
-the **one** zone, only if the flow also creates or changes DNS records itself. Account
-Resources: only the owner's account; Zone Resources: only the one target zone (never "All
-zones"). An **End date ~1 week out**. Provide it as a session env var, as in A. above.
+the **one** zone, only if the flow also creates or changes DNS records itself. **Include** in the
+Account policy: only the owner's account; in the Zone policy: **Specific zone** and the one
+target zone (never "All zones"). **Token expiration:** **7 days**. Provide it as a session env var, as in A. above.
 
 ```bash
 # 0. The account id, set the same way as the token. With a token, Wrangler may stop with

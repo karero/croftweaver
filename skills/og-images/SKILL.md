@@ -93,7 +93,7 @@ pip3 install Pillow
 ```
 
 On **Windows**, run authoring/build inside **WSL2** — the suite's recommended Windows
-environment (`SETUP.md`), where `python3` and the bash helpers all work. Running natively
+environment, where `python3` and the bash helpers all work. Running natively
 is fine too: `py -m pip install Pillow`, and `npm run og` already falls back `python3 → py
 -3 → python`.
 

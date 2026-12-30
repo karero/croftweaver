@@ -633,10 +633,10 @@ async function prepare(opts, io) {
   }
   const editable = zones.items.filter((z) => Array.isArray(z.permissions) && z.permissions.includes('#dns_records:edit'));
   if (!editable.length) {
-    throw new Stop(1, `This token lists ${zones.items.length} zone${zones.items.length === 1 ? '' : 's'}, none with DNS Edit. Make one with the row ${ROW.dns}, limited to the site's own zone (Zone Resources: your one domain; the checklist's section 6).`);
+    throw new Stop(1, `This token lists ${zones.items.length} zone${zones.items.length === 1 ? '' : 's'}, none with DNS Edit. Make one with the row ${ROW.dns}, limited to the site's own zone (in its Zone policy, Specific zone and your domain; the checklist's section 6).`);
   }
   if (editable.length > 1) {
-    throw new Stop(1, `This token has DNS Edit in ${editable.length} zones (${editable.map((z) => z.name).join(', ')}). Make one limited to the site's own zone (Zone Resources: your one domain): a token made for the account alone gets DNS Edit in every zone. A token narrowed just now may need a few minutes before Cloudflare shows the change: then run this again.`);
+    throw new Stop(1, `This token has DNS Edit in ${editable.length} zones (${editable.map((z) => z.name).join(', ')}). Make one limited to the site's own zone (in its Zone policy, choose Specific zone and your domain): a token made for the account alone gets DNS Edit in every zone. A token narrowed just now may need a few minutes before Cloudflare shows the change: then run this again.`);
   }
   const zone = editable[0];
   if (!(host === zone.name || host.endsWith(`.${zone.name}`))) {
@@ -785,7 +785,7 @@ async function setupStage(opts, io) {
     reportQuiet(say, lines, opts);
     sayAiNotes(say, lines);
     say('', workerWords(ctx, state));
-    say('Before you say yes: the token\'s Account Resources should name your one account. Its Workers permission reaches every Worker in that account.');
+    say('Before you say yes: the token\'s Account policy should include your one account only. Its Workers Scripts Edit row reaches every Worker in that account.');
     say('', `To go ahead, run the same command again with: --confirm ${code}`);
     return 3;
   }
