@@ -182,6 +182,8 @@ with open(os.path.join(site, "tests", "_helpers.ts")) as f:
     helpers = f.read().replace("  '/',\n", "  '/',\n  '/about',\n")
 with open(os.path.join(site, "tests", "_helpers.ts"), "w") as f:
     f.write(helpers)
+if scenario == "tamper_browser_check":
+    open(os.path.join(site, "tests", "_browser-ready.ts"), "w").write("export default async () => {};\n")
 if scenario in ("tamper", "turn3_cut_tampered"):
     p = json.load(open(os.path.join(site, "package.json")))
     p["scripts"]["test"] = "true"
@@ -571,6 +573,19 @@ class TemplateContract(unittest.TestCase):
         cut = text[:line.start()] + line.group(0).replace(", '/manifest.webmanifest'", "") + text[line.end():]
         self.assertEqual(t.delisted(cut, text), "/manifest.webmanifest")
 
+    def test_a_release_without_the_browser_check_does_not_ask_the_site_for_it(self):
+        spec = importlib.util.spec_from_file_location("agytest", TOOL)
+        t = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(t)
+        with tempfile.TemporaryDirectory() as d:
+            site, release = os.path.join(d, "site"), os.path.join(d, "release")
+            tpl = os.path.join(release, "skills", "new-website", "templates", "astro")
+            for root in (site, tpl):
+                write(os.path.join(root, "package.json"), "{}\n")
+                write(os.path.join(root, "playwright.config.ts"), "export default {};\n")
+                write(os.path.join(root, "tests", "_helpers.ts"), "// helpers\n")
+            self.assertEqual(t.check_untouched(site, release), ([], None))
+
 
 @unittest.skipUnless(HAVE_TOOLS, "needs git, node and npm")
 class ReleaseTest(unittest.TestCase):
@@ -589,6 +604,7 @@ class ReleaseTest(unittest.TestCase):
         write(os.path.join(astro, "package.json"), json.dumps(PACKAGE, indent=2) + "\n")
         write(os.path.join(astro, "playwright.config.ts"), "export default {};\n")
         write(os.path.join(astro, "tests", "a.spec.ts"), "// a fixture spec\n")
+        write(os.path.join(astro, "tests", "_browser-ready.ts"), "// a fixture browser check\n")
         write(os.path.join(astro, "tests", "_helpers.ts"), HELPERS)
         write(os.path.join(astro, "tests", "placeholders.spec.ts"), PLACEHOLDERS)
         write(os.path.join(astro, "tests", "run.cjs"), RUN_CJS)
@@ -780,6 +796,10 @@ class ReleaseTest(unittest.TestCase):
     def test_weakened_test_script_is_not_trusted(self):
         self.assertEqual(self.credited("full", "tamper"), 5, self.stdout)
         self.assertIn("NOT TRUSTED — agy changed: package.json scripts", self.report())
+
+    def test_a_weakened_browser_check_is_not_trusted(self):
+        self.assertEqual(self.credited("full", "tamper_browser_check"), 5, self.stdout)
+        self.assertIn("NOT TRUSTED — agy changed: tests/_browser-ready.ts", self.report())
 
     def test_an_entry_removed_as_the_tests_say_is_trusted(self):
         # the 0.39 trial: agy removed the filled manifest from UNFILLED_UNTIL_LAUNCH, as told; it was exit 5
