@@ -85,8 +85,8 @@ four then goes through the whole list.
 | `scripts/package.sh` | the script joins `REQUIRED`, beside new-website's SKILL.md, which now depends on it |
 
 **Run:** a scratch copy of this script, 38 lines, against `origin/main`'s skills. With each skill a
-link it copied 29, none of them a link; `diff -rq` against the source showed only the two test
-folders missing. From a plain tree, into a path with a space, with two optional names: 31. With
+link it copied 29, none of them a link; `diff -rq` of all 29 against the source showed only the two
+test folders missing. From a plain tree, into a path with a space, with two optional names: 31. With
 `website-qa` taken out of the install: exit 1, naming it; put back and run again: exit 0, 29.
 With `keystatic` for `keystatic-setup`, or two names quoted as one: exit 2, nothing copied.
 
@@ -100,8 +100,8 @@ next full Antigravity run shows it. If it refuses, skills are missing and that r
 - **1.2** The install lacks a skill: the step fails and names it.
 - **1.3** The assistant types an optional name wrong: refused, with the four valid names.
 - **1.4** The step is run again after a failure: it adds what is missing and keeps the rest.
-- **1.5** No skill the script copies, and none that a refresh replaces, has its test folder. A change
-  inside those folders alone is not reported as an update.
+- **1.5** `website-motion/tests` and `website-brand-kit/scripts/tests` are in no copy the script makes
+  and in none that a refresh replaces. A change inside those two alone is not reported as an update.
 - **1.6** The assistant ignores the script and types its own `cp`: the release test still fails,
   on a missing skill or on leftover test files.
 
@@ -116,7 +116,7 @@ All in `scripts/test_whats_new_removed_skill.sh`, unless named. It runs in `make
 | A link in the destination exits 1; a wrong optional name, and two names quoted as one, exit 2 and copy nothing | the site's repository holds a link into one person's computer; a site goes without the Keystatic skill its owner chose |
 | A second run after a failure completes the set and leaves an edited `SKILL.md` as it was | a retry overwrites an owner's edit |
 | The two `LEFT_BEHIND` lines are equal; both folders are absent after a copy and after a refresh; a change inside either alone is not reported | a refresh brings back what the scaffold left out, or tells owners to refresh for nothing. The test that makes the removal fail stays as it is: both folders go through the same loop |
-| No `.md` file in the copied `website-motion` names `fixture.spec.ts` or `motion-fixture` | one of these two mentions comes back. It does not find a mention in other words |
+| No `.md` file in the copied `website-motion` names `fixture.spec.ts` or `motion-fixture` | one of these two mentions comes back. It does not find a mention in other words, or in the skill's scripts |
 | `scripts/tests/test_antigravity_release_test.py`: names come from the script; a missing skill fails; leftover test files fail; an older release's block is still read | the release test passes a site that is incomplete |
 
 ### Rollback and existing sites
@@ -212,7 +212,7 @@ site has nothing to do; to have the check, it takes `playwright.config.ts` and
 paths; its line for the config will say "take it together with `tests/_browser-ready.ts`". A site
 that takes only the config gets the loud error above.
 
-## Part 3: CI fails if the build leaves a `.cloudflare/` folder
+## Part 3: CI fails if a build leaves a `.cloudflare/` folder
 
 ### What and why
 
@@ -248,10 +248,16 @@ which has just built the site:
     if [ -e .cloudflare ]; then echo "::error::the build left a .cloudflare folder; wrangler deploy and wrangler preview can refuse to run beside it"; exit 1; fi
 ```
 
-The first line makes a misplaced step fail; without it, the check would pass in any other folder.
+The first line makes the step fail in a folder without a build; without it, the check would pass there.
 
-And one comment line at the dry run in `test_keystatic_github.sh`: it is also CI's only check that
-Wrangler accepts the starter as plain files, so it must not go when that test is trimmed.
+And in `scripts/test_keystatic_github.sh`:
+
+- One line after `npm run verify`, beside "there is no dist/server": the same check on a site with
+  Keystatic's GitHub mode. That site is built by Cloudflare's own Astro adapter, which the starter
+  does not have, and its dry run passes beside the folder too. **Run,** in a scratch copy of that
+  test: no folder after the build today; with a file put there, the line fails and the dry run passes.
+- One comment line at the last dry run: it is also CI's only check that Wrangler accepts the starter
+  as plain files, so it must not go when that test is trimmed.
 
 A second dry run in this step would cost a second or so and add little: the same Wrangler, and a
 `wrangler.jsonc` that test has edited and put back.
@@ -261,7 +267,8 @@ A second dry run in this step would cost a second or so and add little: the same
 
 ### Scenarios
 
-- **3.1** An Astro update starts writing `.cloudflare/`: its pull request is red, with the reason.
+- **3.1** An update makes the build of the starter, or of a site with Keystatic's GitHub mode, write
+  `.cloudflare/`: its pull request is red, with the reason.
 - **3.2** A Wrangler update rejects the starter's config: red, from the dry run that is there today.
 - **3.3** Nothing changed: green, no secret used.
 
@@ -269,11 +276,12 @@ A second dry run in this step would cost a second or so and add little: the same
 
 The step is itself the test, so the builder shows that it can fail, and quotes the output in the pull
 request: in a built starter with `.cloudflare/output/v1/` holding a file (must exit 1), in one without
-(must exit 0), and in a folder with no `dist/` (must exit 1). **Run** as a scratch script: 1, 0, 1. Without the step, the table above is what happens: CI green, owners stopped.
+(must exit 0), and in a folder with no `dist/` (must exit 1). **Run** as a scratch script: 1, 0, 1.
+The Keystatic line is shown to fail the same way, with a file put in the folder. Without the step, the table above is what happens: CI green, owners stopped.
 
 ### Rollback and existing sites
 
-Remove the step. It lives in the toolkit's CI only, so existing sites have nothing to do.
+Remove the step and the Keystatic line. Both live in the toolkit's CI only, so existing sites have nothing to do.
 
 ## Building it
 
