@@ -2,9 +2,10 @@
 # Warn-only INTERNAL-link audit. Builds the inbound-link graph of the site and prints
 # which pages are ORPHANED (no internal link points at them — invisible to crawlers and
 # browsing humans) or THIN (a single inbound link, usually just the nav/footer, no
-# contextual in-body link). It never fails on link FINDINGS (orphan/thin pages → exit 0);
-# only a broken auto-build (it can't audit a missing/partial dist/), a failed mktemp, a missing
-# scripts/orphan-exempt.mjs or node, or a bad line in orphan-exempt.txt exits non-zero.
+# contextual in-body link). It never fails on link FINDINGS (orphan/thin pages → exit 0); it
+# exits non-zero when it cannot audit: no git repository, two different site: hosts, a broken
+# auto-build, a failed mktemp, a missing scripts/orphan-exempt.mjs or node, or a bad line in
+# orphan-exempt.txt.
 # It's the judgment-side sweep, the script form of the `internal-link-audit` skill.
 #
 # The HARD gate is tests/orphans.spec.ts (offline, in CI): it fails if any page is
@@ -13,7 +14,9 @@
 #
 # Usage: bash scripts/check_internal_links.sh   (builds if dist/ is missing)
 # Portable to macOS bash 3.2 (no mapfile / no set -u).
-cd "$(git rev-parse --show-toplevel)" || exit 0
+# Outside a git repository `cd ""` would carry on wherever it was started (bash 3.2) or fail (bash 5).
+TOP="$(git rev-parse --show-toplevel)" && cd "$TOP" \
+  || { echo "✗ not inside a git repository — cannot find the site. Run this from the site's folder (git init it first)." >&2; exit 1; }
 
 # orphan-exempt.txt is read by node, through the module the spec uses too. Check both first, before
 # any build: an existing dist/ is never rebuilt, so nothing else would show that node is missing.
@@ -42,8 +45,14 @@ fi
 # Own production host, derived from `site:` in astro.config.mjs so this stays
 # domain-agnostic. An absolute link to this host counts as internal, same as the tests.
 # The key must start its name (`website:` is another key), read as bytes, as in scripts/ship.sh.
-SITE_HOST=$(export LC_ALL=C; hi=$'\200-\377'; ws=$'\302\240|\357\273\277|\341\232\200|\342\200[\200-\212\250\251\257]|\342\201\237|\343\200\200'; grep -oE "(^|[^[:alnum:]_\$.$hi-]|$ws)site:[[:space:]]*['\"]https?://[^'\"]+" astro.config.mjs 2>/dev/null \
-  | sed -E "s#.*://(www\.)?##; s#/.*##" | tr 'A-Z' 'a-z' | head -1)
+# A line that starts with // is skipped; an old address in a trailing or /* */ comment is read.
+SITE_HOST=$(export LC_ALL=C; hi=$'\200-\377'; ws=$'\302\240|\357\273\277|\341\232\200|\342\200[\200-\212\250\251\257]|\342\201\237|\343\200\200'; sed -E '/^[[:space:]]*\/\//d' astro.config.mjs 2>/dev/null \
+  | grep -oE "(^|[^[:alnum:]_\$.$hi-]|$ws)site:[[:space:]]*['\"]https?://[^'\"]+" \
+  | tr 'A-Z' 'a-z' | sed -E "s#.*://(www\.)?##; s#/.*##" | sort -u)
+if [ "$(printf '%s' "$SITE_HOST" | grep -c .)" -gt 1 ]; then
+  echo "✗ astro.config.mjs holds more than one site: address ($(printf '%s' "$SITE_HOST" | tr '\n' ' ')) — cannot tell which is this site's. Delete the other." >&2
+  exit 1
+fi
 [ -n "$SITE_HOST" ] || SITE_HOST="__no_site_configured__"
 
 # dist/<name>.html  ->  /<name>   (build.format:'file');  dist/index.html -> /

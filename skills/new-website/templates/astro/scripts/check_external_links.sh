@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Warn-only outgoing-link liveness check. Fetches every external link in the built
 # site and prints a grouped report. It NEVER fails the build over what it finds (exits 0) — link
-# rot depends on third-party uptime and bot policies, which must not gate a deploy. Only a
-# build it cannot audit (the auto-build fails, or dist/ holds no page) stops it with exit 1.
+# rot depends on third-party uptime and bot policies, which must not gate a deploy. It exits 1 when
+# it cannot audit: no git repository, two different site: hosts, or no built page.
 # The hard gate is tests/links.spec.ts (offline, blocks known-dead domains). This is
 # the network-dependent complement, the script form of the `outgoing-link-audit`
 # skill, used for the pre-launch warning and the monthly scheduled run.
 #
 # Usage: bash scripts/check_external_links.sh   (builds if dist/ is missing)
 # Portable to macOS bash 3.2 (no mapfile / no set -u).
-cd "$(git rev-parse --show-toplevel)" || exit 0
+# Outside a git repository `cd ""` would carry on wherever it was started (bash 3.2) or fail (bash 5).
+TOP="$(git rev-parse --show-toplevel)" && cd "$TOP" \
+  || { echo "✗ not inside a git repository — cannot find the site. Run this from the site's folder (git init it first)." >&2; exit 1; }
 
 if [ ! -d dist ] && ! npm run build >/dev/null 2>&1; then
   echo "✗ build failed — cannot audit links against a missing/partial dist/. Fix the build (npm run build), then re-run." >&2
@@ -23,8 +25,14 @@ fi
 # Own production host, derived from `site:` in astro.config.mjs so this stays
 # domain-agnostic across sites, in lower case. Falls back to matching nothing if unset.
 # The key must start its name (`website:` is another key), read as bytes, as in scripts/ship.sh.
-SITE_HOST=$(export LC_ALL=C; hi=$'\200-\377'; ws=$'\302\240|\357\273\277|\341\232\200|\342\200[\200-\212\250\251\257]|\342\201\237|\343\200\200'; grep -oE "(^|[^[:alnum:]_\$.$hi-]|$ws)site:[[:space:]]*['\"]https?://[^'\"]+" astro.config.mjs 2>/dev/null \
-  | tr 'A-Z' 'a-z' | sed -E "s#.*://(www\.)?##; s#^(\[[^]]*\]|[^/:]*).*#\1#" | head -1)
+# A line that starts with // is skipped; an old address in a trailing or /* */ comment is read.
+SITE_HOST=$(export LC_ALL=C; hi=$'\200-\377'; ws=$'\302\240|\357\273\277|\341\232\200|\342\200[\200-\212\250\251\257]|\342\201\237|\343\200\200'; sed -E '/^[[:space:]]*\/\//d' astro.config.mjs 2>/dev/null \
+  | grep -oE "(^|[^[:alnum:]_\$.$hi-]|$ws)site:[[:space:]]*['\"]https?://[^'\"]+" \
+  | tr 'A-Z' 'a-z' | sed -E "s#.*://(www\.)?##; s#^(\[[^]]*\]|[^/:]*).*#\1#" | sort -u)
+if [ "$(printf '%s' "$SITE_HOST" | grep -c .)" -gt 1 ]; then
+  echo "✗ astro.config.mjs holds more than one site: address ($(printf '%s' "$SITE_HOST" | tr '\n' ' ')) — cannot tell which is this site's. Delete the other." >&2
+  exit 1
+fi
 [ -n "$SITE_HOST" ] || SITE_HOST="__no_site_configured__"
 
 UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15"

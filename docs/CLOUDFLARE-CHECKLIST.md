@@ -486,7 +486,8 @@ one with the same rows. Delete each token once its work is done. HSTS is not par
 a few days after go-live (section 2), with another token or by hand. Setting `CANONICAL_URL` waits too, until your own domain serves the site (section
 1).
 
-**Make the token.** My Profile → API Tokens → Create Token → Create Custom Token. Add these
+**Make the token.** My Profile → API Tokens → **Create Token**, then **Start from scratch** →
+**Start with an Account policy**, and **Add new policy** for a Zone policy. Add these
 permission rows, each set to **Edit** except the Zone → Read row (a read-only token can
 look but not change anything):
 
@@ -544,10 +545,12 @@ to off, the site's own file came back within seconds. A similar field,
 10400), and accepted it as `false`. The trial's record, with its captures by number, is in
 `docs/reviews/SKILL-PLAN-cloudflare-setup.md` ("Seen in the second trial").
 
-Then set **Zone Resources** to your one domain and **Account Resources** to your account
-only (Workers Scripts Edit covers every Worker in the account, so give a site that shares its account with other Workers a separate account). Set **TTL** to an end date of tomorrow, a week
-at most, with no start date: a start date in the future makes every call fail with
-"Authentication error". Create the token and copy it. Cloudflare shows it once.
+Then, next to **Include**, choose your account only in the Account policy (not All accounts),
+and **Specific zone** and your domain in the Zone policy (Workers Scripts Edit covers every Worker
+in the account, so give a site that shares its account with other Workers a separate account).
+Under **Token expiration** choose **7 days** (the page starts on No expiration). Give it no start
+date: a start date in the future makes every call fail with "Authentication error". Choose
+**Continue to summary**, then **Create Token**, and copy it. Cloudflare shows it once.
 
 **Hand it over safely.** The rules in `CLOUDFLARE_FIRST_DEPLOY.md` ("Assistant guardrails")
 hold here too. Tell your assistant you have the token. It shows you where to put it: an

@@ -94,6 +94,6 @@ Description: <the final meta description>
 
 <The full copy, section by section, exactly as it should appear: headings, paragraphs, lists, the
 FAQ under a heading called "FAQ", "Frequently asked questions", "Häufige Fragen" or "Häufig gestellte
-Fragen", one question per sub-heading.
+Fragen" (each may end in "(FAQ)"), one question per sub-heading.
 Links are [words](url). Write text that is part of the page's design (breadcrumbs, a byline, button
 labels) in the build, not here, and name those components with --skip when you run the text check.>

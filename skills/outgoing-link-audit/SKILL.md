@@ -27,20 +27,6 @@ add any newly-dead domain to the test) only after the user confirms.
 Monthly, or before a notable release / before launch. It hits third-party servers,
 so it is deliberately **not** part of CI (`npm test` must stay hermetic and offline).
 
-## Prerequisite: does the site even have external links?
-
-If the build has no outgoing anchors there is nothing to audit — say so and stop:
-
-```bash
-cd "$(git rev-parse --show-toplevel)"
-[ -d dist ] || npm run build >/dev/null
-SITE_HOST=$(grep -oE "site:[[:space:]]*['\"]https?://[^'\"]+" astro.config.mjs \
-  | sed -E "s#.*://(www\.)?##; s#/.*##" | head -1)
-grep -rhoE '<a [^>]*href="https?://[^"]+"' dist --include='*.html' \
-  | grep -oE 'href="https?://[^"]+"' | sed -E 's/^href="//; s/"$//' \
-  | grep -vE "://(www\.)?${SITE_HOST}(/|$|:)" | sort -u | wc -l
-```
-
 ## Shortcut: the shared script does steps 1–3
 
 `scripts/check_external_links.sh` already builds, extracts, fetches and prints the
@@ -50,9 +36,13 @@ grouped report (DEAD / REDIRECT / UNVERIFIED / OK). Run it first:
 bash scripts/check_external_links.sh
 ```
 
+The report's first line counts the distinct external links. With 0 there is nothing
+to audit — say so and stop.
+
 Then apply **judgment** to its output (the bit a script can't do — see the box in
-step 2) and do step 4 (fixes). The procedure below explains what the script does and
-is the manual fallback.
+step 2) and do step 4 (fixes). The procedure below explains what the script does. On a
+site without the script, take it from
+`skills/new-website/templates/astro/scripts/check_external_links.sh`.
 
 ## Procedure
 

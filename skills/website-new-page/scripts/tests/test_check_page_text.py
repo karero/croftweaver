@@ -486,6 +486,32 @@ class FaqHeadingNames(Base):
             code, out, _ = self.heading_changed(heading)
             self.assertEqual(code, 1, heading + out)
             self.assertIn("draft: 25 sentences, 0 FAQ;", out)
+            # Why: the schema differs only because the heading was not read, so say which are.
+            self.assertIn('HINT the draft has no FAQ question this script reads', out, heading)
+
+    def test_a_heading_ending_in_faq_in_brackets_opens_the_section(self):
+        # Why: "Häufig gestellte Fragen (FAQ)" is a common heading; unread, a page with no FAQ schema passed.
+        for heading in ("Häufig gestellte Fragen (FAQ)", "Frequently asked questions (FAQ)",
+                        "Häufige Fragen (FAQs)"):
+            code, out, err = self.heading_changed(heading)
+            self.assertEqual((code, err), (0, ""), heading + out)
+            self.assertIn("draft: 25 sentences, 2 FAQ;", out)
+            self.assertNotIn("HINT", out)
+        html = read(PAGE).replace(">Frequently asked questions<", ">Häufig gestellte Fragen (FAQ)<")
+        start = html.index('<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage"')
+        page = self.write("page.html", html[:start] + html[html.index("</script>", start) + 9:])
+        draft = self.changed_draft("## Frequently asked questions", "## Häufig gestellte Fragen (FAQ)")
+        code, out, _ = self.run_check(draft, page)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out.count("DIFFERENT FAQ schema: draft has"), 2)
+
+    def test_a_draft_and_page_with_no_faq_get_no_hint(self):
+        # Why: the hint is about a heading the script did not read, not a page with no FAQ.
+        code, out, _ = self.run_check(self.write("d.md", "## Draft\nTitle: T\nDescription: D\n\nHello.\n"),
+                                      self.write("p.html", "<title>T</title><meta name=\"description\" content=\"D\"><p>Other.</p>"),
+                                      [])
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("HINT", out)
 
 
 if __name__ == "__main__":

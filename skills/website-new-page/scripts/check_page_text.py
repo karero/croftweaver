@@ -249,8 +249,9 @@ def inline_md(text):
     return text
 
 
-# The headings that open a draft's FAQ section: English and German only.
-FAQ_HEADING = r"(?i)faqs?|frequently asked questions|häufige fragen|häufig gestellte fragen"
+# The headings that open a draft's FAQ section, English and German only; each may end in "(FAQ)".
+FAQ_HEADING = (r"(?i)(?:faqs?|frequently asked questions|häufige fragen|häufig gestellte fragen)"
+               r"(?:[ \t]*\(faqs?\))?")
 
 
 def draft_of(doc):
@@ -411,6 +412,10 @@ def main(argv):
           f"built: {sum(b_tally.values())} sentences, {len(b_faq)} FAQ in the schema")
     for d in diffs:
         print("  DIFFERENT " + d)
+    if b_faq and not d_faq:
+        print('  HINT the draft has no FAQ question this script reads: its section must be headed "FAQ", '
+              '"FAQs", "Frequently asked questions", "Häufige Fragen" or "Häufig gestellte Fragen" (each may '
+              'end in "(FAQ)" or "(FAQs)"), with one question per sub-heading')
     for s in changed:
         print(f'  CHANGED (in the draft, not in the page): "{s}"')
     for s in added:

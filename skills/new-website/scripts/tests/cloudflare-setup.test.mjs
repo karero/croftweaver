@@ -365,6 +365,19 @@ test('the fixture check catches what earlier versions let through, wherever it i
   }
 });
 
+// ================================================================ the token page's labels
+
+test('no doc or setup script names a label Cloudflare\'s token page no longer has', () => {
+  // Why: seen signed in on 2026-11-17, the page has an Account policy and a Zone policy with Include, and
+  // a Token expiration choice. A User sent to look for "Zone Resources" or "TTL" finds nothing.
+  const files = [CHECKLIST, path.join(HERE, '..', '..', 'references', 'CLOUDFLARE_FIRST_DEPLOY.md'), SCRIPT]
+    .filter((f) => existsSync(f)); // a copy of the skill outside the toolkit has no checklist
+  assert.ok(files.length >= 2);
+  for (const f of files) {
+    assert.doesNotMatch(readFileSync(f, 'utf8'), /(Zone|Account) Resources|\*\*TTL\*\*|End date|Create Token → Create Custom Token|Workers permission/, f);
+  }
+});
+
 // ================================================================ the checklist stays the one list
 
 test('decision 2: each line the script writes is the checklist\'s item, with its path, and its value is the checklist\'s', (t) => {
@@ -680,6 +693,7 @@ test('16: Google\'s TXT at the apex goes beside the SPF record, which stays; a s
     const q = await go(rec);
     assert.equal(q.code, 3, q.out);
     assert.match(q.out, /Write the record TXT lenas-backstube\.example → google-site-verification=made-up-code-for-lena, DNS only/);
+    assert.match(q.out, /the token's Account policy should include your one account only\. Its Workers Scripts Edit row reaches every Worker/);
     assert.match(q.out, /It goes beside the TXT records already there, which stay: "v=spf1 include:_spf\.example\.com ~all"/);
     const r = await go([...rec, '--confirm', codeOf(q)]);
     assert.equal(r.code, 0, r.out);
@@ -1126,7 +1140,7 @@ test('32: a finished setup: no write, no question, status 0', () =>
 
 test('33: a token with no end date, one reaching a second zone (on page 2), a refused verify, a refused zone list: refused before any write', async () => {
   const cases = [
-    [{ token: { status: 'active', expires_on: null } }, /no end date\. Make one with an end date/],
+    [{ token: { status: 'active', expires_on: null } }, /no end date\. Make one with 7 days under Token expiration/],
     [{ zones: [zone(), zone({ id: 'c0ffee00000000000000000000000003', name: 'lenas-cafe.example' })], perPage: { zones: 1, projects: 10, deployments: 25 } }, /has DNS Edit in 2 zones \(lenas-backstube\.example, lenas-cafe\.example\)\. Make one limited to the site's own zone.*may need a few minutes/],
     [{ refuse: { 'GET verify': 403 } }, /did not accept the token .*revoked, or not valid yet/],
     [{ refuse: { 'GET zones': 403 } }, /refused to list the token's zones .*Zone → Zone → Read/],
@@ -1225,7 +1239,7 @@ test('40: a token that ends in 30 days is refused: the checklist says a week at 
   scenario(freshState({ token: { status: 'active', expires_on: new Date(Date.now() + 30 * 86_400_000).toISOString() } }), async ({ api, go }) => {
     const r = await go();
     assert.equal(r.code, 1, r.out);
-    assert.match(r.out, /The checklist says a week at most/);
+    assert.match(r.out, /The checklist says a week at most: make one with 7 days under Token expiration/);
     onlyReads(api);
   }));
 
@@ -1375,7 +1389,7 @@ describe('TS: the setup stage, at a Worker', { concurrency: true }, () => {
     return scenario((h) => Object.assign(finishedState(h), { zones }), async ({ api, go }) => {
       const r = await go();
       assert.equal(r.code, 1, r.out);
-      assert.match(r.out, /This token has DNS Edit in 3 zones \(other-1\.example, other-2\.example, lenas-backstube\.example\)\. Make one limited to the site's own zone/);
+      assert.match(r.out, /This token has DNS Edit in 3 zones \(other-1\.example, other-2\.example, lenas-backstube\.example\)\. Make one limited to the site's own zone \(in its Zone policy, choose Specific zone and your domain\)/);
       assert.equal(writesOf(api).length, 0);
     });
   });

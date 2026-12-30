@@ -150,16 +150,18 @@ organization).
 For a two-stage site where only repository admins publish: on a personal account, the owner.
 **Required** before anyone gets Keystatic's browser editor there, together with the table's
 deletion and force-push rule (`keystatic-setup`, "A two-stage site"). Without the editor it
-is optional. Do not set it where a collaborator who is not an admin is to run `npm run ship`:
+is optional, and you can skip the pointer to `keystatic-setup`, a skill a site without browser
+editing may not have. Do not set it where a collaborator who is not an admin is to run `npm run ship`:
 by GitHub's documentation that push is refused. It is a rule of its own, beside the deletion
 and force-push rule above: an admin exception on that one would let the owner do both by
 accident.
 
 ```bash
-# Create only if no ruleset of that name exists yet.
-gh api "repos/$OWNER/$REPO/rulesets" --jq 'map(select(.name=="production: owner only")) | length'
-# 0 → create. Not 0 (a rule left "disabled" by the way back, say) → send the same body with
+# Creates only if no ruleset of that name exists yet (and not if the count could not be read).
+# Not 0 (a rule left "disabled" by the way back, say) → send the same body with
 # `-X PUT "repos/$OWNER/$REPO/rulesets/<id>"` instead. Either way, read it back.
+n=$(gh api "repos/$OWNER/$REPO/rulesets?per_page=100" --jq 'map(select(.name=="production: owner only")) | length')
+if [ "$n" = 0 ]; then
 gh api -X POST "repos/$OWNER/$REPO/rulesets" --input - <<'JSON'
 {
   "name": "production: owner only",
@@ -170,8 +172,11 @@ gh api -X POST "repos/$OWNER/$REPO/rulesets" --input - <<'JSON'
   "rules": [ { "type": "update" } ]
 }
 JSON
-# Read back every ruleset, so the table's deletion and force-push rule shows beside this one:
-for id in $(gh api "repos/$OWNER/$REPO/rulesets" --jq '.[].id'); do
+else
+  echo "Not created: expected 0 rulesets with this name, got: $n"
+fi
+# Read back every ruleset, so the deletion and force-push rule from the table shows beside this one:
+for id in $(gh api "repos/$OWNER/$REPO/rulesets?per_page=100" --jq '.[].id'); do
   gh api "repos/$OWNER/$REPO/rulesets/$id" \
      --jq '{id, name, enforcement, bypass_actors, conditions, current_user_can_bypass, rules: [.rules[].type]}'
 done
@@ -266,9 +271,10 @@ the CI job required to pass on an up-to-date branch, no force push, no deletion.
 `test` is the job id in the kit's `ci.yml`; use the job's `name:` instead if one is set.
 
 ```bash
-# Re-run safe: create only if no ruleset of that name exists yet.
-gh api "repos/$OWNER/$REPO/rulesets" --jq 'map(select(.name=="protect main")) | length'
-# 0 → create:
+# Re-run safe: creates only if no ruleset of that name exists yet (and not if the count could
+# not be read).
+n=$(gh api "repos/$OWNER/$REPO/rulesets?per_page=100" --jq 'map(select(.name=="protect main")) | length')
+if [ "$n" = 0 ]; then
 gh api -X POST "repos/$OWNER/$REPO/rulesets" --input - <<'JSON'
 {
   "name": "protect main",
@@ -289,7 +295,10 @@ gh api -X POST "repos/$OWNER/$REPO/rulesets" --input - <<'JSON'
   ]
 }
 JSON
-gh api "repos/$OWNER/$REPO/rulesets" --jq '.[] | "\(.name) \(.enforcement)"'
+else
+  echo "Not created: expected 0 rulesets with this name, got: $n"
+fi
+gh api "repos/$OWNER/$REPO/rulesets?per_page=100" --jq '.[] | "\(.name) \(.enforcement)"'
 ```
 **A ruleset that already exists is not proof.** A "protect main" left behind by an
 earlier attempt, or edited in the dashboard since, may be looser than the one above
@@ -297,7 +306,7 @@ earlier attempt, or edited in the dashboard since, may be looser than the one ab
 is not 0, read every one of them back (leftovers come in twos) and compare each with
 the JSON above, rule by rule:
 ```bash
-for id in $(gh api "repos/$OWNER/$REPO/rulesets" --jq '.[] | select(.name=="protect main") | .id'); do
+for id in $(gh api "repos/$OWNER/$REPO/rulesets?per_page=100" --jq '.[] | select(.name=="protect main") | .id'); do
   echo "== ruleset $id"
   gh api "repos/$OWNER/$REPO/rulesets/$id" \
      --jq '{enforcement, bypass_actors, conditions, rules: [.rules[] | {type, parameters}]}'

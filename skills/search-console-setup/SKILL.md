@@ -28,8 +28,8 @@ Bing's index fresh automatically.
 > `workers.dev` or `pages.dev` host as a property; they can't be indexed.
 >
 > **Human-in-the-loop:** creating the Google/Microsoft accounts and adding the DNS
-> record are actions only the owner can do (like the GitHub/Cloudflare accounts in
-> SETUP.md). The agent drafts the exact TXT value and the sitemap URL; the owner
+> record are actions only the owner can do (like creating the GitHub and Cloudflare
+> accounts). The agent drafts the exact TXT value and the sitemap URL; the owner
 > pastes/clicks.
 >
 > **The verification record can go in earlier.** A Domain property is verified by DNS

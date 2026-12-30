@@ -240,5 +240,51 @@ else
   fail "internal links, exempt page with inbound links: exit $rc, out: $out"
 fi
 
+# --- what the reports must not pass without checking -----------------------------------------
+# stops <label> <message> — runs both reports from $S; each must exit 1, say <message> and report nothing.
+stops() {
+  local label="$1" want="$2" sc o r
+  for sc in "$LS" "$IL"; do
+    o="$(cd "$S" && CURL_LOG="$T/curl.log" PATH="$T/stub:$PATH" GIT_CEILING_DIRECTORIES="$T" bash "$sc" 2>&1 </dev/null)"; r=$?
+    if [ "$r" -eq 1 ] && printf '%s' "$o" | grep -qF "$want" && ! printf '%s' "$o" | grep -q '^# '; then
+      ok "${sc##*/}: $label: exit 1, says so, prints no report"
+    else
+      fail "${sc##*/}: $label: exit $r, out: $o"
+    fi
+  done
+}
+
+# Outside a git repository: the old `cd "$(git rev-parse …)" || exit 0` passed or ran wherever it was.
+site nogit
+rm -rf "$S/.git"
+mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
+printf '<a href="https://a.invalid/p">a</a>\n' >"$S/dist/index.html"
+stops "no git repository" 'not inside a git repository'
+
+# A commented-out old address above the real one: the real one counts.
+site moved
+printf "export default {\n  // site: 'https://old.example',\n  site: 'https://example.com',\n};\n" >"$S/astro.config.mjs"
+mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
+printf '<a href="https://example.com/about">a</a><a href="https://old.example/x">o</a>\n' >"$S/dist/index.html"
+printf '<p>x</p>\n' >"$S/dist/about.html"
+run
+il
+if [ "$urls" = "https://old.example/x" ] && printf '%s' "$out" | grep -q 'ORPHANS.*(0)'; then
+  ok "a commented-out old site: is not read: the new host is the own one in both reports"
+else
+  fail "commented-out site:, curl was asked for [$urls], internal out: $out"
+fi
+
+# Two different hosts that are not on comment lines: which one is the site's cannot be told.
+site twohosts
+printf "/*\nsite: 'https://old.example',\n*/\nexport default { site: 'https://example.com' };\n" >"$S/astro.config.mjs"
+mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
+printf '<a href="https://example.com/about">a</a>\n' >"$S/dist/index.html"
+stops "two different site: hosts" 'more than one site: address'
+# The same host twice is no ambiguity.
+printf "export default { site: 'https://example.com', x: { site: 'https://www.example.com/' } };\n" >"$S/astro.config.mjs"
+run
+if [ "$rc" -eq 0 ] && [ -z "$urls" ]; then ok "the same host twice (www too) is one site"; else fail "same host twice: exit $rc, asked [$urls], out: $out"; fi
+
 if [ "$fails" -ne 0 ]; then echo "$fails check(s) FAILED"; exit 1; fi
 echo "all checks passed"
