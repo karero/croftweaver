@@ -177,7 +177,7 @@ setting, is in [What the skills run on your computer](docs/WHAT-THE-SKILLS-RUN.m
 
 ## What the directory plugin sends
 
-The Croftweaver plugin [listed in Anthropic's plugin directory](https://claude.ai/customize/plugins/id/50246c32-f120-48b1-a773-824fce0c0847%40anthropic-plugin-directory?via=directory) is a short version: one
+The Croftweaver plugin listed in Anthropic's plugin directory is a short version: one
 skill, a page of text that says what Croftweaver is and where to get it. It is text only: it
 holds no scripts, hooks or servers, installs nothing, and sends and stores nothing. Once you install Croftweaver itself, see
 [What leaves your computer](#what-leaves-your-computer) above.
@@ -245,6 +245,10 @@ claude plugin install croftweaver@croftweaver
 
 (The address is written out in full so that nothing needs a GitHub key.)
 
+These two commands install the full kit. Anthropic's plugin directory also lists a plugin
+called "Croftweaver", but that one can't build a website: it only explains what Croftweaver
+is and links to this page.
+
 Then go to step 3. As a plugin the skills carry its name in front
 (`/croftweaver:new-website`). You stay on the release you installed until you run
 `claude plugin update croftweaver@croftweaver`, or turn on auto-update for the marketplace
@@ -252,10 +256,6 @@ under `/plugin`; what lands on main between releases does not reach you. Use one
 with the plugin and a copy in `~/.claude/skills/` (from `npm create croftweaver` or
 `install.sh`), every skill is listed twice. The same holds in a site built with the suite,
 for the skills the site carries.
-
-Croftweaver is also listed in Anthropic's plugin directory. That plugin only explains
-Croftweaver and links here ([what it sends](#what-the-directory-plugin-sends)); the two
-commands above install the full kit.
 
 **As a Codex plugin**, also from release 0.32 on. The same repository is a Codex plugin
 marketplace:
