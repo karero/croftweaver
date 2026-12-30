@@ -51,10 +51,11 @@ bash "$SKILLS_ROOT"/new-website/scripts/copy-skills.sh "$PROJECT_SKILLS_DIR"
   folder there, then moves the skill into place. A copy that stops half-way is never mistaken for
   a skill.
 - A skill already in the site is kept and named, never overwritten. So a second run finishes a
-  first one that failed, and does not undo an owner's edit.
+  first one that failed, and does not undo an owner's edit. It also keeps the test folder in a copy
+  an older release made; the next refresh of that skill removes it.
 - It exits 1 and names each skill that is not in the site at the end, and each one that is a link
-  or has no `SKILL.md`. It refuses a name that is not one of the four optional ones before it
-  copies anything. On success it says how many of the skills asked for are in place.
+  or has no `SKILL.md`. It compares each name it is given with the four optional ones, one by
+  one, and refuses any other before it copies anything. On success it says how many of the skills asked for are in place.
 
 **Finding the suite** stays step 0's job in SKILL.md, which already sets `SKILLS_ROOT` for every
 install: `make install`'s links, the zip, Codex and Antigravity folders, and both plugins. The
@@ -80,14 +81,14 @@ four then goes through the whole list.
 | `skills/website-motion/SKILL.md` | two sentences name test files a site will no longer have; they say "the toolkit's own test" instead |
 | `README.md` ("One folder never reaches a site") | two folders |
 | `docs/WHAT-THE-SKILLS-RUN.md`, `new-website` | names the script; "29 skills" becomes "the skills a site keeps", so there is no count to go stale |
-| `scripts/test_mktemp_guard.sh`, `scripts/check_cdpath_safe.sh` | each guard fails on a shell script it does not know. The new one goes in `EXEMPT` ("set -e ends it on a failed mktemp") and in `NOT_RUN` (with no argument it only prints its usage) |
+| `scripts/test_mktemp_guard.sh`, `scripts/check_cdpath_safe.sh` | each guard fails on a shell script it does not know. The new one goes in the first's `EXEMPT` ("set -e ends it on a failed mktemp") and in the second's `NOT_RUN` (with no argument it only prints its usage) |
 | `scripts/package.sh` | the script joins `REQUIRED`, beside new-website's SKILL.md, which now depends on it |
 
-**Run:** a scratch copy of this script, 36 lines, against `origin/main`'s skills. With each skill a
+**Run:** a scratch copy of this script, 38 lines, against `origin/main`'s skills. With each skill a
 link it copied 29, none of them a link; `diff -rq` against the source showed only the two test
 folders missing. From a plain tree, into a path with a space, with two optional names: 31. With
 `website-qa` taken out of the install: exit 1, naming it; put back and run again: exit 0, 29.
-With `keystatic` for `keystatic-setup`: exit 2, nothing copied.
+With `keystatic` for `keystatic-setup`, or two names quoted as one: exit 2, nothing copied.
 
 **Not checked:** whether Antigravity runs the script under the release test's settings, which
 deny the `rm` command. The script has an `rm` inside, which Antigravity may or may not look at. The
@@ -99,10 +100,10 @@ next full Antigravity run shows it. If it refuses, skills are missing and that r
 - **1.2** The install lacks a skill: the step fails and names it.
 - **1.3** The assistant types an optional name wrong: refused, with the four valid names.
 - **1.4** The step is run again after a failure: it adds what is missing and keeps the rest.
-- **1.5** Neither a new site nor a refreshed one has the two test folders, and a change inside
-  them alone is not reported as an update.
+- **1.5** No skill the script copies, and none that a refresh replaces, has its test folder. A change
+  inside those folders alone is not reported as an update.
 - **1.6** The assistant ignores the script and types its own `cp`: the release test still fails,
-  on a missing skill or on a leftover test folder.
+  on a missing skill or on leftover test files.
 
 ### Tests
 
@@ -112,11 +113,11 @@ All in `scripts/test_whats_new_removed_skill.sh`, unless named. It runs in `make
 |---|---|
 | The call, taken from SKILL.md and run through an install of links, leaves every name in `ALWAYS` as a real folder with a `SKILL.md`; with the four optional names, those too | a wrong path in SKILL.md, or a listed skill that no longer exists, reaches the next new site |
 | The same call with `website-qa` removed from the install exits 1 and names it | the 0.42 bug again: a site lacks a skill and nothing says so |
-| A link in the destination exits 1; a wrong optional name exits 2 and copies nothing | the site's repository holds a link into one person's computer; a site goes without the Keystatic skill its owner chose |
+| A link in the destination exits 1; a wrong optional name, and two names quoted as one, exit 2 and copy nothing | the site's repository holds a link into one person's computer; a site goes without the Keystatic skill its owner chose |
 | A second run after a failure completes the set and leaves an edited `SKILL.md` as it was | a retry overwrites an owner's edit |
 | The two `LEFT_BEHIND` lines are equal; both folders are absent after a copy and after a refresh; a change inside either alone is not reported | a refresh brings back what the scaffold left out, or tells owners to refresh for nothing. The test that makes the removal fail stays as it is: both folders go through the same loop |
 | No `.md` file in the copied `website-motion` names `fixture.spec.ts` or `motion-fixture` | one of these two mentions comes back. It does not find a mention in other words |
-| `scripts/tests/test_antigravity_release_test.py`: names come from the script; a missing skill fails; a leftover test folder fails; an older release's block is still read | the release test passes a site that is incomplete |
+| `scripts/tests/test_antigravity_release_test.py`: names come from the script; a missing skill fails; leftover test files fail; an older release's block is still read | the release test passes a site that is incomplete |
 
 ### Rollback and existing sites
 
@@ -243,8 +244,11 @@ which has just built the site:
 ```yaml
 - name: The build left no .cloudflare folder
   run: |
+    if [ ! -d dist ]; then echo "::error::no dist folder: this step must follow the suite's build, in the same folder"; exit 1; fi
     if [ -e .cloudflare ]; then echo "::error::the build left a .cloudflare folder; wrangler deploy and wrangler preview can refuse to run beside it"; exit 1; fi
 ```
+
+The first line makes a misplaced step fail; without it, the check would pass in any other folder.
 
 And one comment line at the dry run in `test_keystatic_github.sh`: it is also CI's only check that
 Wrangler accepts the starter as plain files, so it must not go when that test is trimmed.
@@ -263,9 +267,9 @@ A second dry run in this step would cost a second or so and add little: the same
 
 ### Tests
 
-The step is itself the test, so the builder shows that it can fail: run its line in a built starter
-with `.cloudflare/output/v1/` holding a file (must exit 1) and without (must exit 0), and quote both
-in the pull request. Without the step, the table above is what happens: CI green, owners stopped.
+The step is itself the test, so the builder shows that it can fail, and quotes the output in the pull
+request: in a built starter with `.cloudflare/output/v1/` holding a file (must exit 1), in one without
+(must exit 0), and in a folder with no `dist/` (must exit 1). **Run** as a scratch script: 1, 0, 1. Without the step, the table above is what happens: CI green, owners stopped.
 
 ### Rollback and existing sites
 
