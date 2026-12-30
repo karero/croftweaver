@@ -23,9 +23,9 @@ Codex ran as codex-cli 0.180.0, read-only. Gate 20261230T211952Z-75072.
 | R4 | NIT | melious | 2 | A skill already there is not searched for links | follow-up, BUGLOG row |
 | S1 | RISK | codex, the other two as NIT | 3 | A linked skills folder given with `/` at the end passed | fixed (3f73cb02): refused before anything is copied |
 | S2, S3 | NIT | fresh-eyes, melious | 3 | A linked folder was refused only after the copy; a linked parent passes | S2 fixed with S1; S3 in the BUGLOG row |
-| T1 | RISK | melious | final read | A linked folder spelled `skills/.` still passes | follow-up, BUGLOG row (manager's stop rule: rare; new folders are added where the link points, nothing there is changed or deleted). The claim that a space at the end does the same is refuted: it makes a new folder |
+| T1 | RISK | melious | final read | A linked folder spelled `skills/.` still passes | follow-up, BUGLOG row (manager's stop rule: rare; new folders are added where the link points, nothing there is changed or deleted). Run: `…/skills/.` exit 0, 29 folders added where the link points; a space at the end exit 0, nothing added there, a new folder `skills ` in the site, so that claim is refuted |
 | T2 | NIT | melious | final read | A test comment said a half-way copy leaves no skill behind | fixed |
-| T3 | NIT | melious | final read | The trap would not run on a stop signal | refuted: under `/bin/bash` 3.2, `kill -TERM` ran the EXIT trap and the temporary folder went |
+| T3 | NIT | melious | final read | The trap would not run on a stop signal | refuted for a script file, which is how SKILL.md runs it: under `/bin/bash` 3.2, TERM ran the EXIT trap while a child ran, between commands and in a loop, and the temporary folder went. A `bash -c` one-liner ending in the signal skips it |
 
 S1: with `copy-skills.sh` as round 3 reviewed it, the shell test fails `linked skills folder: says so`, `linked skills folder: nothing is written through it`, `folder with a slash at the end: refused` and `folder with a slash at the end: nothing is written`.
 
