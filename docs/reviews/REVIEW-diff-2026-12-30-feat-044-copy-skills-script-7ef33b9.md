@@ -31,6 +31,6 @@ Codex ran as codex-cli 0.180.0, read-only. Gate 20261230T211952Z-75072.
 
 S1: with `copy-skills.sh` as round 3 reviewed it, the shell test fails `linked skills folder: says so`, `linked skills folder: nothing is written through it`, `folder with a slash at the end: refused` and `folder with a slash at the end: nothing is written`.
 
-A4, the test (2026-12-30): Antigravity 1.6.5 (gemini-4-hydrogen-high) was asked to run the copy command of `new-website` §3 step 3 at 7fcb5500, under the release test's session settings, which deny `rm`. `copy-skills.sh` exited 0 and reported all 29 skills; all 29 matched the release and no `.copy.*` folder was left. A plain `rm` in the same run was refused by the deny rule. This covers the always-on skills on that Antigravity version only: no optional skill, no scaffold, build or site tests.
+A4, the test (2026-12-30): Antigravity 1.6.5 (gemini-4-hydrogen-high) was asked to run the copy command of `new-website` §3 step 3 at 7fcb5500, under the release test's session settings, which deny `rm`. `copy-skills.sh` exited 0 and reported all 29 skills; all 29 matched that commit and no `.copy.*` folder was left. A plain `rm` in the same run was refused by the deny rule. This covers the always-on skills on that Antigravity version only: no optional skill, no scaffold, build or site tests.
 
 Notes: no round 4 (manager); the final read covered 3f73cb02.

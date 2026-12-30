@@ -94,6 +94,8 @@ With `keystatic` for `keystatic-setup`, or two names quoted as one: exit 2, noth
 deny the `rm` command. The script has an `rm` inside, which Antigravity may or may not look at. The
 next full Antigravity run shows it. If it refuses, skills are missing and that run fails.
 
+**Checked later on 2026-12-30:** it ran (A4 in part A's DIFF review record).
+
 ### Scenarios
 
 - **1.1** A new site gets all 29 skills, and the optional ones asked for, from any install.
