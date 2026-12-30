@@ -55,8 +55,8 @@ test("the server answering is this run's own build", async ({ request }) => {
   expect(served, cause).toBe(run);
 });
 
-// CROFTWEAVER-LICENSE.md sits in the site's top folder, for whoever gets the source. It is not a
-// page: a build that puts it in dist/ (the file moved into public/, say) would publish it.
+// CROFTWEAVER-LICENSE.md, where a site has it, belongs in the top folder, for whoever gets the
+// source. It is not a page: a build that puts it in dist/ (the file moved into public/, say) would publish it.
 test('the licence notice stays out of the built site', () => {
   const dist = fileURLToPath(new URL('../dist/', import.meta.url));
   expect(existsSync(dist), `${dist} does not exist: the test server builds the site first`).toBe(true);

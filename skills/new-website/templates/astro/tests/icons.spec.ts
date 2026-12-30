@@ -234,7 +234,7 @@ test('icons — the sizes declared for favicon.ico are the frames inside it', as
 });
 
 // A PNG that a <link rel="icon"> names on this site has the size the link declares. The seven files
-// above are checked where each is linked; this reads every other icon link on this site too, and takes
+// above are checked where each is linked; this reads the home page's other icon links to this site too, and takes
 // a file for a PNG by its bytes, so a link with no .png in its name is read as well. A link to another
 // host is not fetched.
 test('icons — a PNG named by a <link rel="icon"> has the size the link declares', async ({ page, request }) => {

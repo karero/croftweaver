@@ -591,7 +591,7 @@ error: failed to push some refs to 'github.com:you/your-site.git'
 EOF
 expect blipthengate 1 2 "can't name"
 
-# --- the connection closes while the pre-push gate runs: GitHub's idle timeout ---
+# --- the connection closes while the pre-push gate runs: probably GitHub's idle timeout ---
 # The 2026-12-19 guide ship: the gate passed, git then printed only this line, and production had
 # not moved. Not a connect-time failure, so no retry; the ref may have landed.
 attempt closedbyremote 1 1 <<'EOF'
@@ -1601,8 +1601,8 @@ GATE
   # below prints its checks. Bash 3.2 (macOS) gives the wrong line number inside a function.
   rg_err="" rg_seed="" rg_origin=""
   # A setup step has twice stopped with what git prints when the seed's newest commit is missing; what
-  # removed or hid it is not known. So after any stop before the cases finish, a signal included (bash 3.2
-  # runs no EXIT trap on one), show the repos' state and git's processes, each command allowed to fail,
+  # removed or hid it is not known. So after any stop before the cases finish, a TERM or HUP included,
+  # show the repos' state and git's processes, each command allowed to fail,
   # and keep the work folder for a look.
   rg_diagnose() (
     trap - ERR; set +eu
@@ -1626,7 +1626,7 @@ GATE
         echo "  Stopped at $rg_err"
         if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then echo "  (bash 3.2 gives the wrong line number here; go by the command.)"; fi
       else
-        echo "  No failing command was caught: an explicit exit, a failure inside a ( … ) subshell, or a signal (bash 3.2 runs no EXIT trap on one)."
+        echo "  No failing command was caught: an explicit exit, a failure inside a ( … ) subshell, or a signal."
       fi
       rg_diagnose || true
       echo "  Kept for a look: $work (delete it when done)"
@@ -2357,7 +2357,6 @@ export default {};"
   want "a trailing comma is read like Wrangler reads it" last_starts "$sent"
   workers_case w5b github '{ "name": "w", "assets": { "directory": "./dist", } "x": 1 }' SHIP_T_NOSITE=1; exits 1
   want "a missing comma is still not JSON" has "wrangler.jsonc: not JSON with comments"
-  live="✓ LIVE — verified: https://ship-test.example.invalid is serving GitHub's main as of the fetch (${m:0:12})"
   workers_case w6 github '{ "name": "w", "assets": { "directory": "./dist" },
   "routes": [{ "pattern": "ship-test.example.invalid", "custom_domain": true }] }'; exits 0
   want "after launch the live check runs: a route on one line is a route" last_starts "✓ LIVE — verified: https://ship-test.example.invalid is serving GitHub's main as of the fetch ($(gh main | cut -c1-12))"
