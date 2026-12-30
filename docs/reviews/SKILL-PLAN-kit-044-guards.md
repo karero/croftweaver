@@ -15,9 +15,9 @@ missing, and one CI check for a leftover folder that stops Wrangler. Each part s
 schema. Part 1's script deletes only inside a temporary folder it made itself. The refresh
 deletes one more folder, from the skill copy it has just replaced.
 
-**If one part has to go, drop part 2.** Its bug is rated low, and Playwright's
-own output already names an install command, once per failed test. Part 1 is the largest, but it mends sites that come out
-incomplete. Part 3 is one short CI step.
+**If one part has to go, drop part 2.** Its bug is rated low, and Playwright's own output already
+names an install command, once per failed test. Part 1 is the largest, but it mends sites that come
+out incomplete. Part 3 is one short CI step and one line in a test.
 
 "Run" below means run by hand on 2026-12-30 on a Mac, against `origin/main` at `8c7be33e`
 (Playwright 1.66.1, Wrangler 4.177.0). Everything else is a proposal.
@@ -233,7 +233,7 @@ as SKILL.md says, icons made, built), with an empty home folder and no token:
 | `wrangler deploy` | stops for want of a token | exit 1: "Cloudflare Build Output was found at `.cloudflare/output`" |
 | `wrangler preview` | stops for want of a token | exit 1, the same error |
 
-So an Astro update that starts writing that folder would pass CI and stop owners at their next
+So an update that makes the build write that folder would pass CI and stop owners at their next
 publish.
 
 ### How
@@ -281,7 +281,8 @@ The Keystatic line is shown to fail the same way, with a file put in the folder.
 
 ### Rollback and existing sites
 
-Remove the step and the Keystatic line. Both live in the toolkit's CI only, so existing sites have nothing to do.
+Remove the step and the Keystatic line. Both live in the toolkit's CI only, so existing
+sites have nothing to do.
 
 ## Building it
 
