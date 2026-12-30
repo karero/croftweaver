@@ -17,10 +17,12 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import unittest
 import importlib.util
 import zipfile
@@ -109,6 +111,11 @@ if scenario == "capture_503":
     os.makedirs(os.path.join(ws, "linden-bakery"))
     open(os.path.join(ws, "linden-bakery", "package.json"), "w").write('{"name": "linden-bakery"}')
     sys.exit(3)
+if os.environ.get("STUB_LEAVE_CHILD"):  # a background process in agy's group, working outside the test folder
+    import subprocess
+    quiet = subprocess.DEVNULL
+    child = subprocess.Popen(["sleep", "60"], cwd="/", stdin=quiet, stdout=quiet, stderr=quiet)
+    open(log + ".child", "w").write(str(child.pid))
 def emit(ev):
     print(json.dumps(ev), flush=True)
 def tool(name, params, state="DONE", output="", error=None):
@@ -698,6 +705,19 @@ class ReleaseTest(unittest.TestCase):
         os.makedirs(os.path.join(self.home, ".croftweaver-agy-test.lock"))
         self.assertEqual(self.credited("short", "short_pass"), 2, self.stderr)
         self.assertNotIn("stream-json", json.dumps(self.calls()))
+
+    def test_a_background_process_agy_leaves_does_not_outlive_the_run(self):
+        self.assertEqual(self.credited("short", "short_pass", STUB_LEAVE_CHILD="1"), 0, self.stdout + self.stderr)
+        with open(self.log + ".child") as f:
+            pid = int(f.read())
+        for _ in range(50):  # a killed orphan is reaped by the system, not by us
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                return
+            time.sleep(0.1)
+        os.kill(pid, signal.SIGKILL)
+        self.fail("process %d, started by agy, was still running after the run" % pid)
 
     # --- the short check (S1, S4, S5)
 

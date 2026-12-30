@@ -299,19 +299,20 @@ def turns(depth, websites):
 
 
 def run_group(cmd, cwd, stdin_path, stdout_path, stderr_path, deadline, env=None):
-    """Run cmd in its own process group; kill the whole group at the deadline."""
+    """Run cmd in its own process group; when it ends, or at the deadline, kill what is left of the group."""
     with open(stdin_path, "rb") if stdin_path else open(os.devnull, "rb") as i, \
             open(stdout_path, "wb") as o, open(stderr_path, "wb") as e:
         p = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=i, stdout=o, stderr=e, start_new_session=True)
         try:
             return p.wait(timeout=deadline)
         except subprocess.TimeoutExpired:
+            return None
+        finally:
             try:
                 os.killpg(p.pid, signal.SIGKILL)
             except OSError:
-                pass
+                pass  # nothing is left of the group
             p.wait()
-            return None
 
 
 def usage_text(agy, cwd):
