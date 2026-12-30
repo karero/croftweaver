@@ -114,7 +114,7 @@ if scenario == "capture_503":
 if os.environ.get("STUB_LEAVE_CHILD"):  # a background process in agy's group, working outside the test folder
     import subprocess
     quiet = subprocess.DEVNULL
-    child = subprocess.Popen(["sleep", "60"], cwd="/", stdin=quiet, stdout=quiet, stderr=quiet)
+    child = subprocess.Popen(["sleep", "600"], cwd="/", stdin=quiet, stdout=quiet, stderr=quiet)
     open(log + ".child", "w").write(str(child.pid))
 def emit(ev):
     print(json.dumps(ev), flush=True)
