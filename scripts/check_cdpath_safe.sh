@@ -51,6 +51,7 @@ SUBJECTS=(
 NOT_RUN=(
   scripts/install.sh                                            # writes symlinks into ~/.claude/skills
   scripts/install-codex.sh                                      # writes symlinks into ~/.agents/skills
+  skills/new-website/scripts/copy-skills.sh                     # with no argument it only prints its usage
   scripts/package.sh                                            # builds dist/, and runs check itself
   scripts/test_install_pin.sh                                   # builds throwaway repos; needs git
   scripts/test_whats_new_removed_skill.sh                       # builds a throwaway suite and sites; needs git

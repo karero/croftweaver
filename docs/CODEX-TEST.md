@@ -56,7 +56,7 @@ In your websites folder (for example `Documents/Websites`; it doesn't need to be
 
 ### 5. Scaffold copies resolve
 Let the orchestrator run the scaffold (steps 0–3). Watch the `cp "$SKILLS_ROOT"/…`
-commands.
+commands and the `copy-skills.sh` call.
 **Expected:** `.gitignore`, `SETUP.md`, `PUBLISHING.md`, `AGENTS.md`, `CLAUDE.md`, and the
 bundled sibling skills copy into the new project with **no "No such file or directory"**
 errors. The project is a new folder inside your websites folder, everything that was

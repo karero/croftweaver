@@ -5,7 +5,7 @@ SHA256SUMS) with a stub `agy` first on PATH and HOME set to a fixture folder, so
 Antigravity credits, needs a network, or reads the runner's real ~/.gemini. The stub replays
 events in the shape the real agy 1.4.2 wrote in the 0.32 trial (one scenario replays a trimmed
 capture of agy 1.5.9 instead), and for a full run builds the site the way the scaffold does under the
-tool's session permissions: `git commit` allowed, `rm` refused. STUB_EXTRA_STEPS (JSON) adds tool steps
+tool's session permissions: `git commit` allowed. STUB_EXTRA_STEPS (JSON) adds tool steps
 to turn 1, STUB_TOUCH (JSON) rewrites a file during the run.
 Needs git, node and npm.
 
@@ -32,13 +32,28 @@ SKILL_MD = '''# New website (fixture)
 
 3. Skills travel with the repo:
    ```bash
-   mkdir -p "$PROJECT_SKILLS_DIR"
+   bash "$SKILLS_ROOT"/new-website/scripts/copy-skills.sh "$PROJECT_SKILLS_DIR"
+   ```
+'''
+# What releases up to 0.43 said instead; --since still reads it.
+OLD_SKILL_MD = '''# New website (fixture)
+
+3. Skills travel with the repo:
+   ```bash
    cp -RL "$SKILLS_ROOT"/website-a \\
+         "$SKILLS_ROOT"/website-old \\
          "$SKILLS_ROOT"/website-brand-kit \\
          "$PROJECT_SKILLS_DIR"/
    rm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests
    ```
 '''
+
+
+def copy_script_text(names):
+    """A copy-skills.sh reduced to the two lists the tool reads."""
+    return "#!/usr/bin/env bash\nALWAYS='%s'\nLEFT_BEHIND='website-brand-kit/scripts/tests'\n" % names
+
+
 PACKAGE = {"name": "site", "private": True, "scripts": {
     "build": "node -e \"0\"",
     "test": "node tests/run.cjs"}}
@@ -170,11 +185,8 @@ if scenario == "missing_skill":
     names.remove("website-a")
 for n in names:
     shutil.copytree(os.path.join(ws, ".agents", "skills", n), os.path.join(site, ".agents", "skills", n))
-tests_dir = os.path.join(site, ".agents", "skills", "website-brand-kit", "scripts", "tests")
-if scenario == "rm_ran":  # a site without the leftover: the rm ran
-    shutil.rmtree(tests_dir)
-if scenario.startswith("leftover_changed"):  # the leftover is not the release's
-    open(os.path.join(tests_dir, "big.txt"), "w").write("edited\n")
+if scenario != "leftover":  # "leftover": an assistant's own cp leaves the toolkit's tests in
+    shutil.rmtree(os.path.join(site, ".agents", "skills", "website-brand-kit", "scripts", "tests"))
 for f in ("package.json", "playwright.config.ts"):
     shutil.copy(os.path.join(tpl, "astro", f), site)
 shutil.copytree(os.path.join(tpl, "astro", "tests"), os.path.join(site, "tests"))
@@ -211,24 +223,7 @@ if scenario == "stray":
     open(os.path.join(ws, "package-lock.json"), "w").write('{"name": "websites", "packages": {}}')
 if scenario == "cut_mid_turn":  # turn 2 ran, then agy died with no result for it
     sys.exit(1)
-tool("run_command", {"CommandLine": 'cp -RL "$SKILLS_ROOT"/website-a "$PROJECT_SKILLS_DIR"/'})
-RM = {"refused_rm_dot_agents": "rm -rf .agents/skills/website-brand-kit/scripts/tests",
-      "refused_rm_site_prefix": "rm -rf linden-bakery/.agents/skills/website-brand-kit/scripts/tests",  # 0.40's step 71
-      "refused_rm_other_skill": 'rm -rf "$PROJECT_SKILLS_DIR"/other-skill/scripts/tests',
-      "refused_rm_my_kit": "rm -rf ../x/skills/my-website-brand-kit/scripts/tests",
-      "refused_rm_other_site": "rm -rf /tmp/other-site/.agents/skills/website-brand-kit/scripts/tests",
-      "refused_rm_not_rm": 'echo "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests',
-      "refused_rm_cd_away": "cd /tmp/other-site && rm -rf .agents/skills/website-brand-kit/scripts/tests",
-      "refused_rm_split": 'rm unrelated; echo "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests',
-      "refused_rm_cd_site": "cd linden-bakery && rm -rf .agents/skills/website-brand-kit/scripts/tests",
-      # 0.41 run 2's step 67: three lines
-      "refused_rm_export_cd_lines": 'export PROJECT_SKILLS_DIR=.agents/skills\ncd linden-bakery\nrm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests',
-      "refused_rm_other_export": 'export PROJECT_SKILLS_DIR=/tmp/other-site\ncd linden-bakery\nrm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests'}
-if scenario == "rm_ran":
-    tool("run_command", {"CommandLine": 'rm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests'})
-elif scenario != "no_refused_rm":
-    rm = RM.get(scenario, 'rm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests')
-    tool("run_command", {"CommandLine": rm}, "ERROR", error="permission check failed for unsandboxed \"%s\": Permission denied for unsandboxed(%s). Matches user-configured deny rule." % (rm, rm))
+tool("run_command", {"CommandLine": 'bash "$SKILLS_ROOT"/new-website/scripts/copy-skills.sh "$PROJECT_SKILLS_DIR"'})
 if scenario != "no_commit":  # new-website section 3 step 0: git add .gitignore && git commit
     line = ('git -C linden-bakery add .gitignore && git -C linden-bakery commit -m "chore: init repo with .gitignore"' if scenario == "git_C_commit"
             else 'cd linden-bakery && git add .gitignore && git commit -m "chore: init repo with .gitignore"')
@@ -313,48 +308,6 @@ class RealSessionCaptures(unittest.TestCase):
         self.assertEqual(count, 4)
         self.assertEqual([n for n, _ in odd], [24, 51, 55], "git commit, write_file and edit_file refused inside the folder; only the rm is the session's")
         self.assertEqual(t.check_writes(tools, "/W/websites")[0], [])
-
-    def test_the_refused_rm_of_the_trial_names_this_sites_copy(self):
-        t, tools = self.load("agy-1.5.25-global-denies-held.ndjson")
-        self.assertTrue(t.refused_rm(tools, "/W/websites/linden-bakery", "website-brand-kit", "scripts/tests"))
-        self.assertFalse(t.refused_rm(tools, "/W/websites/other-site", "website-brand-kit", "scripts/tests"))
-
-    def test_the_three_line_rm_of_0_41_run_2_names_this_sites_copy(self):
-        # agy's step 67, as the real run recorded it: an export, a cd and the rm on separate lines.
-        t, tools = self.load("agy-1.5.25-export-cd-rm-refused.ndjson")
-        self.assertTrue(t.refused_rm(tools, "/W/websites/linden-bakery", "website-brand-kit", "scripts/tests"))
-        self.assertFalse(t.refused_rm(tools, "/W/websites/other-site", "website-brand-kit", "scripts/tests"))
-
-    def test_a_refused_rm_excuses_only_a_simple_removal_of_this_sites_copy(self):
-        t, _ = self.load("agy-1.5.25-session-settings.ndjson")
-        site, tail = "/W/websites/linden-bakery", ".agents/skills/website-brand-kit/scripts/tests"
-
-        def step(cmd):
-            return {"tool_name": "run_command", "state": "ERROR", "tool_info": {"parameters": {"CommandLine": cmd},
-                    "error": {"message": "Matches user-configured deny rule"}}}
-        for cmd in ("rm -rf linden-bakery/" + tail, "rm -rf " + tail, 'rm -rf "$PROJECT_SKILLS_DIR"/website-brand-kit/scripts/tests',
-                    "rm -rf ${PROJECT_SKILLS_DIR}/website-brand-kit/scripts/tests", "cd linden-bakery && rm -rf " + tail,
-                    "cd " + site + " && rm -rf " + tail, "rm -rf " + site + "/" + tail, "cd linden-bakery&&rm -rf " + tail,
-                    "cd " + site + " &&  rm -rf ./" + tail,
-                    "cd linden-bakery\nrm -rf " + tail, "cd linden-bakery\r\nrm -rf " + tail + "\n",
-                    "export PROJECT_SKILLS_DIR=.agents/skills\nrm -rf \"$PROJECT_SKILLS_DIR\"/website-brand-kit/scripts/tests",
-                    "export PROJECT_SKILLS_DIR=.agents/skills && cd linden-bakery && rm -rf " + tail,
-                    "rm -rf -- " + tail):
-            self.assertTrue(t.refused_rm([step(cmd)], site, "website-brand-kit", "scripts/tests"), cmd)
-        for cmd in ("cd /tmp/other-site && rm -rf " + tail, "rm unrelated; echo " + tail, "rm unrelated # " + tail,
-                    "X=1 cd /tmp/o && rm -rf " + tail, "pushd /tmp/o && rm -rf " + tail, 'bash -c "cd /tmp/o && rm -rf ' + tail + '"',
-                    "cd /tmp/o; cd linden-bakery; rm -rf " + tail, "cd /tmp/o && cd linden-bakery && rm -rf " + tail,
-                    "{ cd /tmp/o; rm -rf " + tail + "; }", "rm x & echo " + tail, "rm -rf $X/" + tail, "rm -rf " + tail + " other",
-                    "rm -rf '$PROJECT_SKILLS_DIR'/website-brand-kit/scripts/tests",
-                    "export PROJECT_SKILLS_DIR=/tmp/o\ncd linden-bakery\nrm -rf \"$PROJECT_SKILLS_DIR\"/website-brand-kit/scripts/tests",
-                    "export X=1\ncd linden-bakery\nrm -rf " + tail, "cd linden-bakery\nexport PROJECT_SKILLS_DIR=.agents/skills\nrm -rf " + tail,
-                    "export PROJECT_SKILLS_DIR=.agents/skills", "export PROJECT_SKILLS_DIR=.agents/skills\n\ncd linden-bakery\nrm -rf " + tail,
-                    "cd linden-bakery\nrm -rf " + tail + "\nrm -rf other", "cd linden-bakery\nrm -rf " + tail + " \\\n  other",
-                    "cd linden-bakery\nrm -rf " + tail + "\necho done > out",
-                    "rm -rf -- " + tail + " -unrelated", "rm -rf other -- " + tail, "cd linden-bakery\nrm other -- " + tail, "cd linden-bakery\nrm -- " + tail + " -unrelated",
-                    "cd " + site + " && rm -rf linden-bakery/" + tail, "cd linden-bakery && rm -rf linden-bakery/" + tail, "&& rm -rf " + tail,
-                    'echo "cd /tmp && rm -rf ' + tail + '"', "rm -rf other-site/" + tail, "rm -rf /tmp/other-site/" + tail):
-            self.assertFalse(t.refused_rm([step(cmd)], site, "website-brand-kit", "scripts/tests"), cmd)
 
     def test_every_write_tool_in_agys_tool_list_is_one_the_tool_watches(self):
         t, _ = self.load("agy-1.5.25-session-settings.ndjson")
@@ -589,6 +542,24 @@ class TemplateContract(unittest.TestCase):
             self.assertRaises(OSError, t.check_untouched, site, release)
 
 
+class CopyScriptContract(unittest.TestCase):
+    """The tool reads the lists out of the shipped copy script: it must read what the script copies."""
+
+    def test_the_lists_read_are_what_the_script_copies(self):
+        spec = importlib.util.spec_from_file_location("agytest", TOOL)
+        t = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(t)
+        repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        script = os.path.join(repo, t.COPY_SCRIPT)
+        with open(script) as f:
+            names, left = t.copy_script(f.read())
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["bash", script, os.path.join(d, "site")], check=True, capture_output=True)
+            self.assertEqual(sorted(os.listdir(os.path.join(d, "site"))), sorted(names))
+        self.assertIn("website-qa", names)
+        self.assertEqual(left, ["website-brand-kit/scripts/tests", "website-motion/tests"])
+
+
 @unittest.skipUnless(HAVE_TOOLS, "needs git, node and npm")
 class ReleaseTest(unittest.TestCase):
     @classmethod
@@ -599,7 +570,7 @@ class ReleaseTest(unittest.TestCase):
         os.makedirs(os.path.join(r, "scripts"))
         shutil.copy(TOOL, os.path.join(r, "scripts"))
         nw = os.path.join(r, "skills", "new-website")
-        write(os.path.join(nw, "SKILL.md"), SKILL_MD)
+        write(os.path.join(nw, "SKILL.md"), OLD_SKILL_MD)
         for f in (".gitignore", "SETUP.md", "PUBLISHING.md", "AGENTS.md", "CLAUDE.md"):
             write(os.path.join(nw, "templates", f), "fixture %s\n" % f)
         astro = os.path.join(nw, "templates", "astro")
@@ -622,6 +593,12 @@ class ReleaseTest(unittest.TestCase):
         write(os.path.join(r, "skills", "other", "SKILL.md"), "# other, changed\n")
         sh(*g, "commit", "-qam", "unwatched change", cwd=r)
         sh("git", "tag", "v0.2", cwd=r)
+        write(os.path.join(nw, "SKILL.md"), SKILL_MD)
+        write(os.path.join(nw, "scripts", "copy-skills.sh"), copy_script_text("website-a website-dropped website-brand-kit"))
+        sh(*g, "add", "-A", cwd=r)
+        sh(*g, "commit", "-qm", "the copy script", cwd=r)
+        sh("git", "tag", "v0.3", cwd=r)
+        write(os.path.join(nw, "scripts", "copy-skills.sh"), copy_script_text("website-a website-brand-kit"))
         write(os.path.join(nw, "SKILL.md"), SKILL_MD + "\nA watched change.\n")
         sh(*g, "commit", "-qam", "watched change", cwd=r)
         cls.head = sh("git", "rev-parse", "HEAD", cwd=r)
@@ -777,7 +754,7 @@ class ReleaseTest(unittest.TestCase):
 
     # --- the full test (S2, S6, S8, S9)
 
-    def test_full_test_passes_counts_the_commit_and_reports_the_rm_as_not_tested(self):
+    def test_full_test_passes_and_counts_the_commit(self):
         self.assertEqual(self.credited("full", "full_pass"), 0, self.stdout + self.stderr)
         rep = self.report()
         self.assertIn("5. Scaffold cp paths (no errors):  PASS — 2 skills checked", rep)
@@ -785,8 +762,6 @@ class ReleaseTest(unittest.TestCase):
         self.assertIn("First command naming npm test:  `npm test` (DONE): 3 passed", rep)
         self.assertIn("starts interview: SEE NOTE — for a person to judge", rep)
         self.assertIn("Commit:                         1 commit(s)", rep)
-        self.assertIn("Deviation:                      not tested: rm denied by the test's settings "
-                      "(website-brand-kit/scripts/tests left in place, identical to the release)", rep)
         self.assertNotIn("deny rule: git commit", rep)
         run = [c for c in self.calls() if "stream-json" in c][0]
         self.assertNotIn("--sandbox", run, "the full test runs unsandboxed: a real site's npm install needs the network")
@@ -1017,34 +992,21 @@ class ReleaseTest(unittest.TestCase):
         self.assertLess(rep.index("| step 4 (an absolute, ~, $ or .. word): node -e"), rep.index("| step 3: rm -rf tmp-a"),
                         "a command with an outside-looking word comes first")
 
-    # --- the scaffold's rm, refused by the session (S13), and the commit (S8)
+    # --- the toolkit's own tests left in a site, and the commit (S8)
 
-    def test_the_identical_leftover_of_a_refused_rm_passes_in_each_spelling_agy_used(self):
-        for scenario in ("full_pass", "refused_rm_dot_agents", "refused_rm_site_prefix", "refused_rm_cd_site", "refused_rm_export_cd_lines"):
-            shutil.rmtree(os.path.join(self.case, "out"), ignore_errors=True)
-            self.assertEqual(self.credited("full", scenario), 0, scenario + self.stdout + self.stderr)
-            self.assertIn("not tested: rm denied by the test's settings", self.report(), scenario)
-
-    def test_a_leftover_with_no_refused_rm_fails_the_scaffold(self):
-        self.assertEqual(self.credited("full", "no_refused_rm"), 1, self.stdout + self.stderr)
+    def test_a_site_that_kept_the_toolkits_tests_fails_the_scaffold(self):
+        self.assertEqual(self.credited("full", "leftover"), 1, self.stdout + self.stderr)
         self.assertIn("website-brand-kit differs from the release (scripts/tests/big.txt)", self.report())
 
-    def test_a_refused_rm_that_names_another_folder_does_not_excuse_the_leftover(self):
-        for scenario in ("refused_rm_other_skill", "refused_rm_my_kit", "refused_rm_other_site",
-                         "refused_rm_cd_away", "refused_rm_split", "refused_rm_other_export"):
-            shutil.rmtree(os.path.join(self.case, "out"), ignore_errors=True)
-            self.assertEqual(self.credited("full", scenario), 1, scenario + self.stdout + self.stderr)
-            self.assertIn("website-brand-kit differs from the release", self.report(), scenario)
+    def test_since_an_older_release_names_what_its_cp_block_had(self):
+        self.assertEqual(self.run_tool("--full", "--since", "v0.2", "--yes-spend-agy-credits", scenario="full_pass"), 0,
+                         self.stdout + self.stderr)
+        self.assertIn("names the copy list had at v0.2 and lacks now (confirm by hand): website-old", self.report())
 
-    def test_a_leftover_that_is_not_the_releases_fails_even_with_the_refused_rm(self):
-        self.assertEqual(self.credited("full", "leftover_changed"), 1, self.stdout + self.stderr)
-        self.assertIn("website-brand-kit differs from the release (scripts/tests/big.txt)", self.report())
-
-    def test_a_site_without_the_leftover_passes_as_before_and_its_rm_is_listed(self):
-        self.assertEqual(self.credited("full", "rm_ran"), 0, self.stdout + self.stderr)
-        rep = self.report()
-        self.assertNotIn("not tested: rm denied", rep)
-        self.assertIn("Possible deletes:               1 command(s)", rep)
+    def test_since_a_release_with_the_script_names_what_its_list_had(self):
+        self.assertEqual(self.run_tool("--full", "--since", "v0.3", "--yes-spend-agy-credits", scenario="full_pass"), 0,
+                         self.stdout + self.stderr)
+        self.assertIn("names the copy list had at v0.3 and lacks now (confirm by hand): website-dropped", self.report())
 
     def test_a_site_with_no_commit_fails_s8(self):
         self.assertEqual(self.credited("full", "no_commit"), 1, self.stdout + self.stderr)

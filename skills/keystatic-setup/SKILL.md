@@ -331,7 +331,7 @@ or Vite plugin, which the adapter brings with it, is not tested.
 
 ## Wiring (done once in the suite)
 - `new-website/SKILL.md` §1 Q3 → "if non-technical editor: run `keystatic-setup`"; add
-  the skill to the §3 bundled-skills copy list (conditional — only for CMS sites).
+  the skill to `new-website/scripts/copy-skills.sh`'s optional list (only for CMS sites).
 - `references/WEBSITE_ARCHITECTURE.md` Part 4 (Keystatic) → point at this skill.
 
 ## Verify (scaffold a throwaway CMS site in /tmp)

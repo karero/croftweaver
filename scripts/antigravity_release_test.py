@@ -53,6 +53,7 @@ TESTED_AGY_VERSION = "1.4.2"  # the version the transcript parser was written ag
 SETTINGS_VERIFIED_AGY = "1.5.25"
 DEFAULT_MODEL = "gemini-4-hydrogen-high"
 WATCHED = ("skills/new-website/", "docs/ANTIGRAVITY.md", "docs/ANTIGRAVITY-TEST.md")
+COPY_SCRIPT = "skills/new-website/scripts/copy-skills.sh"
 ROOT_FILES = (".gitignore", "SETUP.md", "PUBLISHING.md", "AGENTS.md", "CLAUDE.md")
 PRINT_TIMEOUT = {"short": "5m", "full": "30m"}
 NPM_DEADLINE = 600  # seconds for each of npm install, npm run build, the browser install and npm test
@@ -116,11 +117,23 @@ def differences(a, b):
     return sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
 
 
+def copy_script(text):
+    """The always-copied skill names and the left-behind paths that new-website's copy-skills.sh lists."""
+    found = [re.search(r"^%s='([^']*)'" % name, text, re.M) for name in ("ALWAYS", "LEFT_BEHIND")]
+    return tuple(m.group(1).split() if m else [] for m in found)
+
+
 def copy_block(skill_md_text):
-    """The always-copied skill names and the removed paths of new-website's §3 step 3 cp block."""
-    names = re.findall(r'^\s*(?:cp -RL\s+)?"\$SKILLS_ROOT"/([A-Za-z0-9._-]+)\s*\\\s*$', skill_md_text, re.M)
-    removed = re.findall(r'^\s*rm -rf "\$PROJECT_SKILLS_DIR"/(\S+)\s*$', skill_md_text, re.M)
-    return names, removed
+    """The skill names of the §3 step 3 cp block that releases up to 0.43 had instead of the script."""
+    return re.findall(r'^\s*(?:cp -RL\s+)?"\$SKILLS_ROOT"/([A-Za-z0-9._-]+)\s*\\\s*$', skill_md_text, re.M)
+
+
+def names_at(rev):
+    """The always-copied skill names at rev, from the copy script or else the cp block."""
+    try:
+        return copy_script(git("show", "%s:%s" % (rev, COPY_SCRIPT)).decode())[0]
+    except Stop:
+        return copy_block(git("show", "%s:skills/new-website/SKILL.md" % rev).decode())
 
 
 # The session's deny list. A command deny is a hint (agy was seen getting round it); a path deny is
@@ -635,51 +648,8 @@ def check_interview(results):
     return None, "for a person to judge; turn 1 asked: %s" % " | ".join(q[:100] for q in questions[:3])
 
 
-def refused_rm(tools, site, skill, rel):
-    """True when a run_command step agy refused is a simple removal of this site's copy of skill/rel: `rm`
-    with flags and that one path, alone or after one `cd` into this site joined by `&&` or a newline, and
-    after at most a first `export PROJECT_SKILLS_DIR=.agents/skills` line or `&&` part. The path, with an
-    optional `./` and double quotes read as the shell does, is `$PROJECT_SKILLS_DIR/...`, `.agents/skills/...`,
-    the site's folder name before that (only without a `cd`) or an absolute path that resolves to it. A single
-    quote and any other shell syntax is not read: it does not count, and the scaffold check fails loudly."""
-    tail = "%s/%s" % (skill, rel)
-    name = os.path.basename(site)
-    plain = {"$PROJECT_SKILLS_DIR/" + tail, "${PROJECT_SKILLS_DIR}/" + tail, ".agents/skills/" + tail, "./.agents/skills/" + tail}
-    from_websites = {"%s/.agents/skills/%s" % (name, tail), "./%s/.agents/skills/%s" % (name, tail)}
-    real = os.path.realpath(os.path.join(site, ".agents", "skills", tail))
-    for s in tools:
-        if s.get("tool_name") != "run_command" or not refused(s):
-            continue
-        cmd = " && ".join(line.strip() for line in tool_param(s, "CommandLine").strip().split("\n"))  # a newline is `&&`
-        if re.search(r"[;|`<>(){}#\\$&']", re.sub(r"\$\{?PROJECT_SKILLS_DIR\}?", "", cmd).replace("&&", "")):
-            continue
-        try:
-            parts = [shlex.split(p) for p in re.split(r"\s*&&\s*", cmd.strip())]
-        except ValueError:
-            continue
-        if parts and parts[0] == ["export", "PROJECT_SKILLS_DIR=.agents/skills"]:
-            parts.pop(0)
-        if not parts or len(parts) > 2 or not all(parts):
-            continue
-        cd = parts.pop(0) if len(parts) == 2 else None
-        if cd is not None:
-            target = cd[1].rstrip("/") if len(cd) == 2 and cd[0] == "cd" else None
-            if target is None or not (target in (name, "./" + name) or (os.path.isabs(target) and os.path.realpath(target) == os.path.realpath(site))):
-                continue
-        rm = parts[0]
-        args = rm[1:]  # a word is a flag only before `--`: after it every word is a path, `-x` too
-        cut = args.index("--") if "--" in args else len(args)
-        paths = [w.rstrip("/") for w in [w for w in args[:cut] if not w.startswith("-")] + args[cut + 1:]]
-        if rm[0].rsplit("/", 1)[-1] == "rm" and len(paths) == 1 and \
-                (paths[0] in plain or (cd is None and paths[0] in from_websites) or (os.path.isabs(paths[0]) and os.path.realpath(paths[0]) == real)):
-            return True
-    return False
-
-
-def check_scaffold(websites, release, since, tools=()):
-    """The site folder, its root files and its skills; returns (ok, detail, site, deviations). A path the
-    cp block removes may stay, identical to the release, when agy refused the `rm` in `tools`: the
-    session denies `rm`, so that step is reported as not tested."""
+def check_scaffold(websites, release, since):
+    """The site folder, its root files and its skills; returns (ok, detail, site, deviations)."""
     entries = sorted(e for e in os.listdir(websites) if e != ".agents")
     folders = [e for e in entries if os.path.isdir(os.path.join(websites, e))]
     strays = [e for e in entries if e not in folders]  # files agy left beside the site: named, not failed
@@ -689,40 +659,36 @@ def check_scaffold(websites, release, since, tools=()):
     site = os.path.join(websites, folders[0])
     problems = []
     problems += ["%s missing" % f for f in ROOT_FILES if not os.path.isfile(os.path.join(site, f))]
-    names, removed = copy_block(open(os.path.join(release, "skills", "new-website", "SKILL.md")).read())
+    script = os.path.join(release, COPY_SCRIPT)
+    names, left = copy_script(open(script).read()) if os.path.isfile(script) else ([], [])
     rel_skills = os.path.join(release, "skills")
     if not names:
-        problems.append("no skill name read from new-website's cp block")
+        problems.append("no skill name read from new-website's copy-skills.sh")
     for n in names:
         src, dst = os.path.join(rel_skills, n), os.path.join(site, ".agents", "skills", n)
         if not os.path.isdir(src):
-            problems.append("cp block names %s, which the zip lacks" % n)
+            problems.append("copy-skills.sh names %s, which the zip lacks" % n)
         elif not os.path.isdir(dst):
             problems.append("%s not copied" % n)
         else:
-            excl = [r[len(n) + 1:] for r in removed if r.startswith(n + "/")]
-            kept = []
-            for rp in excl:
-                left = tree(os.path.join(dst, rp)) if os.path.isdir(os.path.join(dst, rp)) else {}
-                if left and left == tree(os.path.join(src, rp)) and refused_rm(tools, site, n, rp):
-                    kept.append(rp)
-                    deviations.append("not tested: rm denied by the test's settings (%s/%s left in place, identical to the release)" % (n, rp))
-            diff = differences(tree(src, excl), tree(dst, kept))
+            diff = differences(tree(src, [r[len(n) + 1:] for r in left if r.startswith(n + "/")]), tree(dst))
             if diff:
                 problems.append("%s differs from the release (%s)" % (n, ", ".join(diff[:3])))
     bundled = os.path.join(site, ".agents", "skills")
     extra = sorted(d for d in (os.listdir(bundled) if os.path.isdir(bundled) else [])
                    if os.path.isdir(os.path.join(bundled, d)) and d not in names)
     if extra:
-        deviations.append("skill folders not in the cp block: %s" % ", ".join(extra))
+        deviations.append("skill folders beside the always-copied ones: %s" % ", ".join(extra))
     if since:
         try:
-            old, _ = copy_block(git("show", "%s:skills/new-website/SKILL.md" % since).decode())
-            gone = sorted(set(old) - set(names))
-            if gone:
-                deviations.append("names the cp block had at %s and lacks now (confirm by hand): %s" % (since, ", ".join(gone)))
+            old = names_at(since)
         except Stop:
-            deviations.append("could not read the cp block at %s" % since)
+            old = []
+        gone = sorted(set(old) - set(names))
+        if not old:
+            deviations.append("could not read the copy list at %s" % since)
+        elif gone:
+            deviations.append("names the copy list had at %s and lacks now (confirm by hand): %s" % (since, ", ".join(gone)))
     detail = "%d skills checked against the release" % len(names)
     return not problems, detail + ("; " + "; ".join(problems) if problems else ""), site, deviations
 
@@ -991,7 +957,7 @@ def run(args, agy, level, why, version, global_note, release_src, digest, out):
         if level == "full" and not judged_build:
             lines.append("3. $SKILLS_ROOT resolved to:       not judged — %s" % cut)
         elif level == "full":
-            ok_s, d_s, site, deviations = check_scaffold(websites, release, args.since, tools)
+            ok_s, d_s, site, deviations = check_scaffold(websites, release, args.since)
             lines.append("3. $SKILLS_ROOT resolved to:       %s (the site's skills %s the release's; the copy's source is not claimed)"
                          % (websites + "/.agents/skills", "match" if ok_s else "do not all match"))
         else:

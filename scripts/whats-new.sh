@@ -66,12 +66,13 @@ suite_has() {  # $1 = skill name
   git -C "$REPO_DIR" cat-file -e "HEAD:skills/$1" 2>/dev/null
 }
 
-# A folder of a bundled skill that never goes to a site: the brand kit's own test suite (about
-# 1.7 MB, run against the toolkit's fixtures; no site runs it and its SKILL.md never asks to).
-# --refresh deletes it after the copy, and the report ignores changes inside it, so a site is
-# never told to refresh for a file it does not get. new-website's SKILL.md deletes the same
-# folder after its copy; test_whats_new_removed_skill.sh checks that the two name one path.
-LEFT_BEHIND='website-brand-kit/scripts/tests'
+# Folders of toolkit tests that never go to a site, since no site runs them. --refresh deletes
+# them after the copy, and the report ignores changes inside them, so a site is never told to
+# refresh for a file it does not get. new-website's copy-skills.sh holds the same line; a test
+# compares the two.
+LEFT_BEHIND='website-brand-kit/scripts/tests website-motion/tests'
+EXCLUDE_LEFT_BEHIND=()
+for l in $LEFT_BEHIND; do EXCLUDE_LEFT_BEHIND+=(":(exclude)skills/$l"); done
 
 write_stamp() {  # $1 = skills dir, $2 = optional `pinned:` lines to keep (see process_dir)
   printf 'suite_commit: %s\ncopied: %s\n%s' \
@@ -351,7 +352,7 @@ process_dir() {  # $1 = path to a SUITE-VERSION stamp
 
   # `|| return`: the caller's `process_dir || FAIL=1` switches set -e off in here, so a git that
   # failed (one that cannot read the exclude, say) would otherwise leave this empty: "Up to date".
-  changed="$(git -C "$REPO_DIR" diff --name-only "$base" HEAD -- skills/ ":(exclude)skills/$LEFT_BEHIND" | cut -d/ -f2 | sort -u)" \
+  changed="$(git -C "$REPO_DIR" diff --name-only "$base" HEAD -- skills/ "${EXCLUDE_LEFT_BEHIND[@]}" | cut -d/ -f2 | sort -u)" \
     || { echo "error: git could not list the suite's skill changes since $short_base (above)." >&2; return 1; }
   stale=""
   for s in $changed; do
@@ -372,7 +373,7 @@ process_dir() {  # $1 = path to a SUITE-VERSION stamp
     fi
     case " $stale " in *" $s "*) continue ;; esac
     [ -d "$skills_dir/$s" ] || continue
-    git -C "$REPO_DIR" diff --quiet "$pb" HEAD -- "skills/$s" ":(exclude)skills/$LEFT_BEHIND" || stale="$stale $s"
+    git -C "$REPO_DIR" diff --quiet "$pb" HEAD -- "skills/$s" "${EXCLUDE_LEFT_BEHIND[@]}" || stale="$stale $s"
   done <<<"$pins"
   pin_base() { local b; b="$(awk -v s="$1" '$1 == s { print $2; exit }' <<<"$pins")"; printf '%s' "${b:-$base}"; }
 
@@ -412,7 +413,7 @@ process_dir() {  # $1 = path to a SUITE-VERSION stamp
     else
       echo "  $s"
     fi
-    git -C "$REPO_DIR" log --oneline "$(pin_base "$s")"..HEAD -- "skills/$s" ":(exclude)skills/$LEFT_BEHIND" | sed 's/^/    /'
+    git -C "$REPO_DIR" log --oneline "$(pin_base "$s")"..HEAD -- "skills/$s" "${EXCLUDE_LEFT_BEHIND[@]}" | sed 's/^/    /'
   done
   echo
   if [ "$n_pinned" -gt 0 ]; then
@@ -489,13 +490,15 @@ process_dir() {  # $1 = path to a SUITE-VERSION stamp
         echo "error: could not replace the site's copy of $s, which may now be partly removed (restore it from the site's git history; the new one is in $new); the stamp is not advanced." >&2
         return 1
       fi
-      case "$LEFT_BEHIND" in "$s"/*)
-        rm -rf "${skills_dir:?}/$LEFT_BEHIND"
-        if [ -e "$skills_dir/$LEFT_BEHIND" ] || [ -L "$skills_dir/$LEFT_BEHIND" ]; then
-          echo "error: could not remove $skills_dir/$LEFT_BEHIND from the refreshed $s (a site never takes it); delete that folder by hand, commit the site's changes under $skills_dir, then run --refresh again; the stamp is not advanced." >&2
-          return 1
-        fi ;;
-      esac
+      for l in $LEFT_BEHIND; do
+        case "$l" in "$s"/*)
+          rm -rf "${skills_dir:?}/$l"
+          if [ -e "$skills_dir/$l" ] || [ -L "$skills_dir/$l" ]; then
+            echo "error: could not remove $skills_dir/$l from the refreshed $s (a site never takes it); delete that folder by hand, commit the site's changes under $skills_dir, then run --refresh again; the stamp is not advanced." >&2
+            return 1
+          fi ;;
+        esac
+      done
       find "$skills_dir/$s" -name .DS_Store -delete 2>/dev/null || true
       echo "refreshed $s"
     else

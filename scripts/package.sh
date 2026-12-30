@@ -125,6 +125,7 @@ REQUIRED=(
   docs/CODEX.md
   docs/CODEX-TEST.md
   skills/new-website/SKILL.md
+  skills/new-website/scripts/copy-skills.sh
   skills/new-website/references/WEBSITE_ARCHITECTURE.md
   skills/new-website/templates/PUBLISHING.md
   skills/new-website/templates/SETUP.md

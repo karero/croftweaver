@@ -314,8 +314,8 @@ for (const path of PAGES) {
 > config**, the form was accepted without complaint while the page's `matchMedia`
 > still reported `no-preference`; `page.emulateMedia` and `browser.newContext`
 > both worked in the same run. The mechanism was never established. On **1.66.1**,
-> which this toolkit's lockfile resolves (and on 1.66.0 and 1.65.1 before it), the form reaches the browser: this
-> skill's own test (`tests/fixture.spec.ts`) passes the canary below with it.
+> which this toolkit's lockfile resolves (and on 1.66.0 and 1.65.1 before it), the form reaches the browser: the
+> toolkit's own test of this skill passes the canary below with it.
 > `emulateMedia` is shown because it worked on every version tried. Either way,
 > keep the canary.
 
@@ -410,9 +410,8 @@ gate.
   `motionExceptions` cannot filter individual ones.
 - **What this spec does NOT cover.** Apart from the fold check, which runs at
   three viewports, it runs at one, so wrapping and section placement on mobile
-  are unchecked — the below-fold set differs there. The toolkit runs the template
-  against a page built from §2's own code (`tests/motion-fixture.test.mjs`, in
-  `template-tests.yml`), and deletes one line of the snippet at a time to see the
+  are unchecked — the below-fold set differs there. The toolkit's own test runs the
+  template against a page built from §2's own code (in `template-tests.yml`), and deletes one line of the snippet at a time to see the
   spec go red. That page has no hero stats and none of your markup: run the spec
   on your own site too.
 - **A preview pane may report `visibilityState: "hidden"`.** Where it does,
