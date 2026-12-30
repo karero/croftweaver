@@ -1,7 +1,7 @@
 # Dependabot version updates, monthly and grouped. Whoever owns this site merges the monthly pull request (name them in
 # the site's own README, the one new-website writes); if nobody will, delete this file: security updates stay on without it.
 # Dependabot's code applies only an `ignore` rule's `versions` to its security pull requests, so the `update-types` rules
-# below should not stop one (not observed on GitHub).
+# below should not stop one (not observed on GitHub); `npm audit` lists the flaw either way.
 version: 2
 updates:
   - package-ecosystem: npm

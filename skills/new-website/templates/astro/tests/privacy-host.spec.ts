@@ -17,9 +17,9 @@ import { ANALYTICS } from '../src/config';
 // as both shipped slots do. A skip is safe only while placeholders.spec.ts reports the
 // slot, so only a plain mark is skipped: text alone in the page's own document (not in
 // a shadow root, which placeholders.spec.ts does not read), with no element inside it
-// and no element around it that placeholders.spec.ts may leave unread (PLACEHOLDER_EXEMPT,
-// style, noscript, script: it does read an application/ld+json script, but a mark there is
-// compared all the same), and in no PLACEHOLDER_ALLOWLIST entry, not even one that
+// and neither it nor an element around it is one placeholders.spec.ts may leave unread
+// (PLACEHOLDER_EXEMPT, style, noscript, script: it does read an application/ld+json script,
+// but a mark there is compared all the same), and in no PLACEHOLDER_ALLOWLIST entry, not even one that
 // runs on from text before the mark. Any other mark is compared as a host. The text is
 // read as placeholders.spec.ts reads it, from the text nodes (textContent).
 const squash = (s: string) => s.replace(/\s+/g, '').toLowerCase();
