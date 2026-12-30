@@ -8,8 +8,8 @@ missing, and one CI check for a leftover folder that stops Wrangler. Each part s
 | 1 | This plan | ✅ written 2026-12-30 | this file |
 | 2 | Plan review gate (Normal depth) | ✅ 3 rounds and a full read, no BUG open | `REVIEW-plan-2026-12-30-kit-044-guards.md` |
 | 3 | The maintainer's go to build | ✅ 2026-12-30 | |
-| 4 | Pull request A: part 1 | ✅ built 2026-12-30, in review | scenarios 1.1–1.6: `scripts/test_whats_new_removed_skill.sh`, `scripts/tests/test_antigravity_release_test.py` |
-| 5 | Pull request B: parts 2 and 3 | ✅ built 2026-12-30, in review | scenarios 2.1–2.3: the `template-tests` job `playwright`, `skills/new-website/scripts/tests/browser-ready.test.mjs`; 3.1: the same job and `scripts/test_keystatic_github.sh` |
+| 4 | Pull request A: part 1 | ✅ merged 2026-12-30, #717 | scenarios 1.1–1.6: `scripts/test_whats_new_removed_skill.sh`, `scripts/tests/test_antigravity_release_test.py` |
+| 5 | Pull request B: parts 2 and 3 | ✅ merged 2026-12-30, #716 | scenarios 2.1–2.3: the `template-tests` job `playwright`, `skills/new-website/scripts/tests/browser-ready.test.mjs`; 3.1: the same job and `scripts/test_keystatic_github.sh` |
 
 **No red team.** Nothing here touches a server, user data, a login, permissions, money or a
 schema. Part 1's script deletes only inside a temporary folder it made itself. The refresh
