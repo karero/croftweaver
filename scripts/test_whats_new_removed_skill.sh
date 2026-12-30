@@ -375,7 +375,7 @@ check "linked skills folder: nothing is written through it"     test -z "$(ls -A
 out="$(copy_step "$LINKS" "$LF/skills/" 2>&1)"; rc=$?
 check "folder with a slash at the end: refused"                 test "$rc" -eq 2
 check "folder with a slash at the end: nothing is written"      test -z "$(ls -A "$T/elsewhere")"
-# A copy that stops half-way (a link to nothing inside the skill) leaves no skill behind, so a
+# A copy that stops half-way (a link to nothing inside the skill) leaves no half-copied skill, so a
 # later run does not keep half of one.
 HALF="$(install half website-qa)"; mkdir "$HALF/website-qa"; printf '# qa\n' > "$HALF/website-qa/SKILL.md"
 ln -s "$T/nowhere" "$HALF/website-qa/zz-broken"
