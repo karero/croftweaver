@@ -30,11 +30,12 @@ LIST_MAX = 10       # inbound pages printed; a footer link makes every page one
 NOT_BODY = {"header", "nav", "footer", "aside"}
 VOID = {"br", "hr", "img", "input", "meta", "link", "wbr", "source", "col", "area", "base", "embed",
         "track", "param"}
-# HTML's rules for an omitted </li> or </p> (the parsing section of the HTML standard): a new <li> ends
-# the nearest open <li> it reaches without passing a "special" element (address, div and p apart), so a
-# nested list's items never end the outer item; a block-starting tag ends an open <p> within button scope
-# (<table> only in standards mode). Not followed: SVG and MathML scope markers, a nested <form>, formatting
-# elements the standard reopens, and misnested end tags.
+# HTML's rules for an omitted </li>, </dt>, </dd> or </p> (the parsing section of the HTML standard): a
+# new <li> ends the nearest open <li>, and a new <dt> or <dd> the nearest open one of either, unless a
+# "special" element (address, div and p apart) is nearer, so a nested list's items never end the outer
+# item; a block-starting tag ends an open <p> within button scope (<table> not in quirks mode; the doctype
+# is not read, so here it always does). Not followed: SVG and MathML scope markers, a nested <form>,
+# formatting elements the standard reopens, and misnested end tags.
 SPECIAL = set(("address applet area article aside base basefont bgsound blockquote body br button caption "
                "center col colgroup dd details dir div dl dt embed fieldset figcaption figure footer form "
                "frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html iframe img input keygen li link "
@@ -83,10 +84,10 @@ class Links(HTMLParser):
         not_body = any(n for _, _, _, n in self.stack)
         return hidden, in_main, in_main and not not_body
 
-    def _end_open(self, name, stops):
-        """End the nearest open <name>, and what is open inside it, unless an element of `stops` is nearer."""
+    def _end_open(self, names, stops):
+        """End the nearest open element of `names`, and what is inside it, unless one of `stops` is nearer."""
         for i in range(len(self.stack) - 1, -1, -1):
-            if self.stack[i][0] == name:
+            if self.stack[i][0] in names:
                 del self.stack[i:]
                 return
             if self.stack[i][0] in stops:
@@ -101,9 +102,11 @@ class Links(HTMLParser):
             if not hidden:
                 self.links.append((a["href"], in_main, body))
         if tag == "li":
-            self._end_open("li", LI_STOPS)
+            self._end_open(("li",), LI_STOPS)
+        if tag in ("dt", "dd"):
+            self._end_open(("dt", "dd"), LI_STOPS)
         if tag in P_ENDERS:
-            self._end_open("p", P_STOPS)
+            self._end_open(("p",), P_STOPS)
         if tag in VOID:
             return
         if tag == "main":

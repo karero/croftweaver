@@ -387,6 +387,25 @@ class OnAHandWrittenDist(unittest.TestCase):
                     self.assertEqual(code, 1, out)
                     self.assertIn("MISS: only 1 page links here, 2 needed", out)
 
+    def test_a_new_dt_or_dd_ends_the_open_dt_or_dd_but_not_an_outer_one(self):
+        # HTML ends a term or description when the next of either starts, so its `hidden` is not the next one's.
+        for name, body, counted in (
+            ("dt after a hidden dt", '<dl><dt hidden><a href="/x">X</a><dt><a href="/p">P</a></dl>', True),
+            ("dd after a hidden dt", '<dl><dt hidden>a<dd><a href="/p">P</a></dl>', True),
+            ("dt after a hidden dd, through an open p", '<dl><dd hidden><p>a<dt><a href="/p">P</a></dl>', True),
+            ("dd after a hidden dd", '<dl><dd hidden>a<dd><a href="/p">P</a></dl>', True),
+            ("a nested hidden list: its terms stay hidden", '<dl><dd hidden><dl><dt>a<dd><a href="/p">P</a></dl></dl>', False),
+            ("an inline element does not end it", '<dl><dt hidden>a<span><a href="/p">P</a></span></dl>', False),
+        ):
+            with self.subTest(case=name):
+                code, out = self._page_a_gives_p_a_second_link(body)
+                if counted:
+                    self.assertEqual(code, 0, out)
+                    self.assertIn("2 pages link here (2 needed), 2 from their body", out)
+                else:
+                    self.assertEqual(code, 1, out)
+                    self.assertIn("MISS: only 1 page links here, 2 needed", out)
+
     def test_a_tag_that_starts_a_block_ends_the_open_p(self):
         # HTML ends an omitted </p> at these tags, so a `hidden` on the paragraph is not the block's.
         for tag in ("div", "section", "ul", "ol", "h2", "blockquote"):
