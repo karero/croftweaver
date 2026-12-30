@@ -34,10 +34,12 @@ If the build has no outgoing anchors there is nothing to audit — say so and st
 ```bash
 cd "$(git rev-parse --show-toplevel)"
 [ -d dist ] || npm run build >/dev/null
-SITE_HOST=$(grep -oE "site:[[:space:]]*['\"]https?://[^'\"]+" astro.config.mjs \
+SITE_HOST=$(sed -E '/^[[:space:]]*\/\//d' astro.config.mjs \
+  | grep -oE "site:[[:space:]]*['\"]https?://[^'\"]+" \
   | sed -E "s#.*://(www\.)?##; s#/.*##" | head -1)
 HREF="href=(\"https?://[^\"]+\"|'https?://[^']+'|https?://[^[:space:]>\"']+)"
-grep -rhoE "<a ([^>]*[[:space:]\"'/])?$HREF" dist --include='*.html' \
+ATTR="[^[:space:]\"'>/=]+([[:space:]]*=[[:space:]]*(\"[^\"]*\"|'[^']*')[[:space:]/]*|[[:space:]]*=[[:space:]]*[^[:space:]\"'>][^[:space:]>]*[[:space:]]+|[[:space:]/]+)"
+grep -rhoE "<a[[:space:]/]+($ATTR)*$HREF" dist --include='*.html' \
   | grep -oE "$HREF\$" | sed -E "s/^href=//; s/^[\"']//; s/[\"']\$//" \
   | grep -vE "://(www\.)?${SITE_HOST}(/|$|:)" | sort -u | wc -l
 ```

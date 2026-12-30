@@ -414,8 +414,8 @@ def main(argv):
         print("  DIFFERENT " + d)
     if b_faq and not d_faq:
         print('  HINT the draft has no FAQ question this script reads: its section must be headed "FAQ", '
-              '"Frequently asked questions", "Häufige Fragen" or "Häufig gestellte Fragen" (each may end in '
-              '"(FAQ)"), with one question per sub-heading')
+              '"FAQs", "Frequently asked questions", "Häufige Fragen" or "Häufig gestellte Fragen" (each may '
+              'end in "(FAQ)" or "(FAQs)"), with one question per sub-heading')
     for s in changed:
         print(f'  CHANGED (in the draft, not in the page): "{s}"')
     for s in added:

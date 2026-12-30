@@ -241,9 +241,9 @@ else
 fi
 
 # --- what the reports must not pass without checking -----------------------------------------
-# stops <label> — runs both reports from $S and checks each stops with exit 1, says $want and reports nothing.
+# stops <label> <message> — runs both reports from $S; each must exit 1, say <message> and report nothing.
 stops() {
-  local label="$1" sc o r
+  local label="$1" want="$2" sc o r
   for sc in "$LS" "$IL"; do
     o="$(cd "$S" && CURL_LOG="$T/curl.log" PATH="$T/stub:$PATH" GIT_CEILING_DIRECTORIES="$T" bash "$sc" 2>&1 </dev/null)"; r=$?
     if [ "$r" -eq 1 ] && printf '%s' "$o" | grep -qF "$want" && ! printf '%s' "$o" | grep -q '^# '; then
@@ -259,8 +259,7 @@ site nogit
 rm -rf "$S/.git"
 mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
 printf '<a href="https://a.invalid/p">a</a>\n' >"$S/dist/index.html"
-want='not inside a git repository'
-stops "no git repository"
+stops "no git repository" 'not inside a git repository'
 
 # A commented-out old address above the real one: the real one counts.
 site moved
@@ -281,8 +280,7 @@ site twohosts
 printf "/*\nsite: 'https://old.example',\n*/\nexport default { site: 'https://example.com' };\n" >"$S/astro.config.mjs"
 mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
 printf '<a href="https://example.com/about">a</a>\n' >"$S/dist/index.html"
-want='more than one site: address'
-stops "two different site: hosts"
+stops "two different site: hosts" 'more than one site: address'
 # The same host twice is no ambiguity.
 printf "export default { site: 'https://example.com', x: { site: 'https://www.example.com/' } };\n" >"$S/astro.config.mjs"
 run
@@ -293,10 +291,13 @@ site quotes
 mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
 printf '%s\n' "<a href='/one'>1</a> <a href=/two>2</a> <a class=x href=\"https://example.com/three\">3</a>" \
   "<a href='https://a.invalid/s'>s</a> <a href=https://a.invalid/b>b</a> <a data-href=\"https://a.invalid/data\">d</a>" >"$S/dist/index.html"
-for pg in one two three; do printf '<p>x</p>\n' >"$S/dist/$pg.html"; done
+# Text inside another attribute is not a link, and a ">" in a quoted value does not end the tag.
+printf '%s\n' "<a href=\"/four\" title=\"href='/fake'\">4</a> <a title=\"set href=https://a.invalid/title\" href=\"https://a.invalid/real\">r</a>" \
+  "<a title=\"a > b\" href=\"https://a.invalid/gt\">g</a> <a href=\"https://a.invalid/last\" data-note=\"see /href=https://a.invalid/note\">l</a>" >>"$S/dist/index.html"
+for pg in one two three four; do printf '<p>x</p>\n' >"$S/dist/$pg.html"; done
 run
 il
-if [ "$urls" = "$(printf 'https://a.invalid/b\nhttps://a.invalid/s')" ] && printf '%s' "$out" | grep -q 'ORPHANS.*(0)'; then
+if [ "$urls" = "$(printf 'https://a.invalid/%s\n' b gt last real s)" ] && printf '%s' "$out" | grep -q 'ORPHANS.*(0)'; then
   ok "single-quoted and unquoted href are read by both reports; data-href is not a link"
 else
   fail "quoting: curl was asked for [$urls], internal out: $out"

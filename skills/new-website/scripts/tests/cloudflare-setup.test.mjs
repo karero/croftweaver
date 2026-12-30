@@ -1140,7 +1140,7 @@ test('32: a finished setup: no write, no question, status 0', () =>
 
 test('33: a token with no end date, one reaching a second zone (on page 2), a refused verify, a refused zone list: refused before any write', async () => {
   const cases = [
-    [{ token: { status: 'active', expires_on: null } }, /no end date\. Make one with an end date/],
+    [{ token: { status: 'active', expires_on: null } }, /no end date\. Make one with 7 days under Token expiration/],
     [{ zones: [zone(), zone({ id: 'c0ffee00000000000000000000000003', name: 'lenas-cafe.example' })], perPage: { zones: 1, projects: 10, deployments: 25 } }, /has DNS Edit in 2 zones \(lenas-backstube\.example, lenas-cafe\.example\)\. Make one limited to the site's own zone.*may need a few minutes/],
     [{ refuse: { 'GET verify': 403 } }, /did not accept the token .*revoked, or not valid yet/],
     [{ refuse: { 'GET zones': 403 } }, /refused to list the token's zones .*Zone → Zone → Read/],

@@ -50,7 +50,7 @@ SITE_HOST=$(export LC_ALL=C; hi=$'\200-\377'; ws=$'\302\240|\357\273\277|\341\23
   | grep -oE "(^|[^[:alnum:]_\$.$hi-]|$ws)site:[[:space:]]*['\"]https?://[^'\"]+" \
   | tr 'A-Z' 'a-z' | sed -E "s#.*://(www\.)?##; s#/.*##" | sort -u)
 if [ "$(printf '%s' "$SITE_HOST" | grep -c .)" -gt 1 ]; then
-  echo "✗ astro.config.mjs holds more than one site: address ($(printf '%s' "$SITE_HOST" | tr '\n' ' ')) — cannot tell which is this site's. Delete the other, or keep it on a line that starts with //." >&2
+  echo "✗ astro.config.mjs holds more than one site: address ($(printf '%s' "$SITE_HOST" | tr '\n' ' ')) — cannot tell which is this site's. Delete the other." >&2
   exit 1
 fi
 [ -n "$SITE_HOST" ] || SITE_HOST="__no_site_configured__"
@@ -96,13 +96,15 @@ LINKS=$(mktemp) || { echo "✗ mktemp failed — cannot audit links without a te
 PAGESF=$(mktemp) || { echo "✗ mktemp failed — cannot audit links without a temporary file." >&2; exit 1; }
 
 # An <a>'s href in any quoting; raw HTML in a page is not rewritten to double quotes. `data-href` is not one.
+# Attributes before it are taken whole, so `href=` written inside another one's value is not a link.
 HREF="href=(\"[^\"]+\"|'[^']+'|[^[:space:]>\"']+)"
+ATTR="[^[:space:]\"'>/=]+([[:space:]]*=[[:space:]]*(\"[^\"]*\"|'[^']*')[[:space:]/]*|[[:space:]]*=[[:space:]]*[^[:space:]\"'>][^[:space:]>]*[[:space:]]+|[[:space:]/]+)"
 
 # One pass over the built HTML: record every page, and every "target<TAB>source" edge.
 for f in $(find dist -name '*.html' 2>/dev/null); do
   src=$(file_to_path "$f")
   echo "$src" >> "$PAGESF"
-  grep -oE "<a ([^>]*[[:space:]\"'/])?$HREF" "$f" 2>/dev/null \
+  grep -oE "<a[[:space:]/]+($ATTR)*$HREF" "$f" 2>/dev/null \
     | grep -oE "$HREF\$" | sed -E "s/^href=//; s/^[\"']//; s/[\"']\$//; s/&#x26;/\&/g; s/&amp;/\&/g" \
     | while IFS= read -r href; do
         tgt=$(normalize "$href") && printf '%s\t%s\n' "$tgt" "$src"

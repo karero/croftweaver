@@ -33,7 +33,7 @@ fi
 ERRBODY="$HERE/tests/fixtures/team-setup/gh-2.108.0_rulesets-404.json"
 [ -s "$ERRBODY" ] || { echo "FAIL — captured gh error body missing: $ERRBODY"; exit 1; }
 mkdir "$T/stub" \
-  && printf '#!/bin/sh\ncase "$*" in\n  *"-X POST"*) echo post >>"$GH_LOG"; cat >"$GH_BODY" ;;\n  *length*) [ "$COUNT" = fail ] && { cat "$ERRBODY"; exit 1; }; echo "$COUNT" ;;\nesac\n' >"$T/stub/gh" \
+  && printf '#!/bin/sh\ncase "$*" in\n  *"-X POST"*) echo post >>"$GH_LOG"; cat >"$GH_BODY" ;;\n  *length*) echo "$*" >>"$GH_COUNT"; [ "$COUNT" = fail ] && { cat "$ERRBODY"; exit 1; }; echo "$COUNT" ;;\nesac\n' >"$T/stub/gh" \
   && chmod +x "$T/stub/gh" \
   || { echo "FAIL — could not build the stand-in gh."; exit 1; }
 
@@ -44,9 +44,12 @@ for block in "$T"/block.*; do
   name="$(grep -m1 '"name":' "$block" | sed -E 's/.*"name": "([^"]*)".*/\1/')"
   for sh in "${shells[@]}"; do
     for count in 0 1 2 fail; do
-      : >"$T/gh.log"; : >"$T/body"
-      OWNER=o REPO=r COUNT="$count" GH_LOG="$T/gh.log" GH_BODY="$T/body" ERRBODY="$ERRBODY" PATH="$T/stub:$PATH" "$sh" "$block" >"$T/out" 2>&1
+      : >"$T/gh.log"; : >"$T/body"; : >"$T/count"
+      OWNER=o REPO=r COUNT="$count" GH_LOG="$T/gh.log" GH_BODY="$T/body" GH_COUNT="$T/count" ERRBODY="$ERRBODY" PATH="$T/stub:$PATH" "$sh" "$block" >"$T/out" 2>&1
       posts="$(grep -c . "$T/gh.log")"
+      # The count must ask for this block's own name, on one page of up to 100 rulesets.
+      grep -F "rulesets?per_page=100 " "$T/count" | grep -qF ".name==\"$name\"" \
+        || fail "$sh, $name: count $count asked for: $(cat "$T/count")"
       if [ "$count" = 0 ]; then
         if [ "$posts" = 1 ] && grep -qF "\"name\": \"$name\"" "$T/body"; then
           ok "$sh, $name: count 0 creates it, once, with its body"

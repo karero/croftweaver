@@ -192,8 +192,9 @@ up or handing off a site, surface both directions:
 
 An owner who pushes directly and wants the safety of the gate keeps it on; a solo
 builder mid-experiment may want it off. Make the call explicit with the user; don't decide for
-them. (Requires `npx playwright install chromium`, once per machine, or the test
-step errors — a fail-loud, fixable by setup, not a reason to drop the hook.)
+them. (Requires `npx playwright install chromium` on each machine, and again when a
+Playwright update asks for it, or the test step errors — a fail-loud, fixable by
+setup, not a reason to drop the hook.)
 
 ## 2. Performance — Lighthouse / PageSpeed (FCP & LCP)
 

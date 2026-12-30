@@ -160,7 +160,7 @@ accident.
 # Creates only if no ruleset of that name exists yet (and not if the count could not be read).
 # Not 0 (a rule left "disabled" by the way back, say) → send the same body with
 # `-X PUT "repos/$OWNER/$REPO/rulesets/<id>"` instead. Either way, read it back.
-n=$(gh api "repos/$OWNER/$REPO/rulesets" --jq 'map(select(.name=="production: owner only")) | length')
+n=$(gh api "repos/$OWNER/$REPO/rulesets?per_page=100" --jq 'map(select(.name=="production: owner only")) | length')
 if [ "$n" = 0 ]; then
 gh api -X POST "repos/$OWNER/$REPO/rulesets" --input - <<'JSON'
 {
@@ -273,7 +273,7 @@ the CI job required to pass on an up-to-date branch, no force push, no deletion.
 ```bash
 # Re-run safe: creates only if no ruleset of that name exists yet (and not if the count could
 # not be read).
-n=$(gh api "repos/$OWNER/$REPO/rulesets" --jq 'map(select(.name=="protect main")) | length')
+n=$(gh api "repos/$OWNER/$REPO/rulesets?per_page=100" --jq 'map(select(.name=="protect main")) | length')
 if [ "$n" = 0 ]; then
 gh api -X POST "repos/$OWNER/$REPO/rulesets" --input - <<'JSON'
 {

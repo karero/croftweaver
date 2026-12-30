@@ -618,10 +618,10 @@ async function prepare(opts, io) {
   }
   const expires = Date.parse(verify.body.result.expires_on ?? '');
   if (!Number.isFinite(expires)) {
-    throw new Stop(1, 'This token has no end date. Make one with an end date: tomorrow, a week at most (the checklist\'s section 6), and delete this one.');
+    throw new Stop(1, 'This token has no end date. Make one with 7 days under Token expiration (the checklist\'s section 6), and delete this one.');
   }
   if (expires - Date.now() > MAX_TOKEN_MS) {
-    throw new Stop(1, `This token ends on ${verify.body.result.expires_on.slice(0, 10)}. The checklist says a week at most: make one that ends tomorrow, or within the week, and delete this one.`);
+    throw new Stop(1, `This token ends on ${verify.body.result.expires_on.slice(0, 10)}. The checklist says a week at most: make one with 7 days under Token expiration, and delete this one.`);
   }
   // Workers Scripts Edit lists every zone of the account, so the zone is the one that lists DNS Edit.
   // A token made for the account alone is listed with DNS Edit in every zone: that is refused.

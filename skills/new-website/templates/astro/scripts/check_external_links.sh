@@ -30,7 +30,7 @@ SITE_HOST=$(export LC_ALL=C; hi=$'\200-\377'; ws=$'\302\240|\357\273\277|\341\23
   | grep -oE "(^|[^[:alnum:]_\$.$hi-]|$ws)site:[[:space:]]*['\"]https?://[^'\"]+" \
   | tr 'A-Z' 'a-z' | sed -E "s#.*://(www\.)?##; s#^(\[[^]]*\]|[^/:]*).*#\1#" | sort -u)
 if [ "$(printf '%s' "$SITE_HOST" | grep -c .)" -gt 1 ]; then
-  echo "✗ astro.config.mjs holds more than one site: address ($(printf '%s' "$SITE_HOST" | tr '\n' ' ')) — cannot tell which is this site's. Delete the other, or keep it on a line that starts with //." >&2
+  echo "✗ astro.config.mjs holds more than one site: address ($(printf '%s' "$SITE_HOST" | tr '\n' ' ')) — cannot tell which is this site's. Delete the other." >&2
   exit 1
 fi
 [ -n "$SITE_HOST" ] || SITE_HOST="__no_site_configured__"
@@ -42,10 +42,12 @@ UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15"
 # bare host but aren't navigable links). Decode &#x26; and &amp; to &, drop our own domain
 # (hosts compared as lower-case plain strings, as in check_internal_links.sh).
 # The href may be double-quoted, single-quoted or unquoted (raw HTML); `data-href` is not one.
+# Attributes before it are taken whole, so `href=` written inside another one's value is not a link.
 HREF="href=(\"https?://[^\"]+\"|'https?://[^']+'|https?://[^[:space:]>\"']+)"
+ATTR="[^[:space:]\"'>/=]+([[:space:]]*=[[:space:]]*(\"[^\"]*\"|'[^']*')[[:space:]/]*|[[:space:]]*=[[:space:]]*[^[:space:]\"'>][^[:space:]>]*[[:space:]]+|[[:space:]/]+)"
 URLS=()
 while IFS= read -r line; do URLS+=("$line"); done < <(
-  grep -rhoE "<a ([^>]*[[:space:]\"'/])?$HREF" dist --include='*.html' \
+  grep -rhoE "<a[[:space:]/]+($ATTR)*$HREF" dist --include='*.html' \
     | grep -oE "$HREF\$" \
     | sed -E "s/^href=//; s/^[\"']//; s/[\"']\$//" \
     | SITE_HOST="$SITE_HOST" awk '{ h = $0; sub(/^[^:]*:\/\//, "", h); sub(/[\/?#].*/, "", h); h = tolower(h); sub(/^www\./, "", h); if (h ~ /^\[/) sub(/\].*/, "]", h); else sub(/:.*/, "", h); if (h != ENVIRON["SITE_HOST"]) print }' \
