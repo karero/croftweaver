@@ -16,6 +16,9 @@ RISK open).
 | 3 | `99d614fb` | GLM 5.3 | 1 / 1 / 2 | 42,900 (242) |
 | full read | `c93d0725` | Opus | 0 / 2 / 4 | 148,759 (249) |
 | wording pass | `1af6c757` | Codex | 2 / 1 / 0 | 60,961 (102) |
+| confirmation | `63023b6b` | Codex | 0 / 0 / 0 | 41,070 (46) |
+
+Total logged: 748,330 tokens.
 
 **What Codex and GLM have not seen in a full round:** the folder check on a site with Keystatic's
 GitHub mode (P29) and the test case for a pinned skill (P32). The manager session decided that no
