@@ -499,7 +499,7 @@ jobs:
         run: bash ../../../../scripts/test_served_build.sh
       # The two link reports, with the starter's HTML parser. Without its packages, as in
       # make check, the cases that read links are skipped; here that fails.
-      - name: The link reports read every form of a link (scripts/test_link_reports.sh)
+      - name: The link reports read links in any quoting (scripts/test_link_reports.sh)
         env:
           REQUIRE_LINK_PARSER: '1'
         run: bash ../../../../scripts/test_link_reports.sh
