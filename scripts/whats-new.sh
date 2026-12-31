@@ -605,7 +605,7 @@ process_tests_stamp() {  # $1 = tests dir, $2 = baseline commit, $3 = baseline s
       skills/new-website/templates/astro/tests/icons.spec.ts)
         echo "  tests/icons.spec.ts (site copy: tests/icons.spec.ts — copy it with scripts/make-icons.mjs, which it imports; that file's note says what the icons need before npm test)" ;;
       skills/new-website/templates/astro/tests/orphans.spec.ts)
-        echo "  tests/orphans.spec.ts (site copy: tests/orphans.spec.ts — copy it together with scripts/orphan-exempt.mjs, scripts/check_internal_links.sh and scripts/page-links.mjs. If you added pages to ORPHAN_EXEMPT, write each on its own line in orphan-exempt.txt; if you added none, you need no file)" ;;
+        echo "  tests/orphans.spec.ts (site copy: tests/orphans.spec.ts — copy it together with scripts/orphan-exempt.mjs and scripts/check_internal_links.sh, and with scripts/page-links.mjs, which that script runs. If you added pages to ORPHAN_EXEMPT, write each on its own line in orphan-exempt.txt; if you added none, you need no file)" ;;
       skills/new-website/templates/astro/tests/middleware.spec.ts|skills/new-website/templates/astro/tests/analytics-server.spec.ts)
         echo "  ${f#skills/new-website/templates/astro/} (removed from the starter with Pages Functions and analytics server mode; keep your copy while the site keeps the functions/ file it imports, otherwise delete it)" ;;
       skills/new-website/templates/astro/tests/check_analytics_gate.sh)
@@ -639,7 +639,7 @@ process_tests_stamp() {  # $1 = tests dir, $2 = baseline commit, $3 = baseline s
       skills/new-website/templates/astro/scripts/check_external_links.sh)
         echo "  templates/astro/scripts/check_external_links.sh (site copy: scripts/check_external_links.sh — copy it with scripts/page-links.mjs, which it runs)" ;;
       skills/new-website/templates/astro/scripts/check_internal_links.sh)
-        echo "  templates/astro/scripts/check_internal_links.sh (site copy: scripts/check_internal_links.sh — copy it with scripts/orphan-exempt.mjs and scripts/page-links.mjs, which it runs)" ;;
+        echo "  templates/astro/scripts/check_internal_links.sh (site copy: scripts/check_internal_links.sh — copy it with scripts/orphan-exempt.mjs, which it runs, and with scripts/page-links.mjs, which it runs too)" ;;
       skills/new-website/templates/astro/scripts/page-links.mjs)
         echo "  templates/astro/scripts/page-links.mjs (site copy: scripts/page-links.mjs — copy it with scripts/check_internal_links.sh and scripts/check_external_links.sh)" ;;
       skills/new-website/templates/astro/scripts/run_og.mjs)

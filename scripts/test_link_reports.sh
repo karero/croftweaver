@@ -18,6 +18,9 @@
 #
 # Usage: bash scripts/test_link_reports.sh
 set -u
+# A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+# or the git calls below act on the caller's repository.
+unset $(git rev-parse --local-env-vars 2>/dev/null)
 command -v git >/dev/null 2>&1 || { echo "FAIL test_link_reports.sh needs git"; exit 1; }
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 ROOT="$(dirname -- "$HERE")"

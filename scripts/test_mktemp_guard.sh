@@ -32,6 +32,9 @@
 #
 # Usage: bash scripts/test_mktemp_guard.sh
 set -u
+# A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+# or the git calls below act on the caller's repository.
+unset $(git rev-parse --local-env-vars 2>/dev/null)
 
 # Scripts that build a throwaway folder and remove it on exit. The first two deleted the folder
 # they ran from; the rest ran on with the folder's name empty.

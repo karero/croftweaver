@@ -10,6 +10,9 @@
 # .gitattributes (measured: a staged edit alone changes nothing), and ignores a global
 # attributes file, which could otherwise hide a missing rule or break the self-test.
 set -uo pipefail
+# A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+# or the git calls below act on the caller's repository.
+unset $(git rev-parse --local-env-vars 2>/dev/null)
 CDPATH= cd -- "$(dirname -- "$0")/.."
 
 if ! command -v git >/dev/null 2>&1; then

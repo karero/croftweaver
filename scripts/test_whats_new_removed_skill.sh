@@ -21,6 +21,9 @@
 #
 # Usage: bash scripts/test_whats_new_removed_skill.sh
 set -u
+# A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+# or the git calls below act on the caller's repository.
+unset $(git rev-parse --local-env-vars 2>/dev/null)
 if ! command -v git >/dev/null 2>&1; then
   # A zip recipient without git should not fail `make check` over this test.
   echo "SKIP: test_whats_new_removed_skill.sh needs git (it builds a throwaway suite and sites)"
