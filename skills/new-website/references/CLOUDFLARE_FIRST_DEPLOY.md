@@ -113,8 +113,8 @@ It refuses a `wrangler.jsonc` whose `workers_dev` is not `false`, whose `routes`
 host, or whose `account_id` is not the zone's, and a site with no GitHub remote (the no-GitHub
 path is (A)).
 
-**Launch day.** Once the site is finished (new-website §4), and where the domain gets mail
-after check 5 of "Going live" below (mail over the domain's own name), run:
+**Launch day.** Run this once the site is finished (new-website §4) and, if the domain gets mail,
+check 5 of "Going live" below (mail over the domain's own name) has passed:
 
 ```bash
 node "$SKILLS_ROOT/new-website/scripts/cloudflare-setup.mjs" launch
@@ -452,10 +452,11 @@ Treat it as a checklist *with* the owner, never a fire-and-forget edit:
    `SERVFAIL` and the domain goes dark. Re-enable DNSSEC in Cloudflare afterwards if wanted.
 5. **Check that no mail runs over the domain's own name.** Launch replaces the domain's own
    address record (below), so such mail stops although every record was copied correctly. Look
-   for three things: an MX record that names the domain itself (`example.com`); an MX record,
-   or a mail name such as `mail` or `smtp`, that is a CNAME to it; and a mail program whose
-   incoming or outgoing server is the domain itself (the owner reads this in its account
-   settings, on every device that gets the mail). If any is so, **stop**: the mail provider
+   for three things: an MX record that names the domain itself (`example.com`); an MX record's
+   server name, or a mail name such as `mail` or `smtp`, that is a CNAME to it, directly or
+   through another name; and a mail program whose incoming or outgoing server is the domain
+   itself (the owner reads this in its account settings, on every device that gets the mail).
+   For a site on `www.`, the record replaced is that name's, so look for `www.example.com` too. If any is so, **stop**: the mail provider
    names another server, the records and mail programs are changed to it, and a test email
    works both ways while the old host still serves the site. Then go on. This holds for a
    domain that was on Cloudflare already, too.

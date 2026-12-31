@@ -30,7 +30,8 @@ draft or folder, settle which one is the master source before anything is copied
 Moving to a new domain is outside this version, whole: **none of the nine steps below runs.**
 Say so plainly. The old domain has to forward each old address itself, which the new site's
 redirect file cannot do (`website-new-page`, "Moving a page from an old site"). Build the site
-as a new one, use that section for each page the owner wants to bring, and record
+as a new one, use that section for each page the owner wants to bring, take back points 2 and 3
+of the message (no list of old addresses is made, and no last step comes), and record
 `replaces: none (the old site at <address> keeps its own domain)`, so the launch check runs no
 relaunch comparison. Never say that the old plan may go: that is for the owner to settle.
 
@@ -41,7 +42,7 @@ relaunch comparison. Never say that the old plan may go: that is for the owner t
 | 1, 2, 3, 4 | right after the interview, in this order; step 4 at the latest before the page inventory (pipeline step 3) |
 | 5 | with each page |
 | 6 | when the pages stand, before the launch check (10c) |
-| 7 | §4, after the first deploy, before the domain moves |
+| 7 | §4, after the first deploy, before launch day |
 | 8 | launch day |
 | 9 | the live re-check (12a) |
 
@@ -59,8 +60,8 @@ place of `<inspector>`. The scripts work on any site with a sitemap, WordPress o
 3. In it, start the move record (below) as `MOVE.md`. If a session finds a record there, or in
    the project's `README.md`, it goes on from it.
 4. Check for Python 3.9 or newer: `python3 --version 2>/dev/null || echo "no Python"` (Windows:
-   `python`). On a Mac, a window offering developer tools means there is no Python yet. If it is
-   missing, explain what for and ask before installing, as for every other tool: `brew install
+   `python`; in PowerShell leave off the `|| …` in point 5). On a Mac, a window offering
+   developer tools means there is no Python yet. If it is missing, explain what for and ask before installing, as for every other tool: `brew install
    python` on a Mac with Homebrew, the `winget` line of `templates/SETUP.md` on Windows.
 5. Run the count in the old-site folder:
 
@@ -70,6 +71,7 @@ place of `<inspector>`. The scripts work on any site with a sitemap, WordPress o
 
    It waits a second between its requests to the old site, so it takes a while. Exit code 1 is
    normal for a site that is not WordPress, and the `|| …` keeps it from showing as an error.
+   If there is no `inventory` folder afterwards, see rule 3 below.
 
 ### 2. Complete the list
 
@@ -129,29 +131,36 @@ if the site needs one, goes **last** in the file.
 
 ### 7. Check every old address on a Preview link
 
-After the first deploy and before the domain moves. First ask whether anything changed on the old
+After the first deploy and before launch day. First ask whether anything changed on the old
 site during the build. If it did, count again into a **second** folder (`--out ./inventory-2`),
-add every new page to `urls.csv` and `moves.csv`, and take every new or changed page through
-steps 2 to 6: a changed page is saved and compared again. Then run, against a Preview link
+add every new page to `./inventory/urls.csv` and `./inventory/moves.csv` (the second folder only
+shows what is new), and take every new or changed page through steps 2 to 6: a changed page is
+saved and compared again. Then run, against a Preview link
 (`npm run deploy:preview`, or a pull request's):
 
 ```bash
 python3 "<inspector>/check_move.py" ./inventory/urls.csv https://<preview link> --moves ./inventory/moves.csv --site https://example.com --out ./move-check
 ```
 
-### 8. Move the DNS
+### 8. Move the domain to the new site
 
-By the checklist: `CLOUDFLARE_FIRST_DEPLOY.md`, "Going live: moving an existing domain's DNS",
-its mail check included. The owner saves every record of the old zone first. For a domain
-registered at Wix or Squarespace, https://croftweaver.com/from-wix comes on top: the owner
-unassigns the domain only after the two lists of records agree, right before the nameservers
-change. Write the date of the switch in the move record.
+On launch day, by the checklist: `CLOUDFLARE_FIRST_DEPLOY.md`, "Going live: moving an existing
+domain's DNS", its mail check included. The owner saves every record of the old zone first.
+Where the domain is not on Cloudflare yet, its nameservers change now. The setup script needs
+that done, so its stages run after the change; the Worker and its Preview link need no domain,
+so step 7 does not wait for it. For a domain registered at Wix or Squarespace,
+https://croftweaver.com/from-wix comes on top, and the nameservers stay as they are until launch
+day: the owner unassigns the domain only after the two lists of records agree, right before the
+nameservers change. Then attach the domain to the new site ("Launch day" there).
+
+In the move record, write the day the live `/build.txt` first shows the new commit, **not** the
+day the nameservers changed: the seven days of step 9 count from it.
 
 ### 9. Check the live site, then settle the old plan
 
 First make sure the live domain serves the new build: `/build.txt` shows its commit, as
 `npm run ship` checks. A computer that still finds the old server would check the old site
-against itself and report no finding. Never request a new page on the live domain before its
+against itself and can report no finding. Never request a new page on the live domain before its
 build is Active (`PUBLISHING.md`). Then:
 
 ```bash
@@ -187,8 +196,9 @@ date the seven days end.
    traces. "I don't know" leaves the gap open. Judge every other gap as `wordpress-inspector`,
    "Read the result", says; a "usual address, only tried" that shows an ordinary web page is
    settled there. If the output says `neither a WordPress REST API nor a sitemap was found`,
-   use the owner's page list instead: a text file, one address per line, works in place of
-   `urls.csv`. Go by that sentence, since the command above turns the script's exit 2 into 1.
+   use the owner's page list instead: nothing was written, so make the `inventory` folder and
+   save the list as `inventory/urls.csv`, one address per line (a plain text file works under
+   that name). Go by that sentence, since the command above turns the script's exit 2 into 1.
 4. **A second count into the same folder overwrites `urls.csv`**, and with it the rows added by
    hand. Use a new folder.
 5. **`moves.csv` is the only source of redirects until launch.** The step of `website-new-page`
@@ -222,7 +232,8 @@ replaces: https://example.com
 - Domain switched to the new site on: [not yet]
 - Wildcard lines in public/_redirects (go last; add again after every run): none
 
-Steps (how each is done: the `new-website` skill, `references/EXISTING_SITE.md`)
+Steps (how each is done: the `new-website` skill, `references/EXISTING_SITE.md`; where that skill
+is not installed, install Croftweaver before doing an open step, and do not guess it)
 - [ ] 1 Old addresses listed
 - [ ] 2 List completed (owner's page list, home page, menu)
 - [ ] 3 Originals saved and opened with the network off
@@ -230,11 +241,12 @@ Steps (how each is done: the `new-website` skill, `references/EXISTING_SITE.md`)
 - [ ] 5 Each page compared with its original (tables in docs/pages/)
 - [ ] 6 Redirects written into public/_redirects
 - [ ] 7 Every old address checked on a Preview link
-- [ ] 8 DNS moved by the checklist, mail check included
+- [ ] 8 Domain moved to the new site by the checklist, mail check included
 - [ ] 9 Every old address checked on the live site, then the old plan settled
 
 Until launch, moves.csv (in the old-site folder) is the only source of redirects: add no line to
-public/_redirects by hand, also not for a page renamed here.
+public/_redirects by hand, also not for a page renamed here. The wildcard lines listed above are
+the one exception.
 
 Cancel nothing until all five are true. Even then only the website subscription may go: the
 account, the domain's registration and the mailboxes stay, paid and renewing. Until then the

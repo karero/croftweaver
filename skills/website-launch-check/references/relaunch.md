@@ -14,8 +14,8 @@ Take the list from the first source that exists, and say in the comparison which
    (`incomplete_because`). One reason is left out, a missing REST API, only when the move record
    in the README ("Moving from the old site") names a system other than WordPress and
    `inventory.json` shows no trace of WordPress (generator, themes, plugins). Judge every other gap
-   as `wordpress-inspector`, "Read the result", says. The record also names the folder the
-   inventory is in.
+   as `wordpress-inspector`, "Read the result", says. The record names the old-site folder; the inventory is in
+   `inventory/` inside it.
 2. The old site's `sitemap.xml` (or its sitemap index). Reading the old site's own existing
    addresses before the switch is fine.
 3. A list the owner gives.

@@ -12,7 +12,7 @@ description: >
   Trigger phrases: "new website", "start a new site", "scaffold a website",
   "spin up a site", "build a new website", "set up a new web project",
   "website starter", "which stack for this site", "rebuild my website", "I already have
-  a website".
+  a website and want a new one".
 ---
 
 # New website — orchestrator
@@ -774,8 +774,8 @@ hold Search Console Request Indexing until then.
       same message ask whether the business is based in Germany. The
       Legal Notice and the privacy page carry a draft notice until the owner has answered.
 - [ ] **A site that replaces an old one** (`references/EXISTING_SITE.md`): after the first
-      deploy, every old address checked on a Preview link (step 7) before the domain moves;
-      on launch day the DNS by the checklist (step 8).
+      deploy, every old address checked on a Preview link (step 7) before launch day; on
+      launch day the domain moves by the checklist (step 8).
 - [ ] Deployed to Cloudflare, as a Worker, per the chosen **publish model** (§1 Q6).
       **Two-stage:** create the live branch (`git checkout -b production && git push -u
       origin production && git checkout main` — end back on `main`), then in Cloudflare set
