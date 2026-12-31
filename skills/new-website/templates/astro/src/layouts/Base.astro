@@ -166,8 +166,9 @@ const chrome = CHROME[SITE.locale.toLowerCase().split('-')[0]] ?? CHROME.en;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
 
+    {/* set:html writes the text as it is. Each < goes out as its JSON escape, so page text cannot close this block. */}
     {allSchemas.map((schema) => (
-      <script type="application/ld+json" is:inline set:html={JSON.stringify(schema)} />
+      <script type="application/ld+json" is:inline set:html={JSON.stringify(schema).replace(/</g, '\\u003c')} />
     ))}
 
     {ANALYTICS.enabled && (
