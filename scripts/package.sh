@@ -38,7 +38,7 @@ zip -r -X "$OUT/croftweaver.zip" \
   scripts/test_pre_push_hook.sh scripts/test_verify.sh scripts/test_config_lines.sh scripts/test_link_reports.sh scripts/test_site_readers.sh scripts/test_team_setup_rulesets.sh scripts/test_orphan_exempt.sh scripts/test_clean_denylist.sh scripts/test_git_stand_hook.sh scripts/test_whats_new.sh \
   scripts/test_mktemp_guard.sh scripts/check_lf_checkout.sh scripts/list_shell_scripts.sh \
   scripts/check_buglog_rows.sh scripts/test_buglog_rows.sh scripts/test_served_build.sh \
-  scripts/test_keystatic_github.sh scripts/tests/fixtures/keystatic-github scripts/tests/fixtures/team-setup \
+  scripts/test_keystatic_github.sh scripts/tests/fixtures/keystatic-github scripts/tests/fixtures/team-setup scripts/tests/fixtures/link-reports \
   scripts/check_package_scripts.sh scripts/test_check_package_scripts.sh \
   scripts/build_directory_tree.sh scripts/publish_directory.sh \
   scripts/check_lock.sh scripts/check_next.sh scripts/test_check_lock.sh \

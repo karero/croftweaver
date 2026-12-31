@@ -145,6 +145,45 @@ if [ -z "$NM" ]; then
   exit 0
 fi
 
+# Pages as Astro built them, unedited; the expected lists were written from the HTML by hand.
+site capture
+cap="$HERE/tests/fixtures/link-reports"
+# links_of <file> — the addresses page-links.mjs reads from it, one a line.
+links_of() { (cd "$S" && printf '%s\n' "$1" | node scripts/page-links.mjs 2>&1 | cut -f2); }
+want='/privacy
+https://a.invalid/md?x=1&y=2
+https://b.invalid/auto
+/single
+/unquoted
+/capital
+/data-href
+/in-value
+/multi-line
+https://c.invalid/p?q=1&r=2#frag
+/in-pre
+/unclosed
+/li-one
+/li-two
+/in-table
+https://d.invalid/svg
+https://e.invalid/xlink
+/noscript
+/in-template
+/in-details'
+got="$(links_of "$cap/astro-7.5.5-markdown-forms.html")"
+[ "$got" = "$want" ] && ok "a built Markdown page: every link, and nothing that only looks like one" \
+  || fail "a built Markdown page: read [$got]"
+want='#main
+/astro-single
+https://f.invalid/expr?a=1&b=2
+/set-html-single
+/set-html-caps
+/privacy
+/legal-notice'
+got="$(links_of "$cap/astro-7.5.5-set-html.html")"
+[ "$got" = "$want" ] && ok "a built page: set:html links are read, a commented-out link is not" \
+  || fail "a built page with set:html: read [$got]"
+
 # A real dist/: the link is fetched with & for &amp;, and the run still exits 0.
 site amp
 mkdir "$S/dist"
