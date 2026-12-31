@@ -325,7 +325,8 @@ else
 fi
 
 
-# The toolkit's other shell tests that run git clear them too, and so does every one added later.
+# The toolkit's other shell tests that run git clear them too. This fails for one that starts git
+# in the usual ways (a command, or git=) and does not, a later one included.
 keeps=""
 for f in "$HERE"/test_*.sh "$HERE"/check_lf_checkout.sh "$HERE"/../skills/independent-review/scripts/test_*.sh \
          "$HERE"/../skills/new-website/templates/astro/tests/check_*.sh; do
