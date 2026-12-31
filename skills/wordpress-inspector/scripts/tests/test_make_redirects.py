@@ -3,7 +3,8 @@
 Every test goes in through main(), as a person runs it, and reads the files it wrote. The last
 class runs the whole chain: wp_inventory.py counts a stub WordPress, make_redirects.py drafts the
 sheet and writes the lines, a stub new site applies them the way Cloudflare was measured to (the
-slash, the letter case and every escape matched exactly), and check_move.py --moves checks it.
+slash, the letter case and every escape matched exactly), and check_move.py --moves checks it. A
+second chain does the same for an old site that is not WordPress.
 
 Run:  python3 -m unittest discover -s skills/wordpress-inspector/scripts/tests
 """
@@ -11,6 +12,7 @@ Run:  python3 -m unittest discover -s skills/wordpress-inspector/scripts/tests
 import contextlib
 import csv
 import io
+import json
 import os
 import sys
 import tempfile
@@ -623,6 +625,76 @@ class TheRealChain(unittest.TestCase):
                 with open(os.path.join(tmp, "check", "move-check.csv"), encoding="utf-8", newline="") as fh:
                     wrong = [r for r in csv.DictReader(fh) if r["result"] == "not as decided"]
                 self.assertEqual([urllib.parse.urlsplit(r["old_address"]).path for r in wrong], ["/about/"])
+
+
+class ASiteThatIsNotWordPress(unittest.TestCase):
+    """The chain a new website takes over an old one by: only the sitemap gives the addresses, the
+    count says it is incomplete, and every later step still runs on the list it wrote."""
+
+    def test_the_sitemap_list_carries_the_move_from_the_count_to_the_check(self):
+        site = stub_wp.Site()
+        site.wordpress = False
+        site.sitemaps = {"/sitemap.xml": site.urlset(["/", "/about-us", "/work/house-one", "/news"])}
+        site.extra["/"] = (200, "text/html", "<html><body><a href='/about-us'>About</a></body></html>")
+        with stub_wp.serve(site) as old, tempfile.TemporaryDirectory() as tmp:
+            urls, moves = os.path.join(tmp, "urls.csv"), os.path.join(tmp, "moves.csv")
+            public = os.path.join(tmp, "site", "public")
+            os.makedirs(public)
+            redirects = os.path.join(public, "_redirects")
+
+            def run(main, *args):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                    return main(list(args)), out.getvalue()
+
+            code, said = run(wi.main, old.base(), "--out", tmp, "--delay", "0")
+            self.assertEqual(code, 1)  # not an error: the guidance runs the count with `|| [ $? -eq 1 ]`
+            self.assertIn("INCOMPLETE: " + os.path.join(tmp, "inventory.md"), said)
+            for name in ("inventory.md", "inventory.json", "urls.csv"):
+                self.assertTrue(os.path.exists(os.path.join(tmp, name)), name)
+            with open(os.path.join(tmp, "inventory.json"), encoding="utf-8") as fh:
+                reasons = json.load(fh)["incomplete_because"]
+            self.assertEqual(len(reasons), 1, reasons)
+            self.assertTrue(reasons[0].startswith("REST API at "), reasons)
+            with open(urls, encoding="utf-8", newline="") as fh:
+                listed = [r["url"] for r in csv.DictReader(fh)]
+            self.assertEqual(sorted(urllib.parse.urlsplit(u).path for u in listed),
+                             ["/", "/about-us", "/news", "/work/house-one"])
+
+            # a page only the owner's list has: a row by hand, nothing but the address
+            with open(urls, "a", encoding="utf-8", newline="") as fh:
+                csv.writer(fh).writerow([old.base() + "/imprint"] + [""] * (len(wi.CSV_FIELDS) - 1))
+            code, said = run(mr.main, urls, "--draft", moves)
+            self.assertEqual(code, 0, said)
+            with open(moves, encoding="utf-8", newline="") as fh:
+                rows = list(csv.DictReader(fh))
+            self.assertIn(old.base() + "/imprint", [r["old_address"] for r in rows])
+
+            plan = {"/": "keep", "/about-us": "/about", "/work/house-one": "keep", "/news": "let go",
+                    "/imprint": "/legal"}
+            with open(moves, "w", encoding="utf-8", newline="") as fh:
+                w = csv.writer(fh)
+                w.writerow(["old_address", "new_address", "type"])
+                for r in rows:
+                    path = urllib.parse.urlsplit(r["old_address"]).path or "/"
+                    w.writerow([r["old_address"], plan[path], r["type"]])
+            code, said = run(mr.main, urls, moves, "--site", old.base(), "--out", redirects)
+            self.assertEqual(code, 0, said)
+            with open(redirects, encoding="utf-8") as fh:
+                lines = [ln.split() for ln in fh if not ln.startswith("#")]
+            self.assertEqual(sorted(source for source, _, _ in lines),
+                             ["/about-us", "/about-us/", "/imprint", "/imprint/"])  # none for a kept or dropped page
+            self.assertNotIn("*", "".join(source for source, _, _ in lines))
+
+            # the new site lacks one page that was to be kept
+            with croftweaver_site({"/", "/about", "/legal"}, redirects) as new:
+                code, said = run(cm.main, urls, new, "--moves", moves, "--site", old.base(),
+                                 "--out", os.path.join(tmp, "check"), "--delay", "0")
+            self.assertEqual(code, 1, said)
+            with open(os.path.join(tmp, "check", "move-check.csv"), encoding="utf-8", newline="") as fh:
+                wrong = {urllib.parse.urlsplit(r["old_address"]).path: r["result"]
+                         for r in csv.DictReader(fh) if r["result"] not in ("kept", "redirected", "let go")}
+            self.assertEqual(wrong, {"/work/house-one": "missing"})
 
 
 if __name__ == "__main__":
