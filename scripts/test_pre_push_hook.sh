@@ -325,8 +325,17 @@ else
 fi
 
 
-# The toolkit's other test scripts clear them too. One that commits in a throwaway repository, run
-# with GIT_DIR set as git rebase --exec in a linked worktree sets it, leaves the caller's as it was.
+# The toolkit's other shell tests that run git clear them too, and so does every one added later.
+keeps=""
+for f in "$HERE"/test_*.sh "$HERE"/check_lf_checkout.sh "$HERE"/../skills/independent-review/scripts/test_*.sh \
+         "$HERE"/../skills/new-website/templates/astro/tests/check_*.sh; do
+  grep -qE '(^|[;&|({!]|[[:space:]](then|do|if|else))[[:space:]]*git[[:space:]]|^[[:space:]]*git=' "$f" || continue
+  grep -qE '^[[:space:]]*unset .*(local-env-vars|GIT_DIR)' "$f" || keeps="$keeps ${f##*/}"
+done
+check "test scripts that run git clear GIT_DIR"  "" "$keeps"
+
+# One that commits in a throwaway repository, run with GIT_DIR set as git rebase --exec in a linked
+# worktree sets it, leaves the caller's as it was.
 if command -v node >/dev/null 2>&1 && command -v make >/dev/null 2>&1; then
   $git init -q "$T/caller"; echo keep >"$T/caller/keep"; $git -C "$T/caller" add keep; $git -C "$T/caller" commit -qm keep
   state() { $git -C "$T/caller" log --all --format=%H; $git -C "$T/caller" ls-files -s; cat "$T/caller/.git/config"; }

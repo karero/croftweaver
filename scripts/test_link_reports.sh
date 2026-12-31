@@ -137,6 +137,10 @@ for sc in "$LS" "$IL"; do
   fi
 done
 
+# new-website's count step, run further down. Its line is looked for here, so a run that skips still checks it.
+step="$(grep -x 'bash scripts/check_external_links.sh --count' "$ROOT/skills/new-website/SKILL.md")"
+[ -n "$step" ] || fail "new-website/SKILL.md has no line: bash scripts/check_external_links.sh --count"
+
 if [ -z "$NM" ]; then
   echo "skip: the cases that read links, no node-html-parser (see this file's header)."
   [ "${REQUIRE_LINK_PARSER:-}" != 1 ] || fail "REQUIRE_LINK_PARSER=1 and no node-html-parser in $ASTRO/node_modules or LINK_PARSER_NODE_MODULES"
@@ -184,6 +188,16 @@ got="$(links_of "$cap/astro-7.5.5-set-html.html")"
 [ "$got" = "$want" ] && ok "a built page: set:html links are read, a commented-out link is not" \
   || fail "a built page with set:html: read [$got]"
 
+# A self-closed <style/> or <script/> in inline SVG hides no link; an address loses what a browser strips.
+site svg
+mkdir "$S/dist" && printf '<svg><style/></svg><a href="\013HTTPS://a.invalid/ctl\037">a</a>\n<svg><script /></svg><a href="https://a.invalid/after">b</a>\n<a href=" https://a.invalid/ed&#10;ge ">c</a>\n' >"$S/dist/index.html"
+run
+if [ "$rc" -eq 0 ] && [ "$urls" = "$(printf 'https://a.invalid/after\nhttps://a.invalid/ctl\nhttps://a.invalid/edge')" ]; then
+  ok "a self-closed style or script in SVG, control characters and line breaks in an address"
+else
+  fail "self-closed tags and address cleaning: exit $rc, curl was asked for [$urls], out: $out"
+fi
+
 # A real dist/: the link is fetched with & for &amp;, and the run still exits 0.
 site amp
 mkdir "$S/dist"
@@ -229,7 +243,6 @@ printf "// site: 'https://old.example'\nexport default { site: 'https://example.
 mkdir "$S/dist"
 cp "$LS" "$S/scripts/"
 printf '<link rel="dns-prefetch" href="https://c.invalid">\n<a href="https://example.com/own">o</a>\n<a href="https://a.invalid/p">a</a>\n<a href="https://a.invalid/q">b</a>\n<a href="https://a.invalid/p">c</a>\n' >"$S/dist/index.html"
-step="$(grep -x 'bash scripts/check_external_links.sh --count' "$ROOT/skills/new-website/SKILL.md")"
 : >"$T/curl.log"
 out="$(cd "$S" && CURL_LOG="$T/curl.log" PATH="$T/stub:$PATH" bash -c "${step:-false}" 2>&1 </dev/null)"; rc=$?
 if [ "$rc" -eq 0 ] && [ "$out" = 2 ] && [ ! -s "$T/curl.log" ]; then

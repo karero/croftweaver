@@ -29,7 +29,7 @@ if [ ! -f scripts/page-links.mjs ]; then
   exit 1
 fi
 if ! command -v node >/dev/null; then
-  echo "✗ node is not on PATH. check_internal_links.sh now needs node to read orphan-exempt.txt." >&2
+  echo "✗ node is not on PATH. check_internal_links.sh now needs node to read the links and orphan-exempt.txt." >&2
   exit 1
 fi
 

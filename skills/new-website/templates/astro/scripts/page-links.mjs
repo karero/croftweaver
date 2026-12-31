@@ -15,17 +15,21 @@ try {
 // By default the parser skips <pre> and drops unclosed tags, links and all; only script and style stay unread.
 const OPTIONS = { blockTextElements: { script: false, style: false }, parseNoneClosedTags: true };
 
-// As a browser reads an address: no tab or line break, no space at the ends, the scheme in any case.
+// As a browser reads an address: no tab or line break, no space or control character at the ends,
+// the scheme in any case.
 function clean(href) {
   return href
     .replace(/[\t\n\r]/g, '')
-    .replace(/^[ \f]+|[ \f]+$/g, '')
+    .replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '')
     .replace(/^https?:/i, (scheme) => scheme.toLowerCase());
 }
 
+// Inline SVG may self-close these two; the parser would take what follows, links and all, as their text.
+const SELF_CLOSED = /<(?:style|script)\b[^<>]*\/>/gi;
+
 const out = [];
 for (const file of readFileSync(0, 'utf8').split('\n').filter(Boolean)) {
-  for (const a of parse(readFileSync(file, 'utf8'), OPTIONS).querySelectorAll('a')) {
+  for (const a of parse(readFileSync(file, 'utf8').replace(SELF_CLOSED, ''), OPTIONS).querySelectorAll('a')) {
     const href = a.getAttribute('href') ?? a.getAttribute('xlink:href');
     if (href !== undefined) out.push(`${file}\t${clean(href)}\n`);
   }
