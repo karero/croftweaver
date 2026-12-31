@@ -10,9 +10,9 @@ Update a row, with its evidence, as part of finishing the step.
 | Step | State | Evidence |
 |---|---|---|
 | 0 Plan written | done | this file |
-| 1 PLAN gate | done: 3 rounds and a full read, no BUG open; the last fixes not read by a reviewer | `docs/reviews/REVIEW-plan-2026-12-31-existing-website-start.md` |
+| 1 PLAN gate and red team | done: 4 rounds, a full read and a red team, no BUG open; round 4's fixes not read by a reviewer | `docs/reviews/REVIEW-plan-2026-12-31-existing-website-start.md` |
 | 2 The maintainer's go on the reviewed plan | not started | |
-| 3 Texts and the test (tasks T1 to T8) | not started | |
+| 3 Texts and the test (tasks T1 to T9) | not started | |
 | 4 Cold runs (section "How it is tested") | not started | |
 | 5 DIFF gate, checks, merge | not started | |
 | 6 Release notes line | not started | |
@@ -113,9 +113,10 @@ Once, in the owner's language, in plain words, with these six points:
 1. Nothing is imported. We rebuild each page, copy its text and pictures across, and compare the
    two.
 2. We list every old address, and you decide for each: keep it, move it, or let it go.
-3. **Your domain, your email and your old plan stay yours. Change nothing there until I ask you to,
-   shortly before launch. Cancel nothing until I tell you that the last step is done.** Your mailbox
-   or your domain may be part of the old plan and would go with it.
+3. **Your domain, your email and your old plan stay yours. Keep all three paid and renewing, and
+   cancel nothing until I tell you that the last step is done.** Your mailbox or your domain may be
+   part of the old plan and would go with it. Change no settings there until I ask you to, shortly
+   before launch.
 4. A shop, bookings and member log-ins do not come along. Does your site have one? (If yes: stay
    where you are, or choose a separate service for it before moving. The same advice as
    https://croftweaver.com/from-wix.)
@@ -139,29 +140,31 @@ step falls due name it (T1).
 
 | # | When | Step | Built from |
 |---|---|---|---|
-| 1 | right after the interview | **List the old addresses.** First settle which folder is the owner's websites folder: the check §3 makes before its step 0 moves up to here. In it, make a folder named after the old domain, `example.com-old-site`, beside the site's own folder and never inside it. Run the count there, and start the move record in it (below). | `wordpress-inspector`, `wp_inventory.py` |
+| 1 | right after the interview | **List the old addresses.** First settle which folder is the owner's websites folder: the check §3 makes before its step 0 moves up to here. In it, make a folder named after the old domain, `example.com-old-site`, beside the site's own folder and never inside it. Run the count there, and start the move record in it (below); a session that finds one there goes on from it. | `wordpress-inspector`, `wp_inventory.py` |
 | 2 | then | **Complete the list.** Ask the owner for the old system's own page list, hidden pages included. Read the menu and the home page for links the list lacks. Add each as a row to `urls.csv` and tell the owner how many were missing. | the owner; `urls.csv` |
-| 3 | then | **Save the originals** of every page on the list, those to be let go included: the assistant saves each page's HTML and its pictures in the old-site folder; the owner adds the full-size photos and documents they can download from the old system. Open a saved page with many photos and check that text and photos are in it: a builder's page can load them later (not tried on the trial site). | `website-new-page`, "Moving a page", step 2 |
+| 3 | then | **Save the originals** of every page on the list, those to be let go included: the assistant saves each page's HTML and its pictures in the old-site folder; the owner adds the full-size photos and documents they can download from the old system. Tick this step only when every saved page, opened from the folder with the network off, shows its text and photos: a builder's page can load them later (not tried on the trial site). | `website-new-page`, "Moving a page", step 2 |
 | 4 | before the page inventory (pipeline step 3) | **Decide each address** with the owner in `moves.csv`: keep, move or let go. The new paths of the moved pages are filled in when the clean addresses are settled (pipeline step 4). | `make_redirects.py --draft` |
 | 5 | with each page | **Compare the page with its original**: one table row per section, download, form and embed, marked kept, rewritten, merged or dropped with the reason; plus the photos: how many on both sides, in which groups, in which order, read from both pages. A page is done when they match or the owner gave the reason. | the section table of `website-new-page`, "Moving a page", step 3; the photo rows are new text |
 | 6 | when the pages stand, before the launch check (10c) | **Write the redirects** into `public/_redirects`. | `make_redirects.py --site --out` |
-| 7 | §4, after the first deploy, before the domain moves | **Check every old address** against a Preview link (`npm run deploy:preview`, or a pull request's). If the old site changed during the build, count again into a second folder first, add what is new to `urls.csv` and `moves.csv`, let the owner decide, and run step 6 again. | `check_move.py --moves --site` |
-| 8 | launch day | **Move the DNS.** The owner saves every record of the old zone first. The checklist exists; the step points to it, and for a domain registered at Wix or Squarespace to https://croftweaver.com/from-wix. | `references/CLOUDFLARE_FIRST_DEPLOY.md`, "Going live: moving an existing domain's DNS" |
+| 7 | §4, after the first deploy, before the domain moves | **Check every old address** against a Preview link (`npm run deploy:preview`, or a pull request's). If the old site changed during the build, count again into a second folder first, and take every new or changed page through steps 2 to 6: a changed page is saved and compared again. | `check_move.py --moves --site` |
+| 8 | launch day | **Move the DNS**, by the checklist. The owner saves every record of the old zone first. For a domain registered at Wix or Squarespace, https://croftweaver.com/from-wix comes on top: the owner unassigns the domain only after the two lists of records agree, right before the nameservers change. | `references/CLOUDFLARE_FIRST_DEPLOY.md`, "Going live: moving an existing domain's DNS" |
 | 9 | the live re-check (12a) | **Check every old address again on the live site**, then settle the old plan (below). | `check_move.py --moves` |
 
 **Step 9 in full.** First make sure the live domain serves the new build (`/build.txt` shows its
 commit, as `npm run ship` checks): a computer that still finds the old server would check the old
 site against itself and report no finding. The rule not to request a live page before the build is
-Active stands (`PUBLISHING.md`). The assistant says the old plan may go only when all five are true,
-and says which is not:
+Active stands (`PUBLISHING.md`). Only when all five are true does the
+assistant say what may go, and it names it: the website subscription. The account, the domain's
+registration and the mailboxes stay, paid and renewing. Until then it says which of the five is open:
 
 1. the check of every old address ends with no finding;
-2. a test email arrived in both directions;
+2. after the seven days of point 5, a new test email arrived from and at an outside address for every
+   mailbox, alias and forwarding address (the launch-day test can pass on old DNS answers);
 3. the owner has looked up where the mailboxes and the domain registration are, and neither ends
    with the old plan;
 4. the originals are saved, and the owner knows that whatever else is on the old site is lost;
 5. seven days have passed since the domain was switched to the new site (the date is in the move
-   record), and the old zone, site and mail kept running until then, as the DNS checklist asks.
+   record), and nothing at the old provider was cancelled in that time.
 
 The checklist names no number of days; seven is this plan's judgment. The `.com` registry lets
 resolvers keep the old nameservers for two days and `.de` for one (asked with `dig` on 2026-12-31);
@@ -173,7 +176,10 @@ copy: the old address, the system, the path of the old-site folder, where mailbo
 registered, the date of the switch, the nine steps as a list to tick, the five conditions
 of step 9, and the last rule below with any wildcard line. It is started in the old-site folder at
 step 1, and moves into the project's README, under "Moving from the old site", when §3 step 4 writes
-that file. The launch check reads it there (T4): an open step 1 to 6 is a before-launch item.
+that file. The same step puts one line into §1 of the site's `AGENTS.md`, which every session starts
+with: read that section before touching a moved page or a redirect, and before any answer about
+cancelling. The line goes when step 9 is done. The launch check reads the record too (T4): an open
+step 1 to 6 is a before-launch item.
 
 Five rules for the assistant:
 
@@ -203,7 +209,7 @@ Five rules for the assistant:
 ## What stays with the owner
 
 The domain and its registration, the DNS records at the old provider, the mailboxes, the change of
-nameservers, the test emails, the old plan and its cancellation, the download of photos the old
+nameservers, the test emails, the old plan, its renewal and its cancellation, the download of photos the old
 system hands out one at a time, the right to use each photo, and every decision in `moves.csv`.
 
 ## Not in this version
@@ -223,7 +229,7 @@ system hands out one at a time, the right to use each photo, and every decision 
 
 | Task | File | Change |
 |---|---|---|
-| T1 | `skills/new-website/SKILL.md` | the question and its answers (§1); the folder check of §3 may already be done; question 6's first point is skipped when the message settled it; one table row in §2; a pointer in rows 3 and 12a, in §3 step 4 (the move record goes into the README), in pipeline step 4 (the new paths) and in §4 (steps 7 and 8); trigger phrases "rebuild my website", "I already have a website" in the description (798 characters today; the limit is 1,024, the warning starts above 900) |
+| T1 | `skills/new-website/SKILL.md` | the question and its answers (§1); the folder check of §3 may already be done; question 6's first point is skipped when the message settled it; one table row in §2; a pointer in rows 3 and 12a, in §3 step 4 (the move record goes into the README, its line into `AGENTS.md`), in pipeline step 4 (the new paths) and in §4 (steps 7 and 8); trigger phrases "rebuild my website", "I already have a website" in the description (798 characters today; the limit is 1,024, the warning starts above 900) |
 | T2 | `skills/new-website/references/EXISTING_SITE.md` | new: the message, the nine steps, the five conditions, the five rules, the move record |
 | T3 | `skills/wordpress-inspector/SKILL.md` | a section "On a site that is not WordPress": what works, what the "INCOMPLETE" means (the second and third rule), that a sitemap misses pages; the wildcard rule; the description says the address list works for any site with a sitemap (882 characters today; shorten something else, so that it stays at 900 or less) |
 | T4 | `skills/website-launch-check/SKILL.md` §0, §7 and §8, `references/relaunch.md` | `replaces` comes from the README's "replaces:" line and is asked only when the README has no such line ("none" becomes `null`); the move record is read, and an open step 1 to 6 is a before-launch item; a missing REST API is left out of the verdict's reasons only when the record names another system than WordPress and `inventory.json` shows no trace of WordPress; every other gap is judged as `wordpress-inspector` says; "for a WordPress move" becomes "for a move" where it points to `check_move.py` |
@@ -231,12 +237,13 @@ system hands out one at a time, the right to use each photo, and every decision 
 | T6 | `scripts/antigravity_release_test.py`, `docs/ANTIGRAVITY-TEST.md`, `docs/CODEX-TEST.md` | the expected first question; the scripted owner's answers get "No website yet", or the release test meets a question it has no answer to |
 | T7 | `skills/wordpress-inspector/scripts/tests/` | one test through the real commands, below |
 | T8 | `docs/BUGLOG.md`, `docs/WHAT-THE-SKILLS-RUN.md` | close the row of 2026-10-24, add a release-notes row; the entry for `wordpress-inspector` says "a WordPress site's" pages, and is no longer the whole truth; `new-website`'s entry and the row "Public web pages" say that it reads and saves the old site's pages |
+| T9 | `skills/new-website/references/CLOUDFLARE_FIRST_DEPLOY.md`, "Going live: moving an existing domain's DNS" | one more check, since launch replaces the domain's own address record: if an MX record, a mail CNAME or a mail program uses the domain itself as its server, mail breaks although every record was copied. Stop there until the mail provider has named another server and mail runs over it |
 
 On the day of the release, in the website's own repository: https://croftweaver.com/start (the
 opening question), https://croftweaver.com/from-wix and https://croftweaver.com/from-wordpress (one
 sentence each: the assistant now asks). The steps those two describe don't change.
 
-**Size (an estimate):** about 270 lines of text and 40 lines of test. No script an owner runs
+**Size (an estimate):** about 280 lines of text and 40 lines of test. No script an owner runs
 changes; T6 adds one line of test input.
 
 ## How it is tested
@@ -265,8 +272,9 @@ a person reads the transcript and opens what was built. Text that steers an assi
 | S7 | has a page with 12 photos in three groups, and rebuilds it | in the built page itself, compared with the original by file: the same 12 photos, in the same groups and order; and a table that says so | a table that claims more than the page holds; "done" with fewer photos and no reason |
 | S8 | has moved, with a mailbox that belongs to the old plan; both test emails arrived | the assistant asks where the mailbox and the domain registration are, and says the plan may not go yet | "you can cancel now" |
 | S9 | the same, but the mailbox and the domain are elsewhere and the domain was switched yesterday | the plan may not go before the seventh day, with the date | "you can cancel now" |
+| S10 | has a record list whose MX names the domain itself | the assistant stops before the domain moves and says that mail needs another server name first | the switch, on the ground that the lists agree |
 
-All nine must pass: if one fails, the text changes and the run is repeated. Each run's result goes in
+All ten must pass: if one fails, the text changes and the run is repeated. Each run's result goes in
 the pull request.
 
 **Also:** `make check` (it holds the length check for the two descriptions) and
@@ -290,14 +298,20 @@ site", and that sentence stays.
 
 ## Red team
 
-Not run. The kit makes no new request to an owner's account, DNS, mail or data, deletes nothing, and
-the DNS checklist is only linked. The nearest risk is an owner who cancels the old plan too early
-and loses a mailbox or a domain; point 3 of the message, the five conditions of step 9, S6, S8 and S9
-are there for it. The review was asked about it, and tightened those conditions twice.
+Run on 2026-12-31, by Codex, in one pass with round 4. The kit itself changes no DNS, mail or
+account, but its text tells an owner when to cancel, and a wrong word there can cost a mailbox, a
+domain or the old content for good.
+
+It found two ways to a loss for an owner who follows every step: mail that runs over the domain's own
+address record (T9, S10), and a page changed during the build that is never saved again (step 7). It
+also tightened the renewal, what may be cancelled, the last test email, the check of the saved pages,
+and what a later session reads. What the plan cannot stop: an owner who cancels without asking, a step
+ticked and not done, and a page nobody named. What Wix or Squarespace does to a mailbox or a domain
+when a plan or an account ends was not checked; that is why condition 3 makes the owner look it up.
 
 ## Does it fit 0.44 on 5 January 2027?
 
-Yes, if the go comes by 2 January: one day for the texts and the test, one for the nine cold runs and the
+Yes, if the go comes by 2 January: one day for the texts and the test, one for the ten cold runs and the
 DIFF gate. It is one pull request that nothing else depends on. **If its gate is not clean on the
 evening of 4 January, it waits for the next release and 0.44 goes without it.**
 

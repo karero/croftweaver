@@ -4,11 +4,13 @@ Plan: `SKILL-PLAN-existing-website-start.md`. Normal depth: the plan changes tex
 assistant and one test; the kit itself touches no login, user data, DNS or account. Seats: Codex
 (gpt-6.1-sol) and GLM 5.3 (melious) every round, fresh-eyes (a Sonnet subagent that did not write the
 plan) in round 1. Gate `20261231T084752Z-76836`. A final full read by an Opus subagent new
-to the plan ran beside round 3.
+to the plan ran beside round 3. Round 4 was one Codex pass with two parts, asked for by the manager
+session: the confirmation of the lines changed since round 3, and the red team on the whole plan.
+Codex had read the plan in rounds 1 to 3, so the red team brings no new model family.
 
-**Verdict: no BUG open. Not re-verified:** the fixes of round 3 and of the full read were checked by the
-author against the files, and no reviewer has read them. By the gate's own rules they earn a round 4;
-this session was told to stop after round 3, so that round is the manager's or the maintainer's call.
+**Verdict: no BUG open.** Round 4 confirmed the fixes of round 3 and of the full read. **Not
+re-verified:** round 4's own fixes. They change sentences, not the design; the author checked them
+against the files and Wix's help, and the manager session asked for no further round in that case.
 
 | Round | Head | Reviewer | BUG / RISK / NIT | Tokens (seconds) |
 |---|---|---|---|---|
@@ -20,8 +22,9 @@ this session was told to stop after round 3, so that round is the manager's or t
 | 3 | `dcd9f1e1` | Codex | 1 / 0 / 0 | 49,075 (63) |
 | 3 | `dcd9f1e1` | GLM 5.3 | 0 / 2 / 3 | 33,810 (165) |
 | full read | `dcd9f1e1` | Opus | 1 / 4 / 6 | 182,562 (156) |
+| 4 and red team | `1fea75b4` | Codex, high effort | 2 / 6 / 0 | 126,229 (229) |
 
-Total logged: 746,803 tokens, without the author's own work.
+Total logged: 873,032 tokens, without the author's own work.
 
 ## Findings
 
@@ -92,3 +95,21 @@ RISK
 NIT (all fixed): new paths before the clean addresses are settled; which preview; exit 2 becomes 1 in the command; three more texts for T5 and T8; "none" against "no line"; page count of the trial; the wildcard note's place; T3's length. "Keep" with a new domain fell away with R3-01.
 
 UNVERIFIABLE, and still so: whether saved HTML of a Wix or Squarespace gallery holds all its photos (step 3 now has it checked on the owner's own site); the order of redirect lines on a deployed site; the architects' history, which is private.
+
+### Round 4 and the red team (C)
+
+Part 1: the five fixes named in the brief confirmed; what a later session reads stayed open (R4-05).
+
+BUG
+
+- R4-01 launch replaces the domain's own address record; where an MX record or a mail CNAME leads to it, mail breaks although every record was copied. An old gap of the DNS checklist, which the plan sends owners through. FIXED in the plan: T9, S10; a BUGLOG row, since it concerns owners today.
+- R4-02 step 7 counts addresses again but never saves or compares a page that changed during the build. FIXED: new and changed pages go through steps 2 to 6.
+
+RISK
+
+- R4-03 "change nothing" can stop a renewal, and "the old plan may go" does not say what may be cancelled. FIXED: message point 3; step 9 names the website subscription only.
+- R4-04 Wix wants the domain unassigned first, and the old zone cannot keep running there. PARTLY REFUTED by Wix's help on changing nameservers (read 2026-12-31): mailboxes work on with the correct MX records at the new provider, and "you can reset your nameservers to the default Wix values at any time". FIXED: the order in step 8; condition 5 no longer asks for a running old zone.
+- R4-05 only the launch check has to read the move record. FIXED: one line in the site's `AGENTS.md` §1; a session that finds a record goes on from it.
+- R4-06 a launch-day test email can pass on old DNS answers, or for one mailbox of several. FIXED: condition 2.
+- R4-07 one opened page says nothing about the other saved pages. FIXED: step 3, every page, network off.
+- R4-08 no test or launch check refuses a `noindex` on a live page. Re-sorted: rare. The starter sets it on the 404 page only, and Cloudflare's on Preview links does not go live, so somebody has to write it into a page. It concerns every launch, not only a move. FOLLOW-UP: a BUGLOG row.
