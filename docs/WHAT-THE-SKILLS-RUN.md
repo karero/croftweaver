@@ -274,7 +274,8 @@ an "Email Tap" event there, as a click on an email address does.
   the assistant reads the old site's public `sitemap.xml`; at the live re-check it reads
   the new site's live pages, only once its production build is Active, and runs
   `check_live_analytics.py`, which fetches the live home page once, with a throwaway query, and reads
-  `src/config.ts` (it writes nothing). It measures speed the way
+  `src/config.ts` (it writes nothing), and `check_live_noindex.py`, which fetches the live sitemap
+  and the pages it lists (it writes nothing). It measures speed the way
   `website-qa` does (Lighthouse, see that skill). It also starts the site's local preview to read the
   console, and stops it again, and keeps the test output in a scratch file while it reads it.
 - **`facts-check`** runs `facts_check.py`, which reads your site's public pages and its
