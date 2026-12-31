@@ -3,7 +3,12 @@
 Plan: `SKILL-PLAN-existing-website-start.md`. Normal depth: the plan changes text that steers an
 assistant and one test; the kit itself touches no login, user data, DNS or account. Seats: Codex
 (gpt-6.1-sol) and GLM 5.3 (melious) every round, fresh-eyes (a Sonnet subagent that did not write the
-plan) in round 1. Gate `20261231T084752Z-76836`. Verdict: OPEN.
+plan) in round 1. Gate `20261231T084752Z-76836`. A final full read by an Opus subagent new
+to the plan ran beside round 3.
+
+**Verdict: no BUG open. Not re-verified:** the fixes of round 3 and of the full read were checked by the
+author against the files, and no reviewer has read them. By the gate's own rules they earn a round 4;
+this session was told to stop after round 3, so that round is the manager's or the maintainer's call.
 
 | Round | Head | Reviewer | BUG / RISK / NIT | Tokens (seconds) |
 |---|---|---|---|---|
@@ -12,6 +17,11 @@ plan) in round 1. Gate `20261231T084752Z-76836`. Verdict: OPEN.
 | 1 | `962ae5c0` | fresh-eyes | 4 / 7 / 5 | 198,061 (131) |
 | 2 | `d5d4bb64` | Codex | 1 / 2 / 0 | 110,185 (225) |
 | 2 | `d5d4bb64` | GLM 5.3 | 0 / 1 / 1 | 31,862 (155) |
+| 3 | `dcd9f1e1` | Codex | 1 / 0 / 0 | 49,075 (63) |
+| 3 | `dcd9f1e1` | GLM 5.3 | 0 / 2 / 3 | 33,810 (165) |
+| full read | `dcd9f1e1` | Opus | 1 / 4 / 6 | 182,562 (156) |
+
+Total logged: 746,803 tokens, without the author's own work.
 
 ## Findings
 
@@ -62,4 +72,23 @@ RISK
 
 NIT
 
-- R2-05 (G) T7 does not test the refusal to write over a foreign `_redirects`. REFUTED: `tests/test_make_redirects.py:430-447` does; the plan now says so.
+- R2-05 (G) T7 does not test the refusal to write over a foreign `_redirects`. REFUTED: `tests/test_make_redirects.py:442-450` does; the plan now says so.
+
+### Round 3 and the full read (O = Opus full read)
+
+BUG
+
+- R3-01 (C; O as RISK) with a new domain, `relaunch.md` §2 still demands a redirect line for every moved page, so the launch stays blocked. Second return of the kind "new domain" (R2-01). FIXED by a cut: a new domain gets none of the nine steps and is recorded as "replaces: none"; T4's exemption is gone; S5 renames a page.
+- R3-02 (O) "every other gap is a real one" contradicts `wordpress-inspector`, "Read the result", which settles a tried address that shows a web page. FIXED: third rule and T4 refer to that text.
+
+RISK
+
+- R3-03 (O) nothing holds the record before the README section exists. FIXED: it starts in the old-site folder at step 1.
+- R3-04 (O) the rule that `moves.csv` is the only source of redirects does not travel, while `website-new-page` and `AGENTS.md` say the opposite. FIXED: part of the move record; valid until launch.
+- R3-05 (O) the waiting time has no length, and no cold run tests it. FIXED: seven days, date recorded, S9. The number is a judgment; the registries' two days (`.com`) and one day (`.de`) were read with `dig`.
+- R3-06 (G) nothing shows that a plain text list is accepted. REFUTED: `check_move.py:85-104` reads one address per line; the text is now cited in the plan.
+- R3-07 (G) T7 does not test the "INCOMPLETE:" line. FIXED: T7 asserts it, with all three files.
+
+NIT (all fixed): new paths before the clean addresses are settled; which preview; exit 2 becomes 1 in the command; three more texts for T5 and T8; "none" against "no line"; page count of the trial; the wildcard note's place; T3's length. "Keep" with a new domain fell away with R3-01.
+
+UNVERIFIABLE, and still so: whether saved HTML of a Wix or Squarespace gallery holds all its photos (step 3 now has it checked on the owner's own site); the order of redirect lines on a deployed site; the architects' history, which is private.
