@@ -45,7 +45,7 @@ deny `write_file(<home>/Devel/**)` was a glob, which agy ignores), and the exact
 `agy-1.5.25-folder-deny-forms.ndjson` is P1b, the run that found the form agy honours: one write
 per deny form, same agy and model, 2026-12-06. A folder path (also with a trailing slash, and a
 relative one) and an exact file were refused; `/*`, `/**`, `~` and a relative `/**` were written
-through. Both runs: the run's folder is `/W`, `/Users/matt` is `/Users/test`, conversation ids are
+through. Both runs: the run's folder is `/W`, the home folder is `/Users/test`, conversation ids are
 zeros. Nothing else was edited. The hub's `release-tests/P1-agy-session-settings.md` has the commands.
 
 `agy-1.5.25-tool-names.json` is the `init` event's tool list from P1, names only (the other fixtures keep
@@ -56,4 +56,4 @@ three of them). A test checks that every write-named tool in it is one the relea
 of `new-website/SKILL.md`), 24 (`git add && git commit`, refused), 28 (`git -C ... commit`, went
 through), 51 (`write_file` in the site, refused), 55 (`edit_file`, refused) and 71 (the scaffold's
 `rm -rf`, refused). Both states of each step; the `init` event's tool list shortened; the run's folder
-is `/W`, `/Users/matt` is `/Users/test`, conversation ids are zeros. Nothing else was edited.
+is `/W`, the home folder is `/Users/test`, conversation ids are zeros. Nothing else was edited.
