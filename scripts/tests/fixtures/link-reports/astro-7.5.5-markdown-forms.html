@@ -1,0 +1,21 @@
+<!DOCTYPE html><meta charset="utf-8"><h1 id="forms">Forms</h1>
+<p><a href="/privacy">markdown link</a> and <a href="https://a.invalid/md?x=1&amp;y=2">external</a> and <a href="https://b.invalid/auto">https://b.invalid/auto</a>.</p>
+<p><a href='/single'>single</a> <a href=/unquoted>unquoted</a> <A HREF="/capital">capital</A>
+<a data-href="https://no.invalid/data" href="/data-href">data</a>
+<a title='href="/no"' href="/in-value">in value</a>
+<a
+  href="/multi-line">multi line</a>
+<a class="x" href="https://c.invalid/p?q=1&amp;r=2#frag">entity</a></p>
+<pre><a href="/in-pre">in pre</a></pre>
+<div>
+<a href="/unclosed">unclosed
+</div>
+<ul><li><a href="/li-one">one<li><a href="/li-two">two</a></ul>
+<table><tr><td><a href="/in-table">t</a></td></tr></table>
+<p><svg width="10" height="10"><a href="https://d.invalid/svg"><text>s</text></a><a xlink:href="https://e.invalid/xlink"><text>x</text></a></svg></p>
+<p><noscript><a href="/noscript">ns</a></noscript></p>
+<p><template><a href="/in-template">tpl</a></template></p>
+<details><summary>s</summary><a href="/in-details">d</a></details>
+<iframe srcdoc="<a href='/no-srcdoc'>x</a>"></iframe>
+<script>document.title = '<a href="/no-script">';</script>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="html"><code><span class="line"><span style="color:#E1E4E8">&lt;</span><span style="color:#85E89D">a</span><span style="color:#B392F0"> href</span><span style="color:#E1E4E8">=</span><span style="color:#9ECBFF">"/no-code"</span><span style="color:#E1E4E8">&gt;escaped in a code block&lt;/</span><span style="color:#85E89D">a</span><span style="color:#E1E4E8">&gt;</span></span></code></pre>

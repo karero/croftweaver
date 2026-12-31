@@ -30,6 +30,9 @@ for tool in git python3; do
     exit 0
   fi
 done
+# A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+# or the git calls below act on the caller's repository.
+unset $(git rev-parse --local-env-vars 2>/dev/null)
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 SCRIPT="$HERE/sweep_claims.sh"
 tmp="${TMPDIR:-/tmp}"   # macOS ends TMPDIR with "/"; the sweep prints paths normalised

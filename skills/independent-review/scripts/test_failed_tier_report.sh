@@ -18,6 +18,9 @@
 # Usage: bash skills/independent-review/scripts/test_failed_tier_report.sh
 set -u
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+# A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+# or the git calls below act on the caller's repository.
+unset $(git rev-parse --local-env-vars 2>/dev/null)
 SCRIPT="$HERE/independent_review.sh"
 T="$(mktemp -d "${TMPDIR:-/tmp}/ir-test.XXXXXX")" \
   || { echo "FAIL — could not create a temp dir."; exit 1; }

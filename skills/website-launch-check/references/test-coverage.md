@@ -38,6 +38,7 @@ name.
 | Category | Spec | Test title (one per page in `PAGES`) | What it asserts |
 |---|---|---|---|
 | Images: alt text present, width and height set, modern formats | `images.spec.ts` | `images — <page> uses optimised, dimensioned, described images` | every `<img>` has an `alt` attribute (an empty one is allowed, for a decorative image), `width` and `height`, a `loading` choice and no stretched ratio, and no JPEG/PNG/GIF is served where WebP/AVIF is expected. Not whether the alt text describes the image: that stays a read by eye |
+| No page is hidden from search by mistake | `seo.spec.ts` | `seo — <page> is not hidden from search` | no `robots` or `googlebot` meta tag has `noindex` or `none` as a whole rule. Pages in `PAGES` only, meta tags only (the live headers are read in `SKILL.md` §8) |
 | Exactly one H1 | `seo.spec.ts` | `seo — head contract on <page>` | `h1` count is 1 |
 | Title and description length | `seo.spec.ts` | `seo — head contract on <page>` | title not empty and at most 60 characters; description 120 to 160 characters |
 | The placeholder warnings the check reads | `placeholders.spec.ts` | `placeholders — no leftover on <page>` | each page's leftovers: a failure, or a `⚠ placeholders:` warning (see "Warnings in the output"). A page whose line is missing has unread warnings: a 🔴 blocker, and the check reads that page for leftovers itself |

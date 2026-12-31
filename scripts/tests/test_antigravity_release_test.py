@@ -29,6 +29,12 @@ import importlib.util
 import zipfile
 from unittest import mock
 
+# A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+# or the git calls below act on the caller's repository.
+if shutil.which("git"):
+    for _name in subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True).split():
+        os.environ.pop(_name, None)
+
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 TOOL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "antigravity_release_test.py")
 

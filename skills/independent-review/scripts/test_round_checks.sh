@@ -26,6 +26,9 @@ if ! command -v git >/dev/null 2>&1; then
   exit 0
 fi
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+# A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+# or the git calls below act on the caller's repository.
+unset $(git rev-parse --local-env-vars 2>/dev/null)
 SCRIPT="$HERE/independent_review.sh"
 LOG_SH="$HERE/review_log.sh"
 T="$(mktemp -d "${TMPDIR:-/tmp}/round-checks-test.XXXXXX")" \
