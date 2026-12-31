@@ -188,11 +188,12 @@ got="$(links_of "$cap/astro-7.5.5-set-html.html")"
 [ "$got" = "$want" ] && ok "a built page: set:html links are read, a commented-out link is not" \
   || fail "a built page with set:html: read [$got]"
 
-# A self-closed <style/> or <script/> in inline SVG hides no link; an address loses what a browser strips.
+# A self-closed <style/> or <script/> in inline SVG hides no link and changes no address; an address
+# loses what a browser strips.
 site svg
-mkdir "$S/dist" && printf '<svg><style/></svg><a href="\013HTTPS://a.invalid/ctl\037">a</a>\n<svg><script /></svg><a href="https://a.invalid/after">b</a>\n<a href=" https://a.invalid/ed&#10;ge ">c</a>\n' >"$S/dist/index.html"
+mkdir "$S/dist" && printf '<svg><style/></svg><a href="\013HTTPS://a.invalid/ctl\037">a</a>\n<svg><script /></svg><a href="https://a.invalid/after">b</a>\n<a href=" https://a.invalid/ed&#10;ge ">c</a>\n<svg><style data-label=">"/><a href="https://a.invalid/label">d</a></svg>\n<svg><STYLE\n media="all"\n /><a href="https://a.invalid/multi">e</a></svg><style>a::after{content:"<a href=https://no.invalid/css>"}</style>\n<a href="https://a.invalid/q?s=<script/>">f</a>\n' >"$S/dist/index.html"
 run
-if [ "$rc" -eq 0 ] && [ "$urls" = "$(printf 'https://a.invalid/after\nhttps://a.invalid/ctl\nhttps://a.invalid/edge')" ]; then
+if [ "$rc" -eq 0 ] && [ "$urls" = "$(printf 'https://a.invalid/after\nhttps://a.invalid/ctl\nhttps://a.invalid/edge\nhttps://a.invalid/label\nhttps://a.invalid/multi\nhttps://a.invalid/q?s=<script/>')" ]; then
   ok "a self-closed style or script in SVG, control characters and line breaks in an address"
 else
   fail "self-closed tags and address cleaning: exit $rc, curl was asked for [$urls], out: $out"
