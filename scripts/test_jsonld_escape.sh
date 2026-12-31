@@ -37,7 +37,7 @@ for page in plain name description; do
 ---
 import Base from '../layouts/Base.astro';
 import probe from '../probe.json';
-const { name, description } = probe['$page'];
+const { name, description } = probe['${page}'];
 ---
 <Base title="Probe" description={description} schemas={[{ '@context': 'https://schema.org', '@type': 'Thing', name }]}>
   <h1>Probe</h1>
@@ -68,7 +68,7 @@ async function read(name) {
 }
 try {
   const plain = await read('plain');
-  check(plain.blocks.length > 1, `the page has JSON-LD blocks (${plain.blocks.length})`);
+  check(plain.blocks.length > 1, `a plain page has more than one JSON-LD block (${plain.blocks.length})`);
   for (const which of ['name', 'description']) {
     const got = await read(which);
     const at = `hostile ${which}:`;
