@@ -267,7 +267,8 @@ an "Email Tap" event there, as a click on an email address does.
   upgrade it describes but does not run, would also install `@astrojs/cloudflare`, create a
   GitHub App and set Worker secrets with `npx wrangler secret put`. It would also copy one file
   of its own, `keystatic-github.mjs`, into the site's `scripts/`; the site's builds run it, and
-  each build deletes the site's `.wrangler/server` and `.wrangler/deploy` folders first.
+  each build deletes the site's `.wrangler/server` and `.wrangler/deploy` folders first. The
+  file also adds a rule against framing to what the Worker answers for the editor's pages.
 - **`website-launch-check`** runs the site's build and tests, then `report_html.py`, which turns
   each launch report's Markdown in `docs/launch/` into an HTML page beside it. That script reads
   and writes only those files and makes no network call. For a site that replaces an older one,

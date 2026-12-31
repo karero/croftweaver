@@ -112,8 +112,10 @@ under the conditions in "A two-stage site" below.
   Cloudflare's builds of other branches on, and a build holds a token that may deploy; read,
   not tried), or by changing what the owner's `npm run ship` runs. That is true of every
   collaborator today. So give this only to someone you would trust with the live site itself.
-- **The admin pages lack the site's protections.** `public/_headers` does not apply to
-  `/keystatic`: no Content-Security-Policy and no rule against framing.
+- **The admin pages have one of the site's protections.** `public/_headers` does not apply to
+  `/keystatic`. `githubMode` adds the rule against framing there. The rest of the site's
+  Content-Security-Policy is missing, because the admin does not open with it, and so are the
+  three smaller headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`).
 - **Where `main` is protected, or about to be** (`website-team-setup` §5-A), a save waits on
   a new branch until a pull request merges it. A "New branch..." window opens with `edit/`
   filled in; the person types a name after it and clicks "Create branch and save". Someone
@@ -173,9 +175,11 @@ checked: a preview does not get the Worker's secrets.
 
 ### Setting it up
 
-A site that already has GitHub mode: run step 5's `git check-ignore` line, do steps 1 to 3
-again and take the kit's new `tests/check_analytics_gate.sh`. The next build puts the site
-back in `dist/`.
+A site that already has GitHub mode: if its config already uses `githubMode`, copy the new
+`scripts/keystatic-github.mjs` over the old one (step 2's `cp`), build, publish, and run step
+7's `curl`. If it does not, run step 5's `git check-ignore` line, do steps 1 to 3 again and
+take the kit's new `tests/check_analytics_gate.sh`. The next build puts the site back in
+`dist/`.
 
 The steps ran on Cloudflare on 2026-12-28 on a site made from the starter, deployed as a
 Worker by Workers Builds from `main` as its production branch (single-stage). The same site
@@ -184,7 +188,10 @@ Astro 7.5.3, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10, `@astrojs/cloud
 14.4.11, Wrangler 4.177.0. A save on `main` was live about a minute later, and so was a
 merged `edit/` branch after its merge. That was one test site, one public repository on a
 personal account, and one GitHub account, the owner's: no second editor's login, and no
-refusal of one, was tested.
+refusal of one, was tested. The rule against framing ran on Cloudflare on 2026-12-31, on a
+throwaway site with made-up secrets: the admin, the login's redirect and logout carried it,
+the last two with their cookies, and `/` kept the site's own policy. No GitHub App and no
+sign-in was tried there.
 
 1. **Adapter, one exact version:** `npm install --save-exact @astrojs/cloudflare@14.4.11`.
    Not `npx astro add cloudflare`: that installed v15 (released 2026-12-11), which replaces
@@ -216,8 +223,12 @@ refusal of one, was tested.
    image binding, so the Worker needs no KV namespace and no Images binding. It keeps the
    site in `dist/`, where the kit's scripts look, and puts the Worker's code in
    `.wrangler/server/`. Before each build it deletes `.wrangler/server` and
-   `.wrangler/deploy`, and it stops a build that would put the Worker's code in `dist/`. `astro dev`
-   stays without the adapter: step 5 needs plain Node.
+   `.wrangler/deploy`, and it stops a build that would put the Worker's code in `dist/`. A build
+   also adds the rule against framing to what the Worker answers for Keystatic's pages
+   (`X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'`), and stops
+   when Keystatic's two routes are not where they were, as after an update that moved them: then
+   do not take that update until the toolkit has a newer file. `astro dev` stays without the
+   adapter: step 5 needs plain Node.
 
    In `.github/dependabot.yml`, add the adapter to `ignore` beside `typescript`, by name
    alone (no `versions`, no `update-types`), so the monthly update does not move it:
@@ -284,6 +295,16 @@ refusal of one, was tested.
    editor to log out of the admin after editing: its login token is a cookie that scripts on
    any page of the site can read (read in Keystatic's code). Weigh that before adding an
    outside script.
+
+   Then check the rule against framing:
+   ```bash
+   curl -s -o /dev/null -D - -H 'Sec-Fetch-Mode: navigate' https://<site>/keystatic
+   ```
+   It must show `200` and the line `content-security-policy: frame-ancestors 'none'`, with
+   nothing else on it. Neither `X-Frame-Options` nor the words `frame-ancestors 'none'` alone
+   prove anything: the site's own 404 page has both. The extra request header makes `curl` ask
+   as a browser does; without it, a site that lacks step 4's `run_worker_first` line answers
+   `curl` with the admin and a browser with a 404.
 
 **When an editor leaves**, remove them from the repository's collaborators. That is the step
 that counts. If they left in anger, also roll the Worker's build token and secrets.

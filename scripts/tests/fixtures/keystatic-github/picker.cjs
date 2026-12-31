@@ -1,6 +1,7 @@
 // The real Keystatic admin in Chromium, GitHub's API answered here: what the branch list offers
 // and where a save goes. Usage: NODE_PATH=<site>/node_modules node picker.cjs <baseURL>
 const { createHash } = require('node:crypto');
+const { createServer } = require('node:http');
 const { chromium } = require('@playwright/test');
 const base = process.argv[2];
 
@@ -136,6 +137,18 @@ function is(what, got, want) {
       new URL(s.page.url()).pathname,
       await s.page.getByLabel('Title').first().inputValue(),
     ], [true, 0, '/keystatic/branch/production/collection/news/item/hello', 'Hello']);
+
+    // No other page may show the admin in a frame: not another site's, not one of the same site,
+    // where the frame would be signed in.
+    const other = createServer((_, r) => r.setHeader('content-type', 'text/html').end(`<iframe src="${base}/keystatic"></iframe>`)).listen(0);
+    const { port } = other.address();
+    for (const [who, host] of [['another site', 'localhost'], ['the same site', '127.0.0.1']]) {
+      s = await session(browser);
+      await s.page.route((u) => u.port === String(port), (r) => r.continue());
+      await s.page.goto(`http://${host}:${port}/`);
+      is(`${who} cannot frame the admin`, s.page.frames()[1].url(), 'chrome-error://chromewebdata/');
+    }
+    other.close();
   } catch (e) {
     console.log('FAIL picker: ' + e.message.slice(0, 1500));
     failed = 1;
