@@ -67,7 +67,7 @@ jobs:
             n=$((n + 1))
             case "$f" in
               # whats-new.sh: verify-windows runs the recovery command it prints.
-              skills/new-website/templates/astro/*|skills/new-website/templates/.gitignore|skills/new-website/scripts/tests/*|skills/website-scorecard/*|skills/website-contact-form/*|skills/website-hero-carousel/*|skills/website-brand-kit/*|skills/website-tagline/*|skills/website-motion/*|skills/keystatic-setup/*|scripts/whats-new.sh|scripts/test_served_build.sh|scripts/test_keystatic_github.sh|scripts/tests/fixtures/keystatic-github/*|.github/workflows/template-tests.yml) run=true ;;
+              skills/new-website/templates/astro/*|skills/new-website/templates/.gitignore|skills/new-website/scripts/tests/*|skills/website-scorecard/*|skills/website-contact-form/*|skills/website-hero-carousel/*|skills/website-brand-kit/*|skills/website-tagline/*|skills/website-motion/*|skills/keystatic-setup/*|scripts/whats-new.sh|scripts/test_served_build.sh|scripts/test_jsonld_escape.sh|scripts/test_keystatic_github.sh|scripts/tests/fixtures/keystatic-github/*|.github/workflows/template-tests.yml) run=true ;;
               \"*) run=true ;;
             esac
           done <<EOF
@@ -497,6 +497,9 @@ jobs:
       # build's id (dist/ only names the cause), which a normal run never shows.
       - name: The served-build spec fails on another build's id (scripts/test_served_build.sh)
         run: bash ../../../../scripts/test_served_build.sh
+      # Page text in the layout's JSON-LD blocks, built and read in the browser.
+      - name: Page text cannot close the search-data block (scripts/test_jsonld_escape.sh)
+        run: bash ../../../../scripts/test_jsonld_escape.sh
 
   # "prepare" runs on every `npm install`, through the shell npm hands scripts to: by default
   # sh on Linux and macOS, cmd.exe on Windows. The line it used to be was sh syntax, and no
