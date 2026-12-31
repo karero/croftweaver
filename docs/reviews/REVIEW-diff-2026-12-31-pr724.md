@@ -16,7 +16,7 @@ The build brief stops at round 3. Rounds 4 to 6 ran on the manager's later messa
 
 Total: 6 rounds and the full read, 16 seat runs, 1,505,415 tokens. The plan's round 4 fixes, unread until then, were in round 1's diff and its brief said so.
 
-Wording pass: one Codex pass over everything after `a3c15ec4`, this file included. Its result is in the PR comment.
+Wording pass: one Codex pass over everything after `a3c15ec4` reported that it holds a line of the fenced move-record template, which a wording pass may not cover. So Codex and GLM read everything after `a3c15ec4` again at full scope, this file included. Both results are in the PR comment.
 
 | id | Sev | Source | Round | Finding | Status | Evidence |
 |---|---|---|---|---|---|---|
