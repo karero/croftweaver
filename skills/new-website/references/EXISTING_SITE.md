@@ -68,7 +68,7 @@ place of `<inspector>`. The scripts work on any site with a sitemap, WordPress o
    python3 "<inspector>/wp_inventory.py" https://example.com --out ./inventory || [ $? -eq 1 ]
    ```
 
-   It asks the old site for a few pages a second apart, so it takes a while. Exit code 1 is
+   It waits a second between its requests to the old site, so it takes a while. Exit code 1 is
    normal for a site that is not WordPress, and the `|| …` keeps it from showing as an error.
 
 ### 2. Complete the list
@@ -221,7 +221,7 @@ replaces: https://example.com
 - Domain switched to the new site on: [not yet]
 - Wildcard lines in public/_redirects (go last; add again after every run): none
 
-Steps
+Steps (how each is done: the `new-website` skill, `references/EXISTING_SITE.md`)
 - [ ] 1 Old addresses listed
 - [ ] 2 List completed (owner's page list, home page, menu)
 - [ ] 3 Originals saved and opened with the network off
