@@ -37,7 +37,9 @@ day the live `workers.dev` address stays off, and the site answers only at its P
 **What the owner does first, in the browser:**
 
 1. The domain is on Cloudflare already ("Going live" below if it is not). The script moves
-   no domain.
+   no domain. A replacement site whose domain is not on Cloudflare yet deploys by (B) or (A)
+   until launch day (`EXISTING_SITE.md` step 8), and runs this script once the nameservers have
+   changed.
 2. A token with the rows of the checklist's section 6, Account → Workers Scripts → Edit and
    Zone → DNS → Edit among them; in the Zone policy **Specific zone** and the one domain, in the
    Account policy their own account only; under **Token expiration** **7 days**, and no start
@@ -113,7 +115,8 @@ It refuses a `wrangler.jsonc` whose `workers_dev` is not `false`, whose `routes`
 host, or whose `account_id` is not the zone's, and a site with no GitHub remote (the no-GitHub
 path is (A)).
 
-**Launch day.** Once the site is finished (new-website §4), run:
+**Launch day.** Run this once the site is finished (new-website §4) and, if the domain gets mail,
+check 5 of "Going live" below (mail over the domain's own name) has passed:
 
 ```bash
 node "$SKILLS_ROOT/new-website/scripts/cloudflare-setup.mjs" launch
@@ -230,9 +233,10 @@ time and no GitHub connection.
      the one zone (the rows the Workers Builds token needs for the same step, (B) below;
      not checked for this path). There is no Crawler Hints permission.
   3. **Include** in the Account policy: only the owner's account. In the Zone policy:
-     **Specific zone** and the one target zone (never "All zones"). If other Workers live in
-     that account, Workers Scripts Edit reaches every one of them: use a separate Cloudflare
-     account for the site.
+     **Specific zone** and the one target zone (never "All zones"). With the domain not on
+     Cloudflare yet, leave the Zone policy out, and add it before the launch-day attach (or make
+     a new token then). If other Workers live in that account, Workers Scripts Edit reaches every
+     one of them: use a separate Cloudflare account for the site.
   4. **Token expiration:** **7 days**, so it dies on its own (the page starts on No
      expiration).
   5. Create → copy the token (**shown once**).
@@ -308,7 +312,8 @@ Cloudflare refuses to attach a domain while an address record stands at its name
 CNAME, A and AAAA alike, observed 2026-11-12), so the domain's old record is deleted first.
 The owner does that herself, in the dashboard, so each click is shown. In this order:
 
-1. **Ready first.** The domain is already on Cloudflare ("Going live" below, if not). The owner
+1. **Ready first.** The domain is already on Cloudflare ("Going live" below, if not). Where it
+   gets mail, check 5 there has passed. The owner
    has looked at the site on its Preview link, and the assistant has the attach ready: the domain's `custom_domain`
    route in `wrangler.jsonc`, committed, so that one `npm run deploy:live` attaches it.
 2. **Export.** She exports the zone's DNS records (dashboard → the domain → DNS → Records →
@@ -320,10 +325,11 @@ The owner does that herself, in the dashboard, so each click is shown. In this o
    she reads it off that row in the dashboard and tells the assistant.
 4. **Delete, or stop.** She deletes only a row whose dashboard line matches all four. She
    deletes nothing and stops if: there is no export file; the name is not exactly the host in
-   `SITE.url`; two or more A, AAAA or CNAME rows stand at that name; the row is MX, TXT, CAA
-   or NS; the row is locked (a record a Worker or Pages made); or it is a CNAME to a
-   `*.pages.dev` address (the site is on Pages: the move guide applies). On a stop the
-   assistant names the record to her and stops; the site stays on its Preview link.
+   `SITE.url`; two or more A, AAAA or CNAME rows stand at that name (a site that replaces one:
+   `EXISTING_SITE.md` step 8); the row is MX, TXT, CAA or NS; the row is locked (a record a
+   Worker or Pages made); or it is a CNAME to a `*.pages.dev` address (the site is on Pages: the
+   move guide applies). On a stop the assistant names the record to her and stops; the site
+   stays on its Preview link.
 5. **Attach.** The assistant runs `npm run deploy:live` at once. She adds the row back from
    the written values **only when the assistant says Wrangler refused the domain**. If the
    deploy went through but `deploy:live`'s check after it timed out, or the assistant cannot
@@ -365,11 +371,13 @@ tested. The domain is attached later, at launch.
 **The build token.** Under Advanced settings, the API token field picks an existing token by
 default: choose **Create new token**, so this Worker has a token of its own. Then cut it down in
 place, on the profile page's API Tokens: account **Workers Scripts → Edit** and **Account
-Settings → Read**; user **Memberships → Read** and **User Details → Read**; and, for the
-site's own zone only, **Workers Routes → Edit** and **SSL and Certificates → Edit**. Anything
+Settings → Read**; user **Memberships → Read** and **User Details → Read**; and, for the site's
+own zone only, **Workers Routes → Edit** and **SSL and Certificates → Edit** (with the domain
+not on Cloudflare yet, add these two once it is, before the domain's route is pushed). Anything
 that runs in a build (any npm package) can read that token, and Workers Scripts Edit reaches
 every Worker in the account: **an owner who already runs other Workers in that account uses a
-separate Cloudflare account for the site.** This token set has not yet been proven by a build of a new site (not checked).
+separate Cloudflare account for the site.** This token set has not yet been proven by a build of
+a new site (not checked).
 
 ## C. Browser-assisted or manual walk-through — the fallback
 
@@ -448,9 +456,19 @@ Treat it as a checklist *with* the owner, never a fire-and-forget edit:
    Cloudflare's DNSSEC migration path). Flipping nameservers while the old DS record is still
    live leaves a signature chain Cloudflare can't satisfy — resolvers then return
    `SERVFAIL` and the domain goes dark. Re-enable DNSSEC in Cloudflare afterwards if wanted.
-5. **Only after the passes agree and DNSSEC is handled**, change the nameservers / flip the
-   apex. Then confirm the site loads on the live domain **and** send a test email both
-   directions.
+5. **Check that no mail runs over the domain's own name.** Launch replaces the domain's own
+   address record (below), so such mail stops although every record was copied correctly. Look
+   for three things: an MX record that names the domain itself (`example.com`); an MX record's
+   server name, or a mail name such as `mail` or `smtp`, that is a CNAME to it, directly or
+   through another name; and a mail program whose incoming or outgoing server is the domain
+   itself (the owner reads this in its account settings, on every device that gets the mail).
+   For a site on `www.`, the record replaced is that name's, so look for `www.example.com` too.
+   If any is so, **stop**: the mail provider names another server, the records and mail programs
+   are changed to it, and a test email works both ways while the old host still serves the site.
+   Then go on. This holds for a domain that was on Cloudflare already, too.
+6. **Only after the passes agree, DNSSEC is handled and no mail runs over the domain's own
+   name**, change the nameservers / flip the apex. Then confirm the site loads on the live
+   domain **and** send a test email both directions.
 
 > **The domain's own address record is the one record launch day replaces.** A custom domain on
 > a Worker is attached through the Worker, never by a DNS record alone, and Cloudflare refuses
@@ -461,7 +479,8 @@ Treat it as a checklist *with* the owner, never a fire-and-forget edit:
 > the old provider ~24h *before* the move. After the flip, **keep the old zone, site, and mail
 > running through the propagation window** — resolvers may serve cached DNS for a while, so you
 > want an instant fall-back. Only retire the old setup once the new domain is confirmed
-> resolving and mail flows both directions.
+> resolving and mail flows both directions. For a site that replaces an old one, that is not
+> enough: cancel nothing until the five conditions of `EXISTING_SITE.md` step 9 are true.
 
 > Drive these changes *with* the owner, not through blind screen control — same guardrail as
 > the bootstrap token steps above.

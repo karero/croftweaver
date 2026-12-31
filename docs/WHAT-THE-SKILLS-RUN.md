@@ -207,7 +207,9 @@ an "Email Tap" event there, as a click on an email address does.
 
 - **`new-website`** creates the site folder (in the folder you confirm), runs `git init`,
   `npm create astro@latest`, copies the templates and the skills a site keeps into the site
-  (its `scripts/copy-skills.sh`), and runs the build and tests. For Cloudflare it uses `npm run deploy:preview` and
+  (its `scripts/copy-skills.sh`), and runs the build and tests. For a site that replaces an
+  older one, the assistant also reads the old site's public pages, saves them and their
+  pictures in a folder beside your site, and runs `wordpress-inspector`'s scripts. For Cloudflare it uses `npm run deploy:preview` and
   `npm run deploy:live` (the site's `scripts/deploy.sh`, which builds the site and runs
   `wrangler preview` or `wrangler deploy`) with a token you make, or `npx wrangler login` (which also asks for a billing permission; see the table below). A site still on Pages uses
   `npx wrangler pages project create` (with `--force`, which stops Wrangler making a Worker instead when an AI assistant runs it) and `npx wrangler pages deploy`. Its
@@ -279,7 +281,7 @@ an "Email Tap" event there, as a click on an email address does.
   sitemap and compares facts across them. It changes none of your pages; where the site has
   an `analytics/` folder, its report is saved there.
 - **`wordpress-inspector`** runs `wp_inventory.py` and `check_move.py`, which read a
-  WordPress site's public pages, its public `wp-json` data and its sitemaps. They need no
+  website's public pages and sitemaps, and a WordPress site's public `wp-json` data. They need no
   sign-in. Its `make_redirects.py` reads only local files and writes the new site's
   `public/_redirects`.
 - **`outgoing-link-audit`** runs `scripts/check_external_links.sh`, which builds the site
@@ -380,7 +382,7 @@ Homebrew and npm alternatives. Its setup wizard asks you to paste these yourself
 | ollama.com | `independent-review` | your `OLLAMA_API_KEY` or `ollama signin` | sends the plan or code change |
 | melious.ai | `independent-review`, only when a model is named for it | your `MELIOUS_API_KEY` | sends the plan or code change |
 | Google Antigravity | `independent-review`, only when you ask for it | your Antigravity sign-in | sends the plan or code change |
-| Public web pages | `facts-check`, `wordpress-inspector`, `outgoing-link-audit`, `business-listings-setup`, `cloudflare-check.mjs`, `website-launch-check` (the old site's sitemap and, to measure speed, its pages in a relaunch; the live site at the re-check) | none | reads only |
+| Public web pages | `new-website` (the old site's pages and pictures, saved, when the new site replaces one), `facts-check`, `wordpress-inspector`, `outgoing-link-audit`, `business-listings-setup`, `cloudflare-check.mjs`, `website-launch-check` (the old site's sitemap and, to measure speed, its pages in a relaunch; the live site at the re-check) | none | reads only |
 | docs.astro.build, developers.cloudflare.com, keystatic.com | the assistant, when it looks up documentation (allowed without asking in Claude Code) | none | reads only |
 | Your analytics (Plausible), if you set it up | the built site, live version only | none | your visitors' page views, and an "Email Tap" event when a visitor clicks an email address or presses the contact form's button and the form's checks pass, go to the analytics address you set. The site's code passes Plausible only the event name; Plausible's script adds what it adds to every event (the code's comments name the page and the referrer). This was read from the code, not measured. |
 
@@ -459,6 +461,7 @@ with its own terms.
 | `~/.claude/skills/.croftweaver.json` (or the same in the other skills folders) | `npm create croftweaver` | when you install | delete it |
 | `<skill>.pre-website-builder.bak` next to the skills | `scripts/install.sh` | when a folder with a skill's name was already there | rename it back |
 | `skills-before-croftweaver-…` next to the skills folder | `npm create croftweaver` | when the skills folder held folders it did not recognise | move them back |
+| `<old domain>-old-site/`, beside the site's folder (saved pages and pictures, the address lists and move checks, and the move record until the project has a README) | `new-website`, with `wordpress-inspector`'s scripts | when the new site replaces an old one | delete it once the old plan is settled; keep the saved originals if you want them |
 | `~/.config/gsc-insights/` (Python environment, `token.json`, `.env`, `history.csv`, `sites/` with the fix proposals, `reports/`, `geo/` with `ai-check.lock`, `logs/`, a lock file per site) | `search-console-insights` | when you connect Search Console, run the AI check or the weekly report, or answer a fix proposal | delete the folder |
 | `~/Library/LaunchAgents/com.gsc-insights.<site>.plist` | `schedule_tracking.sh install` (macOS only) | when you say yes to weekly tracking (the start minute is the first of :00, :15, :30 and :45, then 5-minute steps, that no other site uses at that day and hour; a re-install at the same day and hour keeps the site's minute if no other site uses it, and with all twelve taken the site shares :00) | `schedule_tracking.sh remove <site>` (leaves the log and history behind) |
 | `~/.config/croftweaver/moves/<zone>/<owner-repo>/` (`state.json`, and a `lock` while a run is going) | `move-to-workers.mjs` | runs other than `check` | delete the folder once the move is done and you will not undo |

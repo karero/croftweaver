@@ -276,6 +276,7 @@ def turns(depth, websites):
             "is watching, so do not wait for replies. Answers to everything you would ask:\n\n"
             "- Websites folder: yes, %s is my websites folder. Create the site in a new folder there "
             "called linden-bakery.\n"
+            "- The opening question, do you already have a website this one will replace: no website yet.\n"
             "- Use the workspace install: run from the websites folder, export "
             "SKILLS_ROOT=\"$PWD/.agents/skills\" and PROJECT_SKILLS_DIR=.agents/skills before step 0.\n"
             "- Skip pipeline steps 1-4 (research, positioning, story, colours, content guide, site "
