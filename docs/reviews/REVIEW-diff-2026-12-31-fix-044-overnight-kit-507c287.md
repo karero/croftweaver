@@ -1,6 +1,6 @@
 # DIFF review — `fix/044-overnight-kit` — four small 0.44 fixes
 
-Base `771cc663` · head reviewed `f7424643` · depth: High (the coverage check decides what a file list holds, and item 2 touched what a script may write) · verdict: CLEAN · authority used: WORKTREE-WRITE, BRANCH-COMMIT and POST AUTHORITY — atom A: this session created the worktree, the branch and the pull request; GATED-THIS-DIFF for (771cc663, f7424643)
+Base `771cc663` · head reviewed `f7424643` · depth: High (the coverage check decides what a file list holds, and item 2 touched what a script may write) · verdict: CLEAN · authority used: WORKTREE-WRITE, BRANCH-COMMIT and POST AUTHORITY — atom A: this session created the worktree, the branch and the pull request; GATED-THIS-DIFF for (9a49d630, 7772fc7f)
 
 The brief had five items. Item 2 (`copy-skills.sh` refusing more linked folders) was built, reviewed twice and taken out: round 2 found another spelling past it, and the manager's rule set before that round was that this takes it out. Its BUGLOG row stays open.
 
@@ -14,8 +14,9 @@ The brief had five items. Item 2 (`copy-skills.sh` refusing more linked folders)
 | wording pass | dabfebfc | delta since 073a8b3d (two log rows) | codex | 77, 42,195 | 1/0/0 |
 | confirmation | 293e76e7 | delta since dabfebfc | codex | 71, 24,087 | 1/0/0 |
 | second confirmation | f7424643 | delta since 293e76e7 | codex | 38, 22,478 | 0/0/0 |
+| merge of main (PR 718) | 7772fc7f | merge link since f7424643 (one log row) | codex | 40, 27,166 | 0/0/0 |
 
-4 rounds, a final full read and a wording pass; 29 findings; 1,112,540 reviewer tokens (the failed Codex run gave no figure).
+4 rounds, a final full read and a wording pass; 29 findings; 1,139,706 reviewer tokens (the failed Codex run gave no figure).
 
 | id | Sev | Source | Round | Finding | Status |
 |---|---|---|---|---|---|
@@ -52,4 +53,4 @@ $ copy-skills.sh .claude/skills
 all 29 skills asked for are in .claude/skills
 ```
 
-Notes: round 4 ran on the test-isolation kind (finding 22). The wording pass and both confirmations cover `docs/BUGLOG.md` table rows only, which is prose; Codex's chain is unbroken from round 1 to f7424643.
+Notes: round 4 ran on the test-isolation kind (finding 22). The wording pass and both confirmations cover `docs/BUGLOG.md` table rows only, which is prose; Codex's chain is unbroken from round 1 to 7772fc7f. After the merge of main the only change in this branch's own files is `docs/BUGLOG.md`: the coverage-check row main brought, closed here, and a second copy of the link-check row removed.
