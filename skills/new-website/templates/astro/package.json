@@ -24,8 +24,8 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
-    "astro": "^7.5.3",
-    "node-html-parser": "^9.0.22"
+    "astro": "^7.5.5",
+    "node-html-parser": "^9.1.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
@@ -36,6 +36,9 @@
     "wrangler": "4.177.0"
   },
   "overrides": {
+    "miniflare": {
+      "ws": "^8.23.2"
+    },
     "svgo": {
       "css-what": "^8.1.0",
       "css-select": "^7.0.0"
