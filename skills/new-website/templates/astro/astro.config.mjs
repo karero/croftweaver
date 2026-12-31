@@ -25,7 +25,8 @@ export default defineConfig({
   integrations: [
     // No lastmod: stamping build time on every URL tells crawlers all pages changed
     // when none did. /404 needs no filter — @astrojs/sitemap excludes status-code
-    // pages itself. If you add any OTHER noindex page, exclude it here, e.g.
+    // pages itself. Another noindex page whose other tests you want stays listed, in PAGES and
+    // in HIDDEN_ON_PURPOSE (tests/seo.spec.ts). To leave one out altogether, exclude it here:
     //   sitemap({ filter: (url) => new URL(url).pathname !== '/internal' })
     // — and keep it out of tests/_helpers.ts PAGES (seo.spec.ts compares the two).
     sitemap({ changefreq: 'monthly', priority: 0.7 }),

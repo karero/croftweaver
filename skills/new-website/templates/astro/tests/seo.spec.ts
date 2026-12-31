@@ -62,6 +62,48 @@ const DEFAULT_OG_CARD = '/images/og/default.jpg';
 // (A noindex 404 isn't here: it's excluded from PAGES entirely, so the guard never runs on it.)
 const OWN_CARD_EXEMPT = new Set<string>(['/', '/privacy', '/legal-notice']);
 
+// True when a robots rule text keeps a page out of search: `noindex` or `none` as a whole rule.
+// Rules that carry a value go first, so `max-image-preview:none` passes.
+function blocksIndexing(content: string): boolean {
+  return content
+    .toLowerCase()
+    .replace(/\b(?:max-snippet|max-image-preview|max-video-preview|unavailable_after)\s*:\s*[^,\s]*/g, ' ')
+    .split(/[\s,]+/)
+    .some((rule) => rule === 'noindex' || rule === 'none');
+}
+
+// Pages in PAGES that are meant to stay out of search results, written exactly as in PAGES.
+// Their other tests still run.
+const HIDDEN_ON_PURPOSE: string[] = [];
+
+test('noindex guard — a whole noindex or none rule blocks, a value does not', () => {
+  for (const content of ['noindex, follow', 'NONE', 'follow, NoIndex', 'noindex nofollow', 'max-snippet: -1, none']) {
+    expect(blocksIndexing(content), content).toBe(true);
+  }
+  for (const content of ['', 'index, follow', 'max-image-preview:none', 'max-image-preview: none', 'nofollow']) {
+    expect(blocksIndexing(content), content).toBe(false);
+  }
+});
+
+test('noindex guard — HIDDEN_ON_PURPOSE names only pages in PAGES', () => {
+  expect(HIDDEN_ON_PURPOSE.filter((path) => !(PAGES as readonly string[]).includes(path))).toEqual([]);
+});
+
+// A noindex left on a page by mistake keeps it out of search results, and nothing on the page shows it.
+for (const path of PAGES.filter((p) => !HIDDEN_ON_PURPOSE.includes(p))) {
+  test(`seo — ${path} is not hidden from search`, async ({ page }) => {
+    await page.goto(path);
+    const rules = await page.$$eval('meta[name="robots" i], meta[name="googlebot" i]', (tags) =>
+      tags.map((tag) => tag.getAttribute('content') ?? ''),
+    );
+    expect(
+      rules.filter(blocksIndexing),
+      `${path} tells search engines to leave it out. Meant to be found: remove that rule. ` +
+        `Meant to be hidden: add '${path}' to HIDDEN_ON_PURPOSE in tests/seo.spec.ts.`,
+    ).toEqual([]);
+  });
+}
+
 for (const path of PAGES) {
   test(`seo — head contract on ${path}`, async ({ page }) => {
     await page.goto(path);
@@ -162,8 +204,9 @@ test('every non-exempt page has a DISTINCT og:image card', async ({ page }) => {
 
 // Drift alarm: the sitemap is built from src/pages/**, PAGES is hand-maintained.
 // If they differ, a page was added without a PAGES entry — and EVERY suite
-// (a11y/seo/navigation/images/tone/email) would silently skip it. noindex pages:
-// exclude them from the sitemap (filter in astro.config.mjs) AND from PAGES.
+// (a11y/seo/navigation/images/tone/email) would silently skip it. A noindex page: list it in
+// HIDDEN_ON_PURPOSE above to keep its other tests, or take it out of the sitemap (filter in
+// astro.config.mjs) AND out of PAGES.
 test('sitemap matches PAGES (drift alarm)', async ({ request, baseURL }) => {
   const idx = await request.get(`${baseURL}/sitemap-index.xml`);
   expect(idx.status(), 'sitemap-index.xml should exist (@astrojs/sitemap)').toBe(200);
