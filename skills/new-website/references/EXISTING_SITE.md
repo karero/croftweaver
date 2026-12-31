@@ -190,16 +190,17 @@ python3 "<inspector>/check_move.py" ./inventory/urls.csv https://example.com --m
 ```
 
 `check_move.py` treats `www.` and the bare name as one, and asks only the address you give it.
-So where the other name has an address record, request it too (`curl -sSL`, which follows the
-forward): its `/build.txt` must show the new commit, and one old page deep in the site must arrive
-on the new one.
+So where the saved list has an address record for the other name, request it too (`curl -sSL`,
+which follows the forward): its `/build.txt` must show the new commit, and one old page deep in
+the site must arrive on the new one. With several address records one request reaches only one of
+them, so look in the Cloudflare dashboard too: every one of them is proxied.
 
 Only when **all five** are true say what may go, and name it: **the website subscription**. The
 account, the domain's registration and the mailboxes stay, paid and renewing. Until then, say
 which of the five is open:
 
 1. the check of every old address ends with no finding, and the old site's other name (with or
-   without `www.`), where it has an address record, forwards to the new site;
+   without `www.`), where the saved list has an address record for it, forwards to the new site;
 2. after the seven days of point 5, a new test email arrived from and at an outside address for
    every mailbox, alias and forwarding address (the launch-day test can pass on old DNS answers);
 3. the owner has looked up where the mailboxes and the domain registration are, and neither ends
@@ -284,8 +285,8 @@ Cancel nothing until all five are true. Even then only the website subscription 
 account, the domain's registration and the mailboxes stay, paid and renewing. Until then the
 answer is "not yet", with what is still open:
 - [ ] 1 The check of every old address ends with no finding (live: first /build.txt shows the new commit),
-  and the old site's other name (with or without www.), where it has an address record, forwards to
-  the new site
+  and the old site's other name (with or without www.), where the saved list has an address record
+  for it, forwards to the new site
 - [ ] 2 Seven days after the switch, a new test email arrived from and at an outside address for
   every mailbox, alias and forwarding address
 - [ ] 3 Looked up where the mailboxes and the domain registration are; neither ends with the old plan
