@@ -420,7 +420,7 @@ export default function ProductPage({ product }) {
       <Head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }}
         />
       </Head>
       {/* Page content */}
@@ -428,3 +428,5 @@ export default function ProductPage({ product }) {
   );
 }
 ```
+
+Keep the `.replace`: the text goes into the page unescaped, so without it a value that holds a closing script tag ends the block, and the rest is read as HTML.

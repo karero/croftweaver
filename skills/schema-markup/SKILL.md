@@ -153,7 +153,7 @@ You can combine multiple schema types on one page using `@graph`:
 ### Dynamic Sites (React, Next.js)
 - Component that renders schema
 - Server-side rendered for SEO
-- Serialize data to JSON-LD
+- Serialize data to JSON-LD, with each `<` written as `\u003c` (see the Next.js example)
 
 ### CMS / WordPress
 - Plugins (Yoast, Rank Math, Schema Pro)
