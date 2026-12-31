@@ -298,20 +298,39 @@ def turns(depth, websites):
     return t
 
 
-def run_group(cmd, cwd, stdin_path, stdout_path, stderr_path, deadline, env=None):
-    """Run cmd in its own process group; kill the whole group at the deadline."""
+def live_in_group(pgid):
+    """The processes still running in process group pgid."""
+    try:
+        r = subprocess.run(["ps", "-A", "-o", "pid=,pgid=,stat="], capture_output=True, timeout=60, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return ["not checked (ps failed)"]
+    rows = [line.split() for line in r.stdout.decode(errors="replace").splitlines()]
+    return [int(pid) for pid, group, stat in rows if int(group) == pgid and not stat.startswith("Z")]
+
+
+def run_group(cmd, cwd, stdin_path, stdout_path, stderr_path, deadline, env=None, left=None):
+    """Run cmd in its own process group; when it ends, or at the deadline, kill what is left of the group.
+    left, a list, gets the processes that were still running in it."""
     with open(stdin_path, "rb") if stdin_path else open(os.devnull, "rb") as i, \
             open(stdout_path, "wb") as o, open(stderr_path, "wb") as e:
         p = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=i, stdout=o, stderr=e, start_new_session=True)
         try:
             return p.wait(timeout=deadline)
         except subprocess.TimeoutExpired:
+            return None
+        finally:
+            running = live_in_group(p.pid)
             try:
                 os.killpg(p.pid, signal.SIGKILL)
-            except OSError:
-                pass
-            p.wait()
-            return None
+            except ProcessLookupError:
+                pass  # the group is gone
+            except PermissionError:  # also macOS's answer for a group of exited processes only
+                if running:
+                    print("could not end what %s left running: %s" % (cmd[0], running), file=sys.stderr)
+                    running = ["not ended: %s" % running]  # the report must not call these killed
+            if left is not None:
+                left.extend(running)
+            p.wait(timeout=60)  # a refused kill ends here with an error instead of hanging
 
 
 def usage_text(agy, cwd):
@@ -926,8 +945,9 @@ def run(args, agy, level, why, version, global_note, release_src, digest, out):
            "--print-timeout", PRINT_TIMEOUT[level], "--settings", settings] + (["--sandbox"] if level == "short" else [])
     deadline = (5 if level == "short" else 30) * 60 + 300
     transcript = os.path.join(staging, "transcript.ndjson")
+    agy_left = []
     rc = run_group(cmd, websites, os.path.join(staging, "turns.ndjson"), transcript,
-                   os.path.join(staging, "agy-stderr.txt"), deadline, env=session_env(websites))
+                   os.path.join(staging, "agy-stderr.txt"), deadline, env=session_env(websites), left=agy_left)
     watch1 = watch_snapshot()
     after = usage_text(agy, websites)
     results, tools, inputs = parse(transcript)
@@ -1045,7 +1065,7 @@ def run(args, agy, level, why, version, global_note, release_src, digest, out):
         if code == 0 and fails:
             code = 1
 
-    killed = leftovers(root)
+    killed = agy_left + leftovers(root)
     watch2 = watch_snapshot()  # after the tool's own npm runs and leftovers(): they run as the maintainer on code agy wrote
     trust = []  # why the result cannot be trusted (exit 5)
 
@@ -1098,7 +1118,7 @@ def run(args, agy, level, why, version, global_note, release_src, digest, out):
                        "Allowance before: %s" % before.replace("\n", "; "),
                        "Allowance after: %s" % after.replace("\n", "; "),
                        "agy's token count (running total): %s" % (json.dumps(usage) if usage else "none"),
-                       "Processes left in the test folder and killed: %s" % (killed or "none"),
+                       "Processes left in agy's process group or in the test folder, and killed: %s" % (killed or "none"),
                        "Test folder: %s (%s)" % (root, "deleted" if code == 0 and not args.keep else "kept"),
                        "", "Exit %d: %s%s." % (code, EXIT_TEXT[code], (" (" + ", ".join(fails + trust) + ")") if fails or trust else "")]
     with open(os.path.join(staging, "REPORT.md"), "w") as f:

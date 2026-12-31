@@ -11,19 +11,23 @@ Needs git, node and npm.
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_antigravity*.py'
 """
+import contextlib
 import hashlib
 import io
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import unittest
 import importlib.util
 import zipfile
+from unittest import mock
 
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 TOOL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "antigravity_release_test.py")
@@ -109,6 +113,11 @@ if scenario == "capture_503":
     os.makedirs(os.path.join(ws, "linden-bakery"))
     open(os.path.join(ws, "linden-bakery", "package.json"), "w").write('{"name": "linden-bakery"}')
     sys.exit(3)
+if os.environ.get("STUB_LEAVE_CHILD"):  # a background process in agy's group, working outside the test folder
+    import subprocess
+    quiet = subprocess.DEVNULL
+    child = subprocess.Popen(["sleep", "600"], cwd="/", stdin=quiet, stdout=quiet, stderr=quiet)
+    open(log + ".child", "w").write(str(child.pid))
 def emit(ev):
     print(json.dumps(ev), flush=True)
 def tool(name, params, state="DONE", output="", error=None):
@@ -443,6 +452,50 @@ class BrowserInstallReport(unittest.TestCase):
         self.assertEqual((ok, detail, pw), (False, "npm build exit 1", "not run, npm install or npm run build failed first"))
 
 
+class GroupThatCannotBeEnded(unittest.TestCase):
+    """run_group when the system refuses to end the group, which no stubbed run can bring about."""
+
+    def run_refused(self, script, deadline=30, refuse=None):
+        spec = importlib.util.spec_from_file_location("agytest", TOOL)
+        t = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(t)
+        left, err = [], io.StringIO()
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stderr(err), \
+                mock.patch.object(t.os, "killpg", side_effect=refuse or PermissionError(1, "Operation not permitted")):
+            rc = t.run_group(["sh", "-c", script], d, None, os.path.join(d, "o"), os.path.join(d, "e"), deadline, left=left)
+        for pid in re.findall(r"\d+", str(left)):
+            try:
+                os.kill(int(pid), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        return rc, left, err.getvalue()
+
+    def test_a_process_still_running_is_said_and_the_exit_code_kept(self):
+        rc, left, err = self.run_refused("sleep 600 & exit 0")
+        self.assertEqual(rc, 0)
+        self.assertRegex(" ".join(left), r"^not ended: \[\d+\]$")
+        self.assertIn("could not end what sh left running", err)
+
+    def test_a_leader_past_the_deadline_is_said(self):
+        def refuse(pid, sig):
+            os.kill(pid, sig)  # the leader only, so that run_group's wait returns
+            raise PermissionError(1, "Operation not permitted")
+        rc, left, err = self.run_refused("exec sleep 600", deadline=0.2, refuse=refuse)
+        self.assertIsNone(rc)
+        self.assertRegex(" ".join(left), r"^not ended: \[\d+\]$")
+        self.assertIn("could not end what sh left running", err)
+
+    def test_a_ps_that_fails_is_not_read_as_nothing_left(self):
+        run = subprocess.run
+        with mock.patch.object(subprocess, "run", side_effect=lambda cmd, **kw: run(["false"], **kw)):
+            rc, left, err = self.run_refused("exit 0")
+        self.assertEqual((rc, left), (0, ["not ended: ['not checked (ps failed)']"]))
+        self.assertIn("could not end what sh left running", err)
+
+    def test_a_group_with_nothing_running_is_not_reported(self):
+        self.assertEqual(self.run_refused("exit 0"), (0, [], ""))
+
+
 class RealCapacityCapture(unittest.TestCase):
     """The checks read agy 1.5.9 as the 0.35 trial saw it: the read tool is read_file with a Path,
     and Google's 503 cut turn 2 off (a trimmed capture of both its transcript and its stderr)."""
@@ -698,6 +751,21 @@ class ReleaseTest(unittest.TestCase):
         os.makedirs(os.path.join(self.home, ".croftweaver-agy-test.lock"))
         self.assertEqual(self.credited("short", "short_pass"), 2, self.stderr)
         self.assertNotIn("stream-json", json.dumps(self.calls()))
+
+    def test_a_background_process_agy_leaves_does_not_outlive_the_run(self):
+        self.assertEqual(self.credited("short", "short_pass", STUB_LEAVE_CHILD="1"), 0, self.stdout + self.stderr)
+        with open(self.log + ".child") as f:
+            pid = int(f.read())
+        line = [l for l in self.report().splitlines() if l.startswith("Processes left")][0]
+        self.assertIn(str(pid), line, "the report names what was left running")
+        for _ in range(50):  # a killed orphan is reaped by the system, not by us
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                return
+            time.sleep(0.1)
+        os.kill(pid, signal.SIGKILL)
+        self.fail("process %d, started by agy, was still running after the run" % pid)
 
     # --- the short check (S1, S4, S5)
 

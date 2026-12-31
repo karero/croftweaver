@@ -111,10 +111,14 @@ edit public/llms.txt 's|^(- \[Home\].*)$|$1\n- [Opening hours](https://example.c
 edit src/pages/index.astro 's|^(\s*<p>Contact:)|    <p><a href="/news/opening-hours">Opening hours</a></p>\n$1|'
 edit src/config.ts 's|^  name: \x27Example\x27,|  name: \x27Example Site\x27,|'
 setup node scripts/make-icons.mjs --setup
-printf 'KEYSTATIC_GITHUB_CLIENT_ID=made-up-client-id\nKEYSTATIC_GITHUB_CLIENT_SECRET=%s\nKEYSTATIC_SECRET=%s\nPUBLIC_KEYSTATIC_GITHUB_APP_SLUG=made-up-app\n' \
-  "$SECRET" "$SECRET" >.env || { echo "FAIL — could not write .env."; exit 1; }
 setup git add -A
 setup git commit -qm start
+
+# --- built as the site's own CI builds it: no .env ------------------------------------------
+check "npm run verify passes without .env, as in the site's CI" npm run verify
+
+printf 'KEYSTATIC_GITHUB_CLIENT_ID=made-up-client-id\nKEYSTATIC_GITHUB_CLIENT_SECRET=%s\nKEYSTATIC_SECRET=%s\nPUBLIC_KEYSTATIC_GITHUB_APP_SLUG=made-up-app\n' \
+  "$SECRET" "$SECRET" >.env || { echo "FAIL — could not write .env."; exit 1; }
 
 # --- built as the pre-push hook builds it ---------------------------------------------------
 check "npm run verify passes" npm run verify
