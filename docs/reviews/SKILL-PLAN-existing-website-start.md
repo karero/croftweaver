@@ -13,7 +13,7 @@ Update a row, with its evidence, as part of finishing the step.
 | 1 PLAN gate and red team | done: 4 rounds, a full read and a red team, no BUG open; round 4's fixes not read by a reviewer | `docs/reviews/REVIEW-plan-2026-12-31-existing-website-start.md` |
 | 2 The maintainer's go on the reviewed plan | done 2026-12-31: "Build it", typed in the managing session | |
 | 3 Texts and the test (tasks T1 to T9) | done | commits `ec7c8eb2` (T9), `26231571` (T1 to T6, docs of T8), and the commit that holds this line (T7, the BUGLOG rows); `make test-wordpress-inventory`: 181 tests, OK |
-| 4 Cold runs (section "How it is tested") | not started | |
+| 4 Cold runs (section "How it is tested") | done 2026-12-31: all ten pass, S2 after one fix in step 2 | commit `abe71be5` (the fix); each run's result is in the pull request |
 | 5 DIFF gate, checks, merge | not started | |
 | 6 Release notes line | not started | |
 | 7 https://croftweaver.com pages updated, the day of the release | not started | |
