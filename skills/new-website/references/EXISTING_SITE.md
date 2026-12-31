@@ -190,9 +190,9 @@ python3 "<inspector>/check_move.py" ./inventory/urls.csv https://example.com --m
 ```
 
 `check_move.py` treats `www.` and the bare name as one, and asks only the address you give it.
-So where the other name has an address record, request it too (`curl -sSL`, which follows the forward):
-its `/build.txt` must show the new commit, and one old page deep in the site must arrive on the
-new one.
+So where the other name has an address record, request it too (`curl -sSL`, which follows the
+forward): its `/build.txt` must show the new commit, and one old page deep in the site must arrive
+on the new one.
 
 Only when **all five** are true say what may go, and name it: **the website subscription**. The
 account, the domain's registration and the mailboxes stay, paid and renewing. Until then, say
