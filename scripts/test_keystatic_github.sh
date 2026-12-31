@@ -76,6 +76,17 @@ answers() { # <name> <path> <status>: asked as a browser's navigation asks
   got="$(curl -s -o /dev/null --max-time 60 -w '%{http_code}' -H 'Sec-Fetch-Mode: navigate' "http://127.0.0.1:$port$2")"
   if [ "$got" = "$3" ]; then ok "$1"; else bad "$1 (answered $got, expected $3)" "$T/server.log"; fi
 }
+headers() { curl -s -D - -o /dev/null --max-time 60 -H 'Sec-Fetch-Mode: navigate' "http://127.0.0.1:$port$1" | tr -d '\r'; }
+no_frame() { # <name> <path> <status>: the answer has that status and forbids framing in both headers
+  local got; got="$(headers "$2")"
+  if [ "$(awk 'NR == 1 { print $2 }' <<<"$got")" = "$3" ] && grep -qix 'x-frame-options: DENY' <<<"$got" &&
+     grep -qix "content-security-policy: frame-ancestors 'none'" <<<"$got"; then ok "$1"
+  else bad "$1: not $3 with the frame rule on $2"; printf '%s\n' "$got" | sed 's/^/     /'; fi
+}
+cookie() { # <name> <path> <cookie>: the answer sets that cookie once, exactly so; RANDOM and DATE stand for what varies
+  local got; got="$(headers "$2" | perl -ne 's/^set-cookie: //i or next; s/^ks-[0-9a-f]+=/ks-RANDOM=/; s/; Expires=\w{3}, [^;]+ GMT;/; Expires=DATE;/; print')"
+  if [ "$(grep -i "^${3%%=*}=" <<<"$got")" = "$3" ]; then ok "$1"; else bad "$1"; printf '%s\n' "$got" | sed 's/^/     /'; fi
+}
 
 # --- what the skill says --------------------------------------------------------------------
 named="$(grep -oE '@astrojs/cloudflare@[0-9]+(\.[0-9]+)*' "$SKILL" | sort -u)"
@@ -141,11 +152,46 @@ check "git ignores that copy" git check-ignore -q .wrangler/server/.dev.vars
 if start node node_modules/wrangler/bin/wrangler.js dev --ip 127.0.0.1; then
   answers "the Worker: /keystatic answers a browser" /keystatic 200
   answers "the Worker: the login redirects to GitHub" /api/keystatic/github/login 307
+  no_frame "the frame rule: the admin" /keystatic 200
+  no_frame "the frame rule: a page below it" /keystatic/branch/main 200
+  no_frame "the frame rule: the login's redirect" '/api/keystatic/github/login?from=branch/main' 307
+  no_frame "the frame rule: a refused sign-in" '/api/keystatic/github/oauth/callback?error=x&error_description=made-up' 400
+  no_frame "the frame rule: an unknown API address" /api/keystatic/nope 404
+  no_frame "the frame rule: a refresh without a login" /api/keystatic/github/refresh-token 401
+  no_frame "the frame rule: logout" /api/keystatic/github/logout 307
+  cookie "the login keeps its state cookie" '/api/keystatic/github/login?from=branch/main' 'ks-RANDOM=branch%2Fmain; Max-Age=86400; Path=/; Expires=DATE; HttpOnly; Secure; SameSite=Lax'
+  # Logout sets two cookies on one redirect, as the return from GitHub does, and needs no GitHub.
+  cookie "logout clears the access token" /api/keystatic/github/logout 'keystatic-gh-access-token=; Max-Age=0; Path=/; Expires=DATE; Secure; SameSite=Lax'
+  cookie "logout clears the refresh token" /api/keystatic/github/logout 'keystatic-gh-refresh-token=; Max-Age=0; Path=/; Expires=DATE; Secure; SameSite=Lax'
   NODE_PATH="$SITE/node_modules" node "$FIX/picker.cjs" "http://127.0.0.1:$port" || fails=$((fails+1))
 else
   bad "wrangler dev did not answer" "$T/server.log"
 fi
 stop_server
+
+# --- a site with its own middleware and its own page from the Worker -------------------------
+setup cp "$FIX/site-middleware.ts" src/middleware.ts
+setup cp "$FIX/live.astro" src/pages/live.astro
+setup cp "$FIX/early.ts" src/early.ts
+edit astro.config.mjs 's|integrations: \[|integrations: [{ name: \x27early\x27, hooks: { \x27astro:config:setup\x27: (s) => s.addMiddleware({ order: \x27pre\x27, entrypoint: new URL(\x27./src/early.ts\x27, import.meta.url) }) } }, |'
+edit wrangler.jsonc 's|"run_worker_first": \[|"run_worker_first": ["/live", |'
+setup astro build
+if start node node_modules/wrangler/bin/wrangler.js dev --ip 127.0.0.1; then
+  answers "own middleware: the site's own page answers" /live 200
+  if grep -qi 'frame' <<<"$(headers /live)"; then bad "own middleware: the site's own page got the frame rule"
+  else ok "own middleware: the site's own page is left alone"; fi
+  no_frame "own middleware: the admin" /keystatic 200
+  if grep -qix "content-security-policy: object-src 'none'" <<<"$(headers /keystatic)"; then ok "own middleware: its policy stays beside ours"
+  else bad "own middleware: its policy is gone"; fi
+  no_frame "own middleware: an answer it gives early" /keystatic/blocked 401
+  no_frame "own middleware: an answer of another integration's" /keystatic/cached 200
+  answers "own middleware: its redirect still works" /keystatic/moved 302
+else
+  bad "wrangler dev did not answer with the site's own middleware" "$T/server.log"
+fi
+stop_server
+setup git checkout -q -- wrangler.jsonc astro.config.mjs
+setup rm src/middleware.ts src/pages/live.astro src/early.ts
 
 # --- the kit's own checks -------------------------------------------------------------------
 check "tests/check_deploy.sh passes" bash tests/check_deploy.sh
@@ -195,6 +241,19 @@ stops "with outDir below dist/ it stops"
 setup mkdir -p public/server
 setup touch public/server/entry.mjs
 stops "with a Worker entry in dist/server/ it stops, whatever the setting says"
+
+# An update moves one of Keystatic's routes, and a page of the site's own is still at the old address.
+moved=node_modules/@keystatic/astro/dist/keystatic-astro.js
+setup cp "$moved" "$T/keystatic-astro.js"
+for at in /keystatic /api/keystatic; do
+  setup mkdir -p "src/pages$at"
+  setup cp "$FIX/live.astro" "src/pages$at/help.astro"
+  edit "$moved" 's|([\x27"])'"$at"'/\[\.\.\.params\]|$1/elsewhere/[...params]|'
+  if ! astro build >"$T/log" 2>&1 && grep -qF "Keystatic's routes are not where they were" "$T/log"; then ok "an update that moves $at stops the build"
+  else bad "not stopped: an update that moves $at" "$T/log"; fi
+  setup cp "$T/keystatic-astro.js" "$moved"
+  setup rm "src/pages$at/help.astro"
+done
 
 # --- astro dev ------------------------------------------------------------------------------
 # --ignore-lock keeps it in the foreground where Astro would move it to the background (run by an AI agent).
