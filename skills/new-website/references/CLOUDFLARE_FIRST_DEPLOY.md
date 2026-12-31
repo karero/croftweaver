@@ -37,9 +37,9 @@ day the live `workers.dev` address stays off, and the site answers only at its P
 **What the owner does first, in the browser:**
 
 1. The domain is on Cloudflare already ("Going live" below if it is not). The script moves
-   no domain. A site that replaces an old one moves its domain on launch day
-   (`EXISTING_SITE.md` step 8): until then deploy by (B) or (A), and run this script after the
-   move.
+   no domain. A replacement site whose domain is not on Cloudflare yet deploys by (B) or (A)
+   until launch day (`EXISTING_SITE.md` step 8), and runs this script once the nameservers have
+   changed.
 2. A token with the rows of the checklist's section 6, Account → Workers Scripts → Edit and
    Zone → DNS → Edit among them; in the Zone policy **Specific zone** and the one domain, in the
    Account policy their own account only; under **Token expiration** **7 days**, and no start
@@ -233,9 +233,10 @@ time and no GitHub connection.
      the one zone (the rows the Workers Builds token needs for the same step, (B) below;
      not checked for this path). There is no Crawler Hints permission.
   3. **Include** in the Account policy: only the owner's account. In the Zone policy:
-     **Specific zone** and the one target zone (never "All zones"). If other Workers live in
-     that account, Workers Scripts Edit reaches every one of them: use a separate Cloudflare
-     account for the site.
+     **Specific zone** and the one target zone (never "All zones"). With the domain not on
+     Cloudflare yet, leave the Zone policy out, and add it before the launch-day attach (or make
+     a new token then). If other Workers live in that account, Workers Scripts Edit reaches every
+     one of them: use a separate Cloudflare account for the site.
   4. **Token expiration:** **7 days**, so it dies on its own (the page starts on No
      expiration).
   5. Create → copy the token (**shown once**).
@@ -369,11 +370,13 @@ tested. The domain is attached later, at launch.
 **The build token.** Under Advanced settings, the API token field picks an existing token by
 default: choose **Create new token**, so this Worker has a token of its own. Then cut it down in
 place, on the profile page's API Tokens: account **Workers Scripts → Edit** and **Account
-Settings → Read**; user **Memberships → Read** and **User Details → Read**; and, for the
-site's own zone only, **Workers Routes → Edit** and **SSL and Certificates → Edit**. Anything
+Settings → Read**; user **Memberships → Read** and **User Details → Read**; and, for the site's
+own zone only, **Workers Routes → Edit** and **SSL and Certificates → Edit** (with the domain
+not on Cloudflare yet, add these two once it is, before the domain's route is pushed). Anything
 that runs in a build (any npm package) can read that token, and Workers Scripts Edit reaches
 every Worker in the account: **an owner who already runs other Workers in that account uses a
-separate Cloudflare account for the site.** This token set has not yet been proven by a build of a new site (not checked).
+separate Cloudflare account for the site.** This token set has not yet been proven by a build of
+a new site (not checked).
 
 ## C. Browser-assisted or manual walk-through — the fallback
 
