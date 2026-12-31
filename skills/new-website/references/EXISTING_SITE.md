@@ -61,8 +61,9 @@ place of `<inspector>`. The scripts work on any site with a sitemap, WordPress o
    the project's `README.md`, it goes on from it.
 4. Check for Python 3.9 or newer: `python3 --version 2>/dev/null || echo "no Python"` (Windows:
    `python`; in PowerShell leave off the `|| …` in point 5). On a Mac, a window offering
-   developer tools means there is no Python yet. If it is missing, explain what for and ask before installing, as for every other tool: `brew install
-   python` on a Mac with Homebrew, the `winget` line of `templates/SETUP.md` on Windows.
+   developer tools means there is no Python yet. If it is missing, explain what for and ask
+   before installing, as for every other tool: `brew install python` on a Mac with Homebrew, the
+   `winget` line of `templates/SETUP.md` on Windows.
 5. Run the count in the old-site folder:
 
    ```bash
