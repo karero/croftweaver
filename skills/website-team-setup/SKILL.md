@@ -78,8 +78,8 @@ Ask, one at a time, offer the options, record the answers — they feed §§2, 7
    With Keystatic's browser editor on a two-stage site, only repository admins publish
    (§3b, "Restrict updates on `production`").
 5. **How will they work?** Codex in the browser (nothing to install; GitHub connection
-   in Codex), Codex or Claude Code locally (needs `SETUP.md`'s tools), or both. Decides
-   what `TEAM-GUIDE.md` (§8) says.
+   in Codex), Codex or Claude Code locally (needs Node, git and the GitHub CLI), or both.
+   Decides what `TEAM-GUIDE.md` (§8) says.
 
 ## 2. Invite the collaborators
 
@@ -113,7 +113,7 @@ gh api "repos/$OWNER/$REPO" --jq '{allow_update_branch, delete_branch_on_merge}'
 - **`delete_branch_on_merge`** removes the head branch after a merge, so the branch
   list stays readable for people who never learned to prune. GitHub never deletes a
   *base* branch, so `production` is safe. Pair it with `git config --global
-  fetch.prune true` on each machine (`SETUP.md` §3 says so).
+  fetch.prune true` on each machine.
 
 Dashboard path: **Settings → General → Pull Requests** → tick both.
 

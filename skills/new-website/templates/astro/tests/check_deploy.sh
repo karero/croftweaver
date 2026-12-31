@@ -302,13 +302,17 @@ printf '#!/bin/sh\nexit 0\n' > "$fakebin/sleep"
 printf '#!/bin/sh\nfor a; do u="$a"; done\necho "$u" >> "%s/curl.log"\ngit -C "%s" rev-parse HEAD\n' "$work" "$copy" > "$fakebin/curl"
 chmod +x "$fakebin/sleep" "$fakebin/curl"
 
-# deploy.sh runs every Wrangler call of both commands through node_modules/.bin with WRANGLER_HIDE_BANNER=true
-# (run() removes the caller's own). A call that reaches Wrangler another way is not seen here.
+# deploy.sh runs every Wrangler call of both commands through node_modules/.bin with WRANGLER_HIDE_BANNER=true,
+# whether the caller's shell leaves it unset or sets it to false; both are run. A call that reaches Wrangler
+# another way is not seen here.
 for m in live preview; do
   if [ "$m" = live ]; then w=deploy; else w=preview; fi
-  : > "$work/wrangler-calls.log"
-  run "banner-$m" "PATH=$fakebin:$PATH" -- "deploy:$m"
-  if [ "$rc" = 0 ] && grep -qE "^stand-in wrangler $w( .*)? \(banner hidden: true\)\$" "$work/wrangler-calls.log" && ! grep -qF "(banner hidden: no)" "$work/wrangler-calls.log"; then ok "deploy:$m runs wrangler $w with its banner hidden"; else bad "deploy:$m did not run wrangler $w with WRANGLER_HIDE_BANNER=true (exit $rc):"; sed 's/^/  | /' "$work/banner-$m.log"; echo "  calls the stand-in recorded:"; sed 's/^/  | /' "$work/wrangler-calls.log"; fi
+  for caller in "" WRANGLER_HIDE_BANNER=false; do
+    : > "$work/wrangler-calls.log"
+    run "banner-$m" "PATH=$fakebin:$PATH" ${caller:+"$caller"} -- "deploy:$m"
+    said="${caller:-WRANGLER_HIDE_BANNER unset}"
+    if [ "$rc" = 0 ] && grep -qE "^stand-in wrangler $w( .*)? \(banner hidden: true\)\$" "$work/wrangler-calls.log" && ! grep -qF "(banner hidden: no)" "$work/wrangler-calls.log"; then ok "deploy:$m runs wrangler $w with its banner hidden ($said)"; else bad "deploy:$m did not run wrangler $w with WRANGLER_HIDE_BANNER=true ($said; exit $rc):"; sed 's/^/  | /' "$work/banner-$m.log"; echo "  calls the stand-in recorded:"; sed 's/^/  | /' "$work/wrangler-calls.log"; fi
+  done
 done
 
 # live_site <label> <expected curl log> <message part>: the live check on the copy as it is now.
