@@ -32,6 +32,9 @@ npm create croftweaver -- --antigravity
 Run one line: the first for Claude Code, the second for Codex, the third for Antigravity. It tells you the next step.
 Plugins and other routes: [Manual install](#manual-install--technical-reference).
 
+**New to search and AI answers?** The free [Croftweaver Guide](https://guide.croftweaver.com/)
+explains both in plain words and names its sources.
+
 **Before you choose:** [How it compares](https://croftweaver.com/compare) ·
 [Moving from WordPress](https://croftweaver.com/from-wordpress) ·
 [What a static site changes for security](https://croftweaver.com/security)
