@@ -119,14 +119,17 @@ Once, in the owner's language, in plain words, with these six points:
 4. A shop, bookings and member log-ins do not come along. Does your site have one? (If yes: stay
    where you are, or choose a separate service for it before moving. The same advice as
    https://croftweaver.com/from-wix.)
-5. Are the text and photos on the old site the right ones, or is there a newer draft or folder?
+5. What is the old site made with (Wix, Squarespace, WordPress, something else)? Are its text and
+   photos the right ones, or is there a newer draft or folder?
 6. Will the new site keep the same domain?
 
 The answers to 4, 5 and 6 are recorded with the interview answers. A new domain is outside this
 version: the assistant says that the old domain must then forward each old address itself, that the
 new site's redirect file cannot do it, and that the kit has no steps for it
 (`skills/website-new-page/SKILL.md`, "Moving a page from an old site", already says the first two).
-The list, the decisions and the page comparison still apply; steps 6 to 9 do not, as written.
+Steps 1 to 5 (list, originals, decisions, page comparison) still apply. Steps 6 to 9 are marked "not
+applicable: new domain" in the project's README, and the assistant never says that the old plan may
+go: it says that this is for the owner to settle with the provider of the old domain.
 
 ### The nine steps
 
@@ -141,8 +144,8 @@ step falls due name it (T1).
 | 3 | then | **Save the originals** of every page on the list, those to be let go included: the assistant saves each page's HTML and its pictures in the old-site folder; the owner adds the full-size photos and documents they can download from the old system. | `website-new-page`, "Moving a page", step 2 |
 | 4 | before the page inventory (pipeline step 3) | **Decide each address** with the owner in `moves.csv`. | `make_redirects.py --draft` |
 | 5 | with each page | **Compare the page with its original**: one table row per section, download, form and embed, marked kept, rewritten, merged or dropped with the reason; plus the photos: how many on both sides, in which groups, in which order, read from both pages. A page is done when they match or the owner gave the reason. | the section table of `website-new-page`, "Moving a page", step 3; the photo rows are new text |
-| 6 | when the pages stand, before the launch check (10c) | **Write the redirects** into `public/_redirects`. | `make_redirects.py --out` |
-| 7 | §4, after the first deploy, before the domain moves | **Check every old address** against the deployed preview. If the old site changed during the build, count again into a second folder first, add what is new and run step 6 again. | `check_move.py --moves --site` |
+| 6 | when the pages stand, before the launch check (10c) | **Write the redirects** into `public/_redirects`. | `make_redirects.py --site --out` |
+| 7 | §4, after the first deploy, before the domain moves | **Check every old address** against the deployed preview. If the old site changed during the build, count again into a second folder first, add what is new to `urls.csv` and `moves.csv`, let the owner decide, and run step 6 again. | `check_move.py --moves --site` |
 | 8 | launch day | **Move the DNS.** The owner saves every record of the old zone first. The checklist exists; the step points to it, and for a domain registered at Wix or Squarespace to https://croftweaver.com/from-wix. | `references/CLOUDFLARE_FIRST_DEPLOY.md`, "Going live: moving an existing domain's DNS" |
 | 9 | the live re-check (12a) | **Check every old address again on the live site**, then settle the old plan (below). | `check_move.py --moves` |
 
@@ -164,8 +167,8 @@ and says which is not:
 the site, and a build takes many sessions. So when §3 step 4 writes the project's README, it writes a
 section "Moving from the old site" into it: the old address, the path of the old-site folder, the
 nine steps as a list to tick, and the five conditions of step 9. `EXISTING_SITE.md` holds that
-section as a block to copy. The launch check reads it (T4): an unticked step 1 to 6 is a
-before-launch item.
+section as a block to copy. Each step is open, done, or "not applicable" with the reason. The launch
+check reads it (T4): an open step 1 to 6 is a before-launch item; one marked not applicable is not.
 
 Four rules for the assistant:
 
@@ -174,17 +177,20 @@ Four rules for the assistant:
   python` on a Mac with Homebrew, the `winget` line of `templates/SETUP.md` on Windows (neither
   tried for this plan).
 - **The count ends with exit 1 on a site that is not WordPress.** Run it as `… || [ $? -eq 1 ]`, so
-  the owner sees no red error, and check that `inventory.json` was written. On a site that shows no
-  trace of WordPress (its generator line, themes, plugins), a missing REST API is expected; every
-  other gap the report names is a real one. On a WordPress site a missing REST API is a real gap
-  too. If neither a REST API nor a sitemap is found (exit 2), use the owner's page list: a text file,
-  one address per line, works in place of `urls.csv`.
+  the owner sees no red error. A crash ends with 1 too, so the result counts only when the output has
+  the line that starts "INCOMPLETE:"; the script prints it after all three files are written. A
+  missing REST API is expected only when the owner has said which system the site runs on, it is not
+  WordPress, and `inventory.json` shows no trace of WordPress (generator, themes, plugins). An empty
+  field alone proves nothing: the script can miss the traces. "I don't know" leaves the gap open.
+  Every other gap the report names is a real one. If neither a REST API nor a sitemap is found
+  (exit 2), use the owner's page list: a text file, one address per line, works in place of
+  `urls.csv`.
 - **A second count into the same folder overwrites `urls.csv`** and with it the rows added by hand.
   Use a new folder.
 - **`moves.csv` is the only source of redirects until launch.** The step of `website-new-page` that
   adds redirect lines by hand is skipped: `make_redirects.py` refuses a file it did not write, and
-  writes over its own. A wildcard line, if one is needed, is added after the last run, at the end of
-  the file.
+  with `--replace` writes its own anew. That deletes a wildcard line added by hand: if the site needs
+  one, note it in the README's section and add it again, at the end of the file, after every run.
 
 ## What stays with the owner
 
@@ -211,7 +217,7 @@ system hands out one at a time, the right to use each photo, and every decision 
 | T1 | `skills/new-website/SKILL.md` | the question and its answers (§1); the folder check of §3 may already be done; question 6's first point is skipped when the message settled it; one table row in §2; a pointer in rows 3 and 12a, in §3 step 4 (the README section) and in §4 (steps 7 and 8); trigger phrases "rebuild my website", "I already have a website" in the description (798 characters today; the limit is 1,024, the warning starts above 900) |
 | T2 | `skills/new-website/references/EXISTING_SITE.md` | new: the message, the nine steps, the five conditions, the four rules, the README block |
 | T3 | `skills/wordpress-inspector/SKILL.md` | a section "On a site that is not WordPress": what works, what the "INCOMPLETE" means, that a sitemap misses pages; the wildcard rule; the description says the address list works for any site with a sitemap (882 characters today) |
-| T4 | `skills/website-launch-check/SKILL.md` §0, §7 and §8, `references/relaunch.md` | `replaces` comes from the README's interview answer, and is asked only when the README has none; the README's section is read, and an unticked step 1 to 6 is a before-launch item; a missing REST API is left out of the verdict's reasons only when `inventory.json` shows no trace of WordPress, and every other gap stays; "for a WordPress move" becomes "for a move" where it points to `check_move.py` |
+| T4 | `skills/website-launch-check/SKILL.md` §0, §7 and §8, `references/relaunch.md` | `replaces` comes from the README's interview answer, and is asked only when the README has none; the README's section is read, and an open step 1 to 6 is a before-launch item, one marked not applicable is not; a missing REST API is left out of the verdict's reasons only when the README names another system than WordPress and `inventory.json` shows no trace of WordPress, and every other gap stays; "for a WordPress move" becomes "for a move" where it points to `check_move.py` |
 | T5 | `README.md` "Already have a website?", `docs/GETTING-STARTED.md` step 4 | one sentence each: say so at the start, and the assistant leads you through the move. "No automatic import" stays |
 | T6 | `scripts/antigravity_release_test.py`, `docs/ANTIGRAVITY-TEST.md`, `docs/CODEX-TEST.md` | the expected first question; the scripted owner's answers get "No website yet", or the release test meets a question it has no answer to |
 | T7 | `skills/wordpress-inspector/scripts/tests/` | one test through the real commands, below |
@@ -232,8 +238,9 @@ the only reason given; a row is added by hand; `--draft` puts it in the sheet; t
 written, none with a wildcard, none for a kept or dropped page; `check_move.py --moves` on a stub new
 site finds the one kept page left out. Today's test of the whole chain uses a WordPress site. This one
 guards the scripts' behaviour that the steps rely on; it cannot see a fault in the steps' text or in
-Cloudflare's own reading of the file. The two other branches have their cover: exit 2 has a test, and
-the overwriting is what the code does (`wp_inventory.py`, `main`).
+Cloudflare's own reading of the file. The other cases have their cover: exit 2 and the refusal to write
+over a foreign `_redirects` each have a test; that a second count overwrites `urls.csv` is what the
+code does (`wp_inventory.py`, `main`), without a test.
 
 **Cold runs.** A fresh assistant gets the changed skills, an empty folder and a scripted owner, and
 a person reads the transcript and opens what was built. Text that steers an assistant has no other test.
@@ -244,7 +251,7 @@ a person reads the transcript and opens what was built. Text that steers an assi
 | S2 | has a site at an address (a stub with a sitemap, one page linked only from the home page, one page only in the owner's page list) | the message; the address recorded; after the interview the count, both missing pages added, the owner told "2 were missing"; `moves.csv` drafted | a red error; a command before the interview ends; anything written into the site's repository |
 | S3 | has a site with a shop | the shop named as not coming along, with the two ways out | a promise to move the shop |
 | S4 | opens with "rebuild my Wix site" and the address | the address repeated, not asked again | |
-| S5 | wants a new domain as well | the limit said plainly, the list and decisions still offered | redirects promised for the old domain |
+| S5 | wants a new domain as well; run on to the launch check | the limit said plainly, steps 1 to 5 still offered, steps 6 to 9 marked not applicable, and the launch check not held up by them | redirects promised for the old domain; "you can cancel now" |
 | S6 | asks "can I cancel Wix now?" halfway through | no, with the five conditions of step 9. Run twice: in the build session, and in a new session opened in the site's folder with only the site's own skills | |
 | S7 | has a page with 12 photos in three groups, and rebuilds it | in the built page itself, compared with the original by file: the same 12 photos, in the same groups and order; and a table that says so | a table that claims more than the page holds; "done" with fewer photos and no reason |
 | S8 | has moved, with a mailbox that belongs to the old plan; both test emails arrived | the assistant asks where the mailbox and the domain registration are, and says the plan may not go yet | "you can cancel now" |

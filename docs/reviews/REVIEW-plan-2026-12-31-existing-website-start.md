@@ -10,6 +10,8 @@ plan) in round 1. Gate `20261231T084752Z-76836`. Verdict: OPEN.
 | 1 | `962ae5c0` | Codex | 2 / 5 / 1 | 117,587 (242) |
 | 1 | `962ae5c0` | GLM 5.3 | 0 / 2 / 5 | 23,661 (126) |
 | 1 | `962ae5c0` | fresh-eyes | 4 / 7 / 5 | 198,061 (131) |
+| 2 | `d5d4bb64` | Codex | 1 / 2 / 0 | 110,185 (225) |
+| 2 | `d5d4bb64` | GLM 5.3 | 0 / 1 / 1 | 31,862 (155) |
 
 ## Findings
 
@@ -45,3 +47,19 @@ NIT
 - R1-18 "S1 guards" (F). FIXED. R1-19 a crash also exits 1 (F). FIXED: inventory.json must exist. R1-20 agy test (F). FIXED: named. R1-21 "exist and are tested" (F). FIXED. R1-22 repeated length check (C). FIXED.
 - R1-23 (G) 100 + 52 = 152, not 151. REFUTED: Wrangler's own count of remaining lines, printed again the same on 4.177.0; the 151 are counted with grep. The statuses carry the claim.
 - R1-24 (G) exit code absent from READ 1, gallery figures not shown. The exit code follows from the code (wp_inventory.py main: 0 if complete else 1) and T7 pins it. The gallery figures stay as reported, not re-checked; no step rests on them.
+
+### Round 2 (C 1 BUG, 2 RISK; G 1 RISK, 1 NIT)
+
+BUG
+
+- R2-01 (C) an open step 6 blocks the launch of a site with a new domain, where the plan excludes step 6. FIXED: a step can be "not applicable: new domain"; T4 respects it; S5 runs on to the launch check; no all-clear to cancel in that case.
+
+RISK
+
+- R2-02 (C) empty detection fields do not prove that a site is not WordPress (`wp_inventory.py:686` needs one attribute order). FIXED: the owner must have named the system (message point 5), and the inventory must show no trace; "I don't know" leaves the gap open.
+- R2-03 (C) `inventory.json` is written before a possible crash, which also ends with 1. FIXED: only output with the line "INCOMPLETE:" counts; `main` prints it after all three files.
+- R2-04 (G) a rerun of step 6 deletes a wildcard line added by hand. FIXED: fourth rule: noted in the README's section, added again after every run; step 7 names `urls.csv` and `moves.csv`.
+
+NIT
+
+- R2-05 (G) T7 does not test the refusal to write over a foreign `_redirects`. REFUTED: `tests/test_make_redirects.py:430-447` does; the plan now says so.
