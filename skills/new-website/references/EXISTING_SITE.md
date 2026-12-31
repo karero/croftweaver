@@ -30,8 +30,10 @@ draft or folder, settle which one is the master source before anything is copied
 Moving to a new domain is outside this version, whole: **none of the nine steps below runs.**
 Say so plainly. The old domain has to forward each old address itself, which the new site's
 redirect file cannot do (`website-new-page`, "Moving a page from an old site"). Build the site
-as a new one, use that section for each page the owner wants to bring, take back points 2 and 3
-of the message (no list of old addresses is made, and no last step comes), and record
+as a new one, use that section for each page the owner wants to bring, and take back two things
+from the message: point 2 (no list of old addresses is made) and, in point 3, the last step (none
+comes). The rest of point 3 stands: keep the old domain and the mailboxes paid, and before
+cancelling anything, check that neither ends with the old plan. Record
 `replaces: none (the old site at <address> keeps its own domain)`, so the launch check runs no
 relaunch comparison. Never say that the old plan may go: that is for the owner to settle.
 
@@ -59,11 +61,12 @@ place of `<inspector>`. The scripts work on any site with a sitemap, WordPress o
    about the old site goes there, and none of it into the site's repository.
 3. In it, start the move record (below) as `MOVE.md`. If a session finds a record there, or in
    the project's `README.md`, it goes on from it.
-4. Check for Python 3.9 or newer: `python3 --version 2>/dev/null || echo "no Python"` (Windows:
-   `python`; in PowerShell leave off the `|| …` in point 5). On a Mac, a window offering
-   developer tools means there is no Python yet. If it is missing, explain what for and ask
-   before installing, as for every other tool: `brew install python` on a Mac with Homebrew, the
-   `winget` line of `templates/SETUP.md` on Windows.
+4. Check for Python 3.9 or newer: `python3 --version 2>/dev/null || echo "no Python"`. On
+   Windows it is `python`; in PowerShell run `python --version` alone, and leave the `|| …` off
+   the count's command below, where the exit code 1 it then shows is expected. On a Mac, a window
+   offering developer tools means there is no Python yet. If it is missing, explain what for and
+   ask before installing, as for every other tool: `brew install python` on a Mac with Homebrew,
+   the `winget` line of `templates/SETUP.md` on Windows.
 5. Run the count in the old-site folder:
 
    ```bash
@@ -134,9 +137,9 @@ if the site needs one, goes **last** in the file.
 
 After the first deploy and before launch day. First ask whether anything changed on the old
 site during the build. If it did, count again into a **second** folder (`--out ./inventory-2`),
-add every new page to `./inventory/urls.csv` and `./inventory/moves.csv` (the second folder only
-shows what is new), and take every new or changed page through steps 2 to 6: a changed page is
-saved and compared again. Then run, against a Preview link
+compare its list with the first, and add every new page to `./inventory/urls.csv` and
+`./inventory/moves.csv`, which stay the working lists. Take every new or changed page through
+steps 2 to 6: a changed page is saved and compared again. Then run, against a Preview link
 (`npm run deploy:preview`, or a pull request's):
 
 ```bash
@@ -148,8 +151,8 @@ python3 "<inspector>/check_move.py" ./inventory/urls.csv https://<preview link> 
 On launch day, by the checklist: `CLOUDFLARE_FIRST_DEPLOY.md`, "Going live: moving an existing
 domain's DNS", its mail check included. The owner saves every record of the old zone first.
 Where the domain is not on Cloudflare yet, its nameservers change now. The setup script needs
-that done, so its stages run after the change; the Worker and its Preview link need no domain,
-so step 7 does not wait for it. For a domain registered at Wix or Squarespace,
+that done, so its stages run after the change. The first deploy does not wait: Workers Builds by
+hand or `npm run deploy:live` need no domain, and give step 7 its Preview link. For a domain registered at Wix or Squarespace,
 https://croftweaver.com/from-wix comes on top, and the nameservers stay as they are until launch
 day: the owner unassigns the domain only after the two lists of records agree, right before the
 nameservers change. Then attach the domain to the new site ("Launch day" there).
@@ -234,7 +237,7 @@ replaces: https://example.com
 - Wildcard lines in public/_redirects (go last; add again after every run): none
 
 Steps (how each is done: the `new-website` skill, `references/EXISTING_SITE.md`; where that skill
-is not installed, install Croftweaver before doing an open step, and do not guess it)
+is not installed, ask the owner to install Croftweaver before an open step, and do not guess it)
 - [ ] 1 Old addresses listed
 - [ ] 2 List completed (owner's page list, home page, menu)
 - [ ] 3 Originals saved and opened with the network off

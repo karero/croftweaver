@@ -794,6 +794,9 @@ hold Search Console Request Indexing until then.
       no-GitHub path (`npm run deploy:preview` and `npm run deploy:live`; you run them),
       Workers Builds by hand and browser/manual as the other offered paths. A site made
       before 0.35 is still on Pages; its steps are in the guide's last section.
+      A site that replaces an old one, with its domain not yet on Cloudflare: the setup script
+      waits for launch day, so deploy the first time by Workers Builds by hand or `npm run
+      deploy:live` (`references/EXISTING_SITE.md`, step 8).
       Either way: hand the owner `PUBLISHING.md` and walk the **first** publish with them.
       Non-English-speaking owner? Translate `PUBLISHING.md` in-session first (e.g. save
       as `PUBLISHING.de.md`, or replace the copy) — it is the owner's PERMANENT reference,

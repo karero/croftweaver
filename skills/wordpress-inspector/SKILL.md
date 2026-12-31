@@ -6,8 +6,8 @@ description: >
   site with a sitemap. Read-only toward the site: no login, no backup. wp_inventory.py counts
   each content type the REST API lists, where the sitemap disagrees, page builders, forms and
   whether the count is complete. make_redirects.py turns its address list and the owner's
-  decisions into public/_redirects lines. check_move.py asks the new site for each old address
-  and names those missing, sent home or not where the decisions say. Trigger phrases: "how big
+  decisions into public/_redirects lines. check_move.py asks the new site for each old address,
+  naming those missing, sent home or not where the decisions say. Trigger phrases: "how big
   is this WordPress site", "count the pages", "WordPress migration estimate", "what plugins
   does this site use", "write the redirects", "redirect map for the move", "did every page
   make the move", "check the redirects after the move", "are any old addresses broken".

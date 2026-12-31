@@ -37,7 +37,9 @@ day the live `workers.dev` address stays off, and the site answers only at its P
 **What the owner does first, in the browser:**
 
 1. The domain is on Cloudflare already ("Going live" below if it is not). The script moves
-   no domain.
+   no domain. A site that replaces an old one moves its domain on launch day
+   (`EXISTING_SITE.md` step 8): until then deploy by (B) or (A), and run this script after the
+   move.
 2. A token with the rows of the checklist's section 6, Account → Workers Scripts → Edit and
    Zone → DNS → Edit among them; in the Zone policy **Specific zone** and the one domain, in the
    Account policy their own account only; under **Token expiration** **7 days**, and no start
@@ -456,10 +458,10 @@ Treat it as a checklist *with* the owner, never a fire-and-forget edit:
    server name, or a mail name such as `mail` or `smtp`, that is a CNAME to it, directly or
    through another name; and a mail program whose incoming or outgoing server is the domain
    itself (the owner reads this in its account settings, on every device that gets the mail).
-   For a site on `www.`, the record replaced is that name's, so look for `www.example.com` too. If any is so, **stop**: the mail provider
-   names another server, the records and mail programs are changed to it, and a test email
-   works both ways while the old host still serves the site. Then go on. This holds for a
-   domain that was on Cloudflare already, too.
+   For a site on `www.`, the record replaced is that name's, so look for `www.example.com` too.
+   If any is so, **stop**: the mail provider names another server, the records and mail programs
+   are changed to it, and a test email works both ways while the old host still serves the site.
+   Then go on. This holds for a domain that was on Cloudflare already, too.
 6. **Only after the passes agree, DNSSEC is handled and no mail runs over the domain's own
    name**, change the nameservers / flip the apex. Then confirm the site loads on the live
    domain **and** send a test email both directions.
