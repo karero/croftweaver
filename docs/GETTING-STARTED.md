@@ -101,8 +101,9 @@ empty chat after it restarts, type `new website`.
 
 ### 4. Answer its questions
 
-Once it runs **`new website`**, the assistant interviews you about the site you want. These
-are *decisions*, not commands — things like:
+Once it runs **`new website`**, the assistant interviews you about the site you want. If the
+new site will replace one you already have, say so at the start: the assistant then leads you
+through the move (nothing is imported by itself). These are *decisions*, not commands — things like:
 
 - What is this website for? Who is it for?
 - What should it be called?
