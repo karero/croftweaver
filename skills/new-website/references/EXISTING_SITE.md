@@ -74,10 +74,11 @@ place of `<inspector>`. The scripts work on any site with a sitemap, WordPress o
 ### 2. Complete the list
 
 Ask the owner for the old system's own list of pages, hidden ones included (most editors have a
-Pages panel or list). Then open the home page and read it and its menu for links the list lacks.
-Add each missing page to `./inventory/urls.csv` as a row of its own with its full address in the
-`url` column, the other columns empty, and tell the owner how many were missing. A shop or
-bookings address on another host is not one of the site's pages.
+Pages panel or list), and wait for it. Then open the home page and read it and its menu for links
+the count lacks. Add each missing page, from either source, to `./inventory/urls.csv` as a row of
+its own with its full address in the `url` column, the other columns empty. Then tell the owner,
+as a number and with their names, how many pages the count had missed: "2 were missing: …", or
+"none was missing". A shop or bookings address on another host is not one of the site's pages.
 
 ### 3. Save the originals
 
