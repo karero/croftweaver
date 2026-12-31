@@ -10,8 +10,8 @@
 # a removed skill, that the two ways out still work, and that a site with only ordinary
 # updates reads exactly as before.
 #
-# Cases 9 and 10 pin the two folders a site never gets, the toolkit's own tests of the brand
-# kit and of website-motion. A refresh must not bring them back, a change inside them alone
+# Cases 9 and 10 pin the folders a site never gets (LEFT_BEHIND), the toolkit's own tests; the
+# brand kit's and website-motion's stand for them in case 9. A refresh must not bring them back, a change inside them alone
 # must not tell a site to refresh, and new-website's copy step (run here as SKILL.md writes
 # it) must leave them out. Case 10 also pins that step's copy script: every skill arrives or
 # the step fails. Another skill's tests still travel: wordpress-inspector's SKILL.md runs its own.
@@ -200,7 +200,7 @@ check "locked old copy: warns it may be partly removed"         has "$err" "may 
 check "locked old copy: leaves the stamp"                       test "$(stamp "$S8D")" = "$OLD"
 check "locked old copy: the new copy is not nested inside"      test ! -e "$S8D/.claude/skills/alpha/.alpha.refresh"
 
-# --- 9. the two test folders stay behind on --refresh, and a change inside one alone
+# --- 9. left-behind test folders stay behind on --refresh, and a change inside one alone
 # is not an update. alpha's tests stand for a skill whose tests travel.
 SB="$T/suite-bk" BK=skills/website-brand-kit
 mkdir -p "$SB/scripts" "$SB/$BK/scripts/tests" "$SB/skills/alpha/scripts/tests"

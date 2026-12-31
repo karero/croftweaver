@@ -18,6 +18,8 @@
 #
 # Usage: bash scripts/test_template_coverage.sh
 set -u
+# Inherited from a hook or `git rebase --exec`, these would aim this test's git at the caller's repo.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 ROOT="$(dirname -- "$HERE")"
 T="$(mktemp -d "${TMPDIR:-/tmp}/template-coverage-test.XXXXXX")" \

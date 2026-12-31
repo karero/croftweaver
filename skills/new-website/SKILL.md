@@ -652,7 +652,7 @@ and fetches nothing (if it stops with an error, fix what it names):
 bash scripts/check_external_links.sh --count
 ```
 
-- **It prints 0** → the site links only to itself. Say so and **skip silently** — do
+- **It prints 0** → no outgoing link was found. Say so and **skip silently** — do
   not ask.
 - **1 or more** → ask whether to run the liveness sweep now, as a plain message in
   the chat (not a pick-list box, §1), e.g. *"The site has N outgoing links. Run the `outgoing-link-audit` liveness
