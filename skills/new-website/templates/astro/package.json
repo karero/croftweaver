@@ -25,7 +25,7 @@
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
     "astro": "^7.5.3",
-    "node-html-parser": "^9.0.22"
+    "node-html-parser": "^9.0.23"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
