@@ -185,6 +185,9 @@ if start node node_modules/wrangler/bin/wrangler.js dev --ip 127.0.0.1; then
   else bad "own middleware: its policy is gone"; fi
   no_frame "own middleware: an answer it gives early" /keystatic/blocked 401
   no_frame "own middleware: an answer of another integration's" /keystatic/cached 200
+  # The admin answers that address with 200 and the rule too, so the body says whose answer it was.
+  if [ "$(curl -s --max-time 60 "http://127.0.0.1:$port/keystatic/cached")" = 'from its cache' ]; then ok "own middleware: that answer is the other integration's"
+  else bad "own middleware: the other integration's middleware did not answer /keystatic/cached"; fi
   answers "own middleware: its redirect still works" /keystatic/moved 302
 else
   bad "wrangler dev did not answer with the site's own middleware" "$T/server.log"
@@ -252,8 +255,9 @@ for at in /keystatic /api/keystatic; do
   if ! astro build >"$T/log" 2>&1 && grep -qF "Keystatic's routes are not where they were" "$T/log"; then ok "an update that moves $at stops the build"
   else bad "not stopped: an update that moves $at" "$T/log"; fi
   setup cp "$T/keystatic-astro.js" "$moved"
-  setup rm "src/pages$at/help.astro"
+  setup rm -r "src/pages$at"
 done
+setup rmdir src/pages/api
 
 # --- astro dev ------------------------------------------------------------------------------
 # --ignore-lock keeps it in the foreground where Astro would move it to the background (run by an AI agent).
