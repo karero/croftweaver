@@ -573,8 +573,8 @@ and once `<site>` exists, tell the owner its full path (the output of `pwd` insi
 
    **Copy them with the script, not by hand.** It copies the always-on skills and the ones
    you name into `$PROJECT_SKILLS_DIR` as real folders, never as links back to this
-   machine, and leaves the tests of `website-brand-kit` and `website-motion` behind. If it
-   fails, fix what it names and run it again: it keeps the skills already there.
+   machine, and leaves the toolkit's own tests behind. If it fails, fix what it names and run
+   it again: it keeps the skills already there.
    ```bash
    # Add at the end the optional skills the interview chose: keystatic-setup, astro-i18n-setup,
    # website-contact-form, website-hero-carousel.
@@ -645,21 +645,16 @@ and once `<site>` exists, tell the owner its full path (the output of `pwd` insi
 The offline `tests/links.spec.ts` guard ships in the suite and runs in CI from commit
 1 — nothing to decide there. The **liveness** sweep (`outgoing-link-audit`) is
 network-dependent and optional, so gate it on whether the built site actually has
-external links, and let the user choose:
+external links, and let the user choose. This builds if there is no `dist/`, counts them
+and fetches nothing (if it stops with an error, fix what it names):
 
 ```bash
-cd "$(git rev-parse --show-toplevel)"
-[ -d dist ] || npm run build >/dev/null
-SITE_HOST=$(grep -oE "site:[[:space:]]*['\"]https?://[^'\"]+" astro.config.mjs \
-  | sed -E "s#.*://(www\.)?##; s#/.*##" | head -1)
-EXT=$(grep -rhoE '<a [^>]*href="https?://[^"]+"' dist --include='*.html' \
-  | grep -oE 'href="https?://[^"]+"' | sed -E 's/^href="//; s/"$//' \
-  | grep -vE "://(www\.)?${SITE_HOST}(/|$|:)" | sort -u | wc -l | tr -d ' ')
+bash scripts/check_external_links.sh --count
 ```
 
-- **`EXT` is 0** → the site links only to itself. Say so and **skip silently** — do
+- **It prints 0** → no outgoing link was found. Say so and **skip silently** — do
   not ask.
-- **`EXT` ≥ 1** → ask whether to run the liveness sweep now, as a plain message in
+- **1 or more** → ask whether to run the liveness sweep now, as a plain message in
   the chat (not a pick-list box, §1), e.g. *"The site has N outgoing links. Run the `outgoing-link-audit` liveness
   sweep before launch? (fetches each third-party URL; ~a few seconds each)"* — options
   **Run it now (recommended)** / **Skip — I'll run it monthly**. If they say run it,

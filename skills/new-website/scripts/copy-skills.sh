@@ -10,7 +10,7 @@ website-motion website-story website-scorecard website-brand-kit website-tagline
 website-new-page website-launch-check website-team-setup'
 OPTIONAL='keystatic-setup astro-i18n-setup website-contact-form website-hero-carousel'
 # Toolkit tests that stay behind. whats-new.sh holds the same line; a test compares them.
-LEFT_BEHIND='website-brand-kit/scripts/tests website-motion/tests'
+LEFT_BEHIND='internal-link-audit/scripts/tests website-brand-kit/scripts/tests website-launch-check/scripts/tests website-motion/tests website-new-page/scripts/tests'
 
 usage="usage: copy-skills.sh <the site's skills folder, no / at the end> [optional skill …]"
 # A path ending in / would hide a linked folder from the check below.

@@ -610,7 +610,7 @@ class CopyScriptContract(unittest.TestCase):
             subprocess.run(["bash", script, os.path.join(d, "site")], check=True, capture_output=True)
             self.assertEqual(sorted(os.listdir(os.path.join(d, "site"))), sorted(names))
         self.assertIn("website-qa", names)
-        self.assertEqual(left, ["website-brand-kit/scripts/tests", "website-motion/tests"])
+        self.assertEqual(left, "internal-link-audit/scripts/tests website-brand-kit/scripts/tests website-launch-check/scripts/tests website-motion/tests website-new-page/scripts/tests".split())
 
 
 @unittest.skipUnless(HAVE_TOOLS, "needs git, node and npm")

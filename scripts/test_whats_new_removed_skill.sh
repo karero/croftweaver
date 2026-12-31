@@ -10,8 +10,8 @@
 # a removed skill, that the two ways out still work, and that a site with only ordinary
 # updates reads exactly as before.
 #
-# Cases 9 and 10 pin the two folders a site never gets, the toolkit's own tests of the brand
-# kit and of website-motion. A refresh must not bring them back, a change inside them alone
+# Cases 9 and 10 pin the folders a site never gets (LEFT_BEHIND), the toolkit's own tests; the
+# brand kit's and website-motion's stand for them in case 9. A refresh must not bring them back, a change inside them alone
 # must not tell a site to refresh, and new-website's copy step (run here as SKILL.md writes
 # it) must leave them out. Case 10 also pins that step's copy script: every skill arrives or
 # the step fails. Another skill's tests still travel: wordpress-inspector's SKILL.md runs its own.
@@ -200,7 +200,7 @@ check "locked old copy: warns it may be partly removed"         has "$err" "may 
 check "locked old copy: leaves the stamp"                       test "$(stamp "$S8D")" = "$OLD"
 check "locked old copy: the new copy is not nested inside"      test ! -e "$S8D/.claude/skills/alpha/.alpha.refresh"
 
-# --- 9. the two test folders stay behind on --refresh, and a change inside one alone
+# --- 9. left-behind test folders stay behind on --refresh, and a change inside one alone
 # is not an update. alpha's tests stand for a skill whose tests travel.
 SB="$T/suite-bk" BK=skills/website-brand-kit
 mkdir -p "$SB/scripts" "$SB/$BK/scripts/tests" "$SB/skills/alpha/scripts/tests"
@@ -299,7 +299,7 @@ check "folder not removed: that run leaves no scripts/tests"   test ! -e "$S9/.c
 KIT="$(CDPATH= cd -- "$HERE/../skills" && pwd)"
 SCRIPT="$KIT/new-website/scripts/copy-skills.sh"
 left_in() { sed -n "s/^LEFT_BEHIND='\(.*\)'\$/\1/p" "$1"; }
-check "scaffold: whats-new.sh names the two folders left behind" test "$(left_in "$HERE/whats-new.sh")" = 'website-brand-kit/scripts/tests website-motion/tests'
+check "scaffold: whats-new.sh names the folders left behind"    test "$(left_in "$HERE/whats-new.sh")" = 'internal-link-audit/scripts/tests website-brand-kit/scripts/tests website-launch-check/scripts/tests website-motion/tests website-new-page/scripts/tests'
 check "scaffold: copy-skills.sh holds the same line"            test "$(left_in "$SCRIPT")" = "$(left_in "$HERE/whats-new.sh")"
 step="$(grep -F 'new-website/scripts/copy-skills.sh "$PROJECT_SKILLS_DIR"' "$KIT/new-website/SKILL.md")"
 check "scaffold: SKILL.md holds the call, once"                 test "$(printf '%s\n' "$step" | grep -c copy-skills)" -eq 1
@@ -330,8 +330,11 @@ check "scaffold: no optional skill that was not asked for"      test ! -e "$PSD/
 check "scaffold: no link in the site"                           test -z "$(find "$PSD" -type l)"
 check "scaffold: no temporary folder is left"                   test -z "$(find "$PSD" -maxdepth 1 -name '.copy.*')"
 differs="$(for s in $ALWAYS_043; do diff -rq "$KIT/$s" "$PSD/$s"; done 2>&1)"
-check "scaffold: only the two test folders are missing"         test "$differs" = "Only in $KIT/website-motion: tests
-Only in $KIT/website-brand-kit/scripts: tests"
+check "scaffold: only the toolkit's test folders are missing"   test "$differs" = "Only in $KIT/internal-link-audit/scripts: tests
+Only in $KIT/website-motion: tests
+Only in $KIT/website-brand-kit/scripts: tests
+Only in $KIT/website-new-page/scripts: tests
+Only in $KIT/website-launch-check/scripts: tests"
 check "scaffold: the brand kit's scripts arrive"                test -f "$PSD/website-brand-kit/scripts/brand_intake.py"
 FULL="$T/full site/.claude/skills"
 copy_step "$LINKS" "$FULL" $OPTIONAL_043 >"$T/full.log" 2>&1; rc=$?
@@ -408,25 +411,29 @@ check "scaffold: a folder grep cannot read is not called clean" fails finds_none
 mkdir -p "$T/mods/sub" && : > "$T/mods/a.py" && : > "$T/mods/sub/b.py" && : > "$T/mods/sub/c.txt"
 check "scaffold: a module in a subfolder is named too"           test "$(test_modules "$T/mods")" = "a|b"
 check "scaffold: a folder find cannot read gives no names"      fails test_modules "$T/no-such-folder"
-# The folder can stay behind only while nothing a site's assistant reads asks to run it.
-check "scaffold: no brand kit instruction runs its tests"       finds_none "$T/runs" -rlE 'scripts/tests|unittest|pytest' --include='*.md' "$PSD/website-brand-kit"
-[ ! -s "$T/runs" ] || sed 's/^/     /' "$T/runs"
-# Nor should its code reach for the folder. This is a tripwire for the usual ways, read and not
-# run: it catches a line that starts with `import` or `from`, or calls `require(`, and names the
-# tests package or one of its modules (names from the toolkit's own folder); `scripts/tests`
-# anywhere; and a `tests` path segment right after a quote, a slash or a dot. It lets through a
-# quoted "tests" in brackets or before a colon (a key, as `_install.py` uses one), and `tests/…`
-# after a space (how the scripts' comments name test files). It does NOT catch every way: an import
-# continued on the next line, or a ["tests"] list joined into a path later, passes. When in doubt
-# it fails, so a false alarm costs a rewording.
-mods="$(test_modules "$HERE/../skills/website-brand-kit/scripts/tests")" || mods=""
-check "scaffold: the toolkit's brand kit tests are found"        test -n "$mods"
-case "$mods" in *[!A-Za-z0-9_\|]*) mods=" a module name that is not a plain name: $mods" ;; esac
-check "scaffold: their module names are plain names"            lacks "$mods" " a module name that is not"
+# A scripts/tests folder can stay behind only while nothing a site's assistant reads asks to run it.
+# The code check is a tripwire for the usual ways, read and not run: it catches a line that starts
+# with `import` or `from`, or calls `require(`, and names the tests package or one of its modules
+# (names from the toolkit's own folder); `scripts/tests` anywhere; and a `tests` path segment right
+# after a quote, a slash or a dot. It lets through a quoted "tests" in brackets or before a colon (a
+# key, as `_install.py` uses one), and `tests/…` after a space (how the scripts' comments name test
+# files). It does NOT catch every way: an import continued on the next line, or a ["tests"] list
+# joined into a path later, passes. When in doubt it fails, so a false alarm costs a rewording.
 W='[^A-Za-z0-9_]'
-PAT="^[[:space:]]*(from|import)$W([^#]*$W)?(tests|$mods)($W|\$)|require[[:space:]]*\\(.*$W(tests|$mods)($W|\$)|scripts/tests|[\"'/.]tests([/.]|[\"']([^]:]|\$))"
-check "scaffold: no brand kit file reaches for its tests"        finds_none "$T/reach" -rnE "$PAT" "$PSD/website-brand-kit"
-[ ! -s "$T/reach" ] || sed 's/^/     /' "$T/reach"
+for sk in internal-link-audit website-brand-kit website-launch-check website-new-page; do
+  check "scaffold: $sk's tests do not arrive"                    test ! -e "$PSD/$sk/scripts/tests"
+  check "scaffold: no $sk instruction runs its tests"            finds_none "$T/runs" -rlE 'scripts/tests|unittest|pytest' --include='*.md' "$PSD/$sk"
+  [ ! -s "$T/runs" ] || sed 's/^/     /' "$T/runs"
+  mods="$(test_modules "$HERE/../skills/$sk/scripts/tests")" || mods=""
+  check "scaffold: the toolkit's $sk tests are found"            test -n "$mods"
+  case "$mods" in *[!A-Za-z0-9_\|]*) mods=" a module name that is not a plain name: $mods" ;; esac
+  check "scaffold: $sk's test module names are plain names"      lacks "$mods" " a module name that is not"
+  PAT="^[[:space:]]*(from|import)$W([^#]*$W)?(tests|$mods)($W|\$)|require[[:space:]]*\\(.*$W(tests|$mods)($W|\$)|scripts/tests|[\"'/.]tests([/.]|[\"']([^]:]|\$))"
+  # Other skills' .md files name the starter's own tests/ folder, so only brand kit's are read here.
+  md=(); [ "$sk" = website-brand-kit ] || md=(--exclude='*.md')
+  check "scaffold: no $sk file reaches for its tests"            finds_none "$T/reach" -rnE ${md[@]+"${md[@]}"} "$PAT" "$PSD/$sk"
+  [ ! -s "$T/reach" ] || sed 's/^/     /' "$T/reach"
+done
 
 # --- 11. a pinned skill's upstream changes outlive a refresh. The stamp moves on for the other
 # skills, while the pinned one keeps its own baseline until the owner deletes its pinned: line;

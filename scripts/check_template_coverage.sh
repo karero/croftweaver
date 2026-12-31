@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Guard: every file under skills/new-website/templates/ (the astro overlay, the root
-# templates beside it and templates/claude/) must be accounted for in exactly one
-# bucket — TEMPLATE_TRACKED (drift-tracked via TESTS-VERSION), SITE_OWNED
+# templates beside it and templates/claude/, not what git ignores) must be accounted for in
+# exactly one bucket — TEMPLATE_TRACKED (drift-tracked via TESTS-VERSION), SITE_OWNED
 # (deliberately not tracked — sites hand-edit it), or SITE_SOURCE (below — becomes the
 # site's own application content at scaffold time, or never ships to a site at all).
 # TEMPLATE_TRACKED and SITE_OWNED are extracted straight out of scripts/whats-new.sh
@@ -193,6 +193,21 @@ find_rc="${PIPESTATUS[0]}"
 if [ "$find_rc" -ne 0 ]; then
   echo "FAIL — find exited $find_rc scanning $TEMPLATES_DIR; the file listing is unreliable."
   exit 1
+fi
+# A file git ignores (node_modules or dist from a local run) is no template file. A tracked one
+# still counts, and so does a new one git does not ignore. Outside git, every file counts.
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  # NUL-separated (-z), so git quotes no file name.
+  ignored="$(printf '%s\n' "$find_output" | tr '\n' '\0' | git check-ignore -z --stdin | tr '\0' '\n')"
+  rc=$?
+  if [ "$rc" -gt 1 ]; then
+    echo "FAIL — git check-ignore exited $rc; the file listing is unreliable."
+    exit 1
+  fi
+  if [ "$rc" -eq 0 ]; then
+    find_output="$(awk 'NR==FNR {skip[$0]=1; next} !($0 in skip)' \
+      <(printf '%s\n' "$ignored") <(printf '%s\n' "$find_output"))"
+  fi
 fi
 FILES=()
 while IFS= read -r f; do [ -n "$f" ] && FILES+=("$f"); done <<< "$find_output"

@@ -7,7 +7,8 @@
 # the network-dependent complement, the script form of the `outgoing-link-audit`
 # skill, used for the pre-launch warning and the monthly scheduled run.
 #
-# Usage: bash scripts/check_external_links.sh   (builds if dist/ is missing)
+# Usage: bash scripts/check_external_links.sh [--count]   (builds if dist/ is missing)
+# --count prints the number of distinct external links and fetches nothing.
 # Portable to macOS bash 3.2 (no mapfile / no set -u).
 # Outside a git repository `cd ""` would carry on wherever it was started (bash 3.2) or fail (bash 5).
 TOP="$(git rev-parse --show-toplevel)" && cd "$TOP" \
@@ -50,6 +51,7 @@ while IFS= read -r line; do URLS+=("$line"); done < <(
     | sed -E 's/&#x26;/\&/g; s/&amp;/\&/g' \
     | sort -u
 )
+if [ "${1:-}" = --count ]; then echo "${#URLS[@]}"; exit 0; fi
 
 host() { local h="${1#*://}"; h="${h%%/*}"; echo "${h#www.}"; }
 

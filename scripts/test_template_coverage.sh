@@ -11,12 +11,15 @@
 # changed. These cases pin that the guard now fails for a file left out at the root, under
 # claude/ and (as before) under astro/, for a tracked or a site-owned root file dropped from
 # its list, and for a folder it cannot read, and that it passes on the templates as they are.
+# In a git checkout, an ignored file is left out; a new or a tracked one still counts.
 #
 # It enters the way make check and CI do: it runs the guard script, which finds its files from
 # where it sits, so the copies are laid out as the repo is.
 #
 # Usage: bash scripts/test_template_coverage.sh
 set -u
+# Inherited from a hook or `git rebase --exec`, these would aim this test's git at the caller's repo.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 ROOT="$(dirname -- "$HERE")"
 T="$(mktemp -d "${TMPDIR:-/tmp}/template-coverage-test.XXXXXX")" \
@@ -92,6 +95,19 @@ expect "a new file under templates/claude/ fails" "$c" fail "$TPL/claude/hooks/n
 
 fresh; echo new >"$c/$TPL/astro/new-file.txt"
 expect "a new file under templates/astro/ still fails" "$c" fail "$TPL/astro/new-file.txt"
+
+# In a git checkout, as make check runs it: what git ignores is left out, nothing else.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+in_git() { git -C "$1" init -q && git -C "$1" add -A || { echo "FAIL — could not make $1 a git repository."; exit 1; }; }
+fresh; in_git "$c"; mkdir -p "$c/$TPL/astro/node_modules/pkg" && echo x >"$c/$TPL/astro/node_modules/pkg/index.js" && echo x >"$c/$TPL/astro/node_modules/pkg/a\"b.js"
+expect "a file git ignores is left out" "$c" pass "accounted for"
+
+fresh; in_git "$c"; echo new >"$c/$TPL/astro/new-file.txt"
+expect "a new file git does not ignore still fails" "$c" fail "$TPL/astro/new-file.txt"
+
+fresh; in_git "$c"; mkdir -p "$c/$TPL/astro/dist" && echo x >"$c/$TPL/astro/dist/kept.txt"
+git -C "$c" add -f "$TPL/astro/dist/kept.txt" || { echo "FAIL — could not add an ignored file."; exit 1; }
+expect "a tracked file still counts, though its folder is ignored" "$c" fail "$TPL/astro/dist/kept.txt"
 
 # A folder find cannot read: the scan is incomplete, so the guard must stop, not pass on
 # what it did see. Root reads any folder, so the case cannot be set up there.

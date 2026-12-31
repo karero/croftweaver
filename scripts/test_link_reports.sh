@@ -104,6 +104,26 @@ else
   fail "IPv6 own host: exit $rc, curl was asked for [$urls], out: $out"
 fi
 
+# new-website asks before the sweep: its command from SKILL.md counts the links the sweep would
+# fetch, and fetches none. The commented-out address above the real one is not the site's.
+# Expected by hand: the two a.invalid links; not the own link, not the dns-prefetch.
+site count
+printf "// site: 'https://old.example'\nexport default { site: 'https://example.com' };\n" >"$S/astro.config.mjs"
+mkdir "$S/dist" "$S/scripts"
+cp "$LS" "$S/scripts/"
+printf '<link rel="dns-prefetch" href="https://c.invalid">\n<a href="https://example.com/own">o</a>\n<a href="https://a.invalid/p">a</a>\n<a href="https://a.invalid/q">b</a>\n<a href="https://a.invalid/p">c</a>\n' >"$S/dist/index.html"
+step="$(grep -x 'bash scripts/check_external_links.sh --count' "$ROOT/skills/new-website/SKILL.md")"
+: >"$T/curl.log"
+out="$(cd "$S" && CURL_LOG="$T/curl.log" PATH="$T/stub:$PATH" bash -c "${step:-false}" 2>&1 </dev/null)"; rc=$?
+if [ "$rc" -eq 0 ] && [ "$out" = 2 ] && [ ! -s "$T/curl.log" ]; then
+  ok "new-website's count: 2 distinct external links, nothing fetched"
+else
+  fail "new-website's count: step [$step], exit $rc, out: $out, curl was asked for [$(cat "$T/curl.log")]"
+fi
+printf '<a href="https://example.com/own">o</a>\n' >"$S/dist/index.html"
+out="$(cd "$S" && CURL_LOG="$T/curl.log" PATH="$T/stub:$PATH" /bin/bash scripts/check_external_links.sh --count 2>&1 </dev/null)"; rc=$?
+if [ "$rc" -eq 0 ] && [ "$out" = 0 ]; then ok "a site that links only to itself counts 0"; else fail "count of 0: exit $rc, out: $out"; fi
+
 # check_internal_links.sh on a built dist/ of six pages: "/", /about and /team (linked from "/" and
 # from each other, so /about and /team have 2 inbound links each), /lp/spring and /lp/summer
 # (exempt in orphan-exempt.txt) and /lost (not exempt); the last three have no inbound link.
