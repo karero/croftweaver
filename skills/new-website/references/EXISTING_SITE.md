@@ -137,11 +137,11 @@ if the site needs one, goes **last** in the file.
 ### 7. Check every old address on a Preview link
 
 After the first deploy and before launch day. First ask the owner what changed on the old
-site during the build. If anything did, count again into a **second** folder (`--out ./inventory-2`),
-compare its list with the first, and add every new page to `./inventory/urls.csv` and
-`./inventory/moves.csv`, which stay the working lists. Take every new page, and every
-page the owner names as changed, through steps 2 to 6: a changed page is saved and compared
-again. Then run, against a Preview link
+site during the build. If anything did, count again into a **second** folder
+(`--out ./inventory-2`), compare its list with the first, and add every new page to
+`./inventory/urls.csv` and `./inventory/moves.csv`, which stay the working lists. Take every new
+page, and every page the owner names as changed, through steps 2 to 6: a changed page is saved
+and compared again. Then run, against a Preview link
 (`npm run deploy:preview`, or a pull request's):
 
 ```bash
@@ -152,13 +152,27 @@ python3 "<inspector>/check_move.py" ./inventory/urls.csv https://<preview link> 
 
 On launch day, by the checklist: `CLOUDFLARE_FIRST_DEPLOY.md`, "Going live: moving an existing
 domain's DNS", its mail check included. The owner saves every record of the old zone first.
+
+**Before anything is unassigned or changed**, look in the saved records at two things:
+
+- **Several address records.** Count the A, AAAA and CNAME rows at the name the new site will
+  answer on. With more than one, the attach stops. Agree now that all but one are deleted by hand
+  right before it, and added back from the saved list if the attach is refused.
+- **The other name.** The new site is attached at one name, `example.com` or `www.example.com`.
+  Where the saved records have the other one too, it must forward there, path kept. Set that up
+  on launch day, after the attach: that record proxied, a redirect rule, and Always Use HTTPS on.
+  Cloudflare's two examples:
+  https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-www-to-root/ and
+  https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-root-to-www/
+
 Where the domain is not on Cloudflare yet, its nameservers change now. The setup script needs
 that done, so its stages run after the change. The first deploy does not wait: Workers Builds by
 hand or `npm run deploy:live` make the Worker with no domain, and step 7's Preview link then comes
 from `npm run deploy:preview` or a pull request's build. For a domain registered at Wix or
 Squarespace, https://croftweaver.com/from-wix comes on top, and the nameservers stay as they are
 until launch day: the owner unassigns the domain only after the two lists of records agree, right
-before the nameservers change. Then attach the domain to the new site ("Launch day" there).
+before the nameservers change. Tell them the domain may show nothing until the new site is
+attached. Then attach the domain to the new site ("Launch day" there).
 
 In the move record, write the day the live `/build.txt` first shows the new commit, **not** the
 day the nameservers changed: the seven days of step 9 count from it.
@@ -174,11 +188,17 @@ build is Active (`PUBLISHING.md`). Then:
 python3 "<inspector>/check_move.py" ./inventory/urls.csv https://example.com --moves ./inventory/moves.csv --out ./move-check-live
 ```
 
+`check_move.py` treats `www.` and the bare name as one, and asks only the address you give it.
+So where the other name has a record, request it too (`curl -sSL`, which follows the forward):
+its `/build.txt` must show the new commit, and one old page deep in the site must arrive on the
+new one.
+
 Only when **all five** are true say what may go, and name it: **the website subscription**. The
 account, the domain's registration and the mailboxes stay, paid and renewing. Until then, say
 which of the five is open:
 
-1. the check of every old address ends with no finding;
+1. the check of every old address ends with no finding, and the old site's other name (with or
+   without `www.`), where it has a record, forwards to the new site;
 2. after the seven days of point 5, a new test email arrived from and at an outside address for
    every mailbox, alias and forwarding address (the launch-day test can pass on old DNS answers);
 3. the owner has looked up where the mailboxes and the domain registration are, and neither ends
@@ -187,8 +207,8 @@ which of the five is open:
 5. seven days have passed since the domain was switched to the new site (the date is in the move
    record), and nothing at the old provider was cancelled in that time.
 
-The answer to "can I cancel now?" is **no** until then, at any point of the build. Say which
-date the seven days end.
+The answer to "can I cancel now?" is **no** until then, at any point of the build. Once the
+domain has switched, say which date the seven days end; before that, they have not begun.
 
 ## Rules for you
 
@@ -206,6 +226,8 @@ date the seven days end.
    use the owner's page list instead: nothing was written, so make the `inventory` folder and
    save the list as `inventory/urls.csv`, one address per line (a plain text file works under
    that name). Go by that sentence, since the command above turns the script's exit 2 into 1.
+   Any other message with no `inventory` folder: read it to the owner and try again later; if it
+   stays, use their page list the same way.
 4. **A second count into the same folder overwrites `urls.csv`**, and with it the rows added by
    hand. Use a new folder.
 5. **`moves.csv` is the only source of redirects until launch.** The step of `website-new-page`
@@ -226,7 +248,9 @@ of the site's `AGENTS.md`, which every session starts with:
 > any answer about cancelling the old plan, domain or mail, read "Moving from the old site" in
 > `README.md`.
 
-Remove that line when step 9 is done. Tick a step only when it is done.
+Remove that line when step 9 is done. Tick a step only when it is done. Where the repository is
+public, ask the owner before the folder's path, the mail provider or the registrar goes into it,
+and leave out what they do not want there.
 
 ```markdown
 ## Moving from the old site
@@ -258,7 +282,8 @@ the one exception.
 Cancel nothing until all five are true. Even then only the website subscription may go: the
 account, the domain's registration and the mailboxes stay, paid and renewing. Until then the
 answer is "not yet", with what is still open:
-- [ ] 1 The check of every old address ends with no finding (live: first /build.txt shows the new commit)
+- [ ] 1 The check of every old address ends with no finding (live: first /build.txt shows the new commit),
+  and the old site's other name (with or without www.), where it has a record, forwards to the new site
 - [ ] 2 Seven days after the switch, a new test email arrived from and at an outside address for
   every mailbox, alias and forwarding address
 - [ ] 3 Looked up where the mailboxes and the domain registration are; neither ends with the old plan

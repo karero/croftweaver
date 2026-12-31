@@ -325,10 +325,11 @@ The owner does that herself, in the dashboard, so each click is shown. In this o
    she reads it off that row in the dashboard and tells the assistant.
 4. **Delete, or stop.** She deletes only a row whose dashboard line matches all four. She
    deletes nothing and stops if: there is no export file; the name is not exactly the host in
-   `SITE.url`; two or more A, AAAA or CNAME rows stand at that name; the row is MX, TXT, CAA
-   or NS; the row is locked (a record a Worker or Pages made); or it is a CNAME to a
-   `*.pages.dev` address (the site is on Pages: the move guide applies). On a stop the
-   assistant names the record to her and stops; the site stays on its Preview link.
+   `SITE.url`; two or more A, AAAA or CNAME rows stand at that name (a site that replaces one:
+   `EXISTING_SITE.md` step 8); the row is MX, TXT, CAA or NS; the row is locked (a record a
+   Worker or Pages made); or it is a CNAME to a `*.pages.dev` address (the site is on Pages: the
+   move guide applies). On a stop the assistant names the record to her and stops; the site
+   stays on its Preview link.
 5. **Attach.** The assistant runs `npm run deploy:live` at once. She adds the row back from
    the written values **only when the assistant says Wrangler refused the domain**. If the
    deploy went through but `deploy:live`'s check after it timed out, or the assistant cannot
@@ -478,7 +479,8 @@ Treat it as a checklist *with* the owner, never a fire-and-forget edit:
 > the old provider ~24h *before* the move. After the flip, **keep the old zone, site, and mail
 > running through the propagation window** — resolvers may serve cached DNS for a while, so you
 > want an instant fall-back. Only retire the old setup once the new domain is confirmed
-> resolving and mail flows both directions.
+> resolving and mail flows both directions. For a site that replaces an old one, that is not
+> enough: cancel nothing until the five conditions of `EXISTING_SITE.md` step 9 are true.
 
 > Drive these changes *with* the owner, not through blind screen control — same guardrail as
 > the bootstrap token steps above.

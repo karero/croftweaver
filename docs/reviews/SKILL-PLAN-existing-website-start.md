@@ -14,7 +14,7 @@ Update a row, with its evidence, as part of finishing the step.
 | 2 The maintainer's go on the reviewed plan | done 2026-12-31: "Build it", typed in the managing session | |
 | 3 Texts and the test (tasks T1 to T9) | done | commits `ec7c8eb2` (T9), `26231571` (T1 to T6, docs of T8), and the commit that holds this line (T7, the BUGLOG rows); `make test-wordpress-inventory`: 181 tests, OK |
 | 4 Cold runs (section "How it is tested") | done 2026-12-31: all ten pass, S2 after one fix in step 2 | commit `abe71be5` (the fix); each run's result is in the pull request |
-| 5 DIFF gate, checks, merge | not started | |
+| 5 DIFF gate, checks, merge | review running, not merged. Its final full read added two things to the design below: the old site's `www.` or bare name must forward before condition 1 holds, and several address records are counted before anything changes at the old provider | `docs/reviews/REVIEW-diff-2026-12-31-pr724.md` |
 | 6 Release notes line | not started | |
 | 7 https://croftweaver.com pages updated, the day of the release | not started | |
 
