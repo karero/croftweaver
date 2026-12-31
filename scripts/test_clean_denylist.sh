@@ -19,6 +19,9 @@
 #
 # Usage: bash scripts/test_clean_denylist.sh
 set -u
+# A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+# or the git calls below act on the caller's repository.
+unset $(git rev-parse --local-env-vars 2>/dev/null)
 if ! command -v git >/dev/null 2>&1; then
   echo "SKIP: test_clean_denylist.sh needs git (it builds a throwaway repo and worktree)"
   exit 0

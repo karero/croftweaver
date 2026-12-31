@@ -13,6 +13,9 @@
 #
 # Usage: bash scripts/test_config_lines.sh
 set -u
+# A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+# or the git calls below act on the caller's repository.
+unset $(git rev-parse --local-env-vars 2>/dev/null)
 for tool in git node make; do
   command -v "$tool" >/dev/null 2>&1 || { echo "FAIL test_config_lines.sh needs $tool"; exit 1; }
 done

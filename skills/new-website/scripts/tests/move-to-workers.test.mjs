@@ -19,6 +19,10 @@ import { EMPTY_BODY, ENABLED_LINE, Stop, pagesRedirectBody, blankJsonc, compare,
 import { ACCOUNT, OWNER, REPO, TOKEN, ZONE, deployment } from './cloudflare-stub.mjs';
 import { HOSTS, SITE, SUBDOMAIN, VERSION_HOST, WORKER, fillerRuns, makeFetch, makeWorld, platformOf, spend, unfinishedWorkersRun, withoutWorkersRun } from './move-stub.mjs';
 
+// A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+// or the git calls below act on the caller's repository.
+for (const name of execFileSync('git', ['rev-parse', '--local-env-vars'], { encoding: 'utf8' }).split('\n').filter(Boolean)) delete process.env[name];
+
 // A scenario whose clock stands still can loop for ever if serving breaks: no test runs past two minutes.
 const test = (name, fn) => nodeTest(name, { timeout: 120_000 }, fn);
 

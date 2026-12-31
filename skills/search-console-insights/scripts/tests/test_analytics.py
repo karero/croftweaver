@@ -16,6 +16,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -29,6 +30,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # test_search_report's fake Google
 import ai_reports as ar  # noqa: E402
 import analytics_snapshot as snap  # noqa: E402
+
+# A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+# or the git calls below act on the caller's repository.
+if shutil.which("git"):
+    for _name in subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True).split():
+        os.environ.pop(_name, None)
 
 TODAY = dt.date(2026, 10, 14)
 SITE = "example.com"

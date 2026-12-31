@@ -35,6 +35,10 @@ for tool in node git npm; do
   command -v "$tool" >/dev/null 2>&1 || { echo "✗ check_deploy: $tool is not on the PATH."; exit 1; }
 done
 
+# A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+# or the git calls below act on the caller's repository.
+unset $(git rev-parse --local-env-vars 2>/dev/null)
+
 # The Workers config, by the move tools' rule. Prints its file name; nothing if there is none.
 has_workers_config="$(node -e '
   const fs = require("fs");

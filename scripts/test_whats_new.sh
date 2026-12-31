@@ -18,6 +18,9 @@
 #
 # Usage: bash scripts/test_whats_new.sh
 set -u
+# A git hook, or git rebase --exec in a linked worktree, sets GIT_DIR: clear git's own variables,
+# or the git calls below act on the caller's repository.
+unset $(git rev-parse --local-env-vars 2>/dev/null)
 if ! command -v git >/dev/null 2>&1; then
   echo "SKIP: test_whats_new.sh needs git (whats-new.sh compares a clone's history)"
   exit 0
@@ -362,7 +365,7 @@ mkdir -p "$S7/scripts" "$S7/$A/scripts" "$S7/$A/tests" "$P7/.claude/skills" "$P7
 cp "$HERE/whats-new.sh" "$S7/scripts/"
 $git -C "$S7" init -q && $git -C "$S7" commit -qm base --allow-empty
 BASE7="$($git -C "$S7" rev-parse HEAD)"
-cp "$HERE/../$A/scripts/orphan-exempt.mjs" "$HERE/../$A/scripts/check_internal_links.sh" "$S7/$A/scripts/"
+cp "$HERE/../$A/scripts/orphan-exempt.mjs" "$HERE/../$A/scripts/check_internal_links.sh" "$HERE/../$A/scripts/page-links.mjs" "$S7/$A/scripts/"
 cp "$HERE/../$A/tests/orphans.spec.ts" "$S7/$A/tests/"
 cp "$HERE/../$A/orphan-exempt.txt" "$S7/$A/"
 $git -C "$S7" add -A && $git -C "$S7" commit -qm later
@@ -370,6 +373,7 @@ stamp "$P7/.claude/skills/SUITE-VERSION" "$BASE7"
 stamp "$P7/tests/TESTS-VERSION" "$BASE7"
 report "$S7" "$P7" "S12 a site without the orphan files"
 has   "S12 the module is MISSING"                             "    MISSING: the site has no scripts/orphan-exempt.mjs"
+has   "S12 the link reader is MISSING"                        "    MISSING: the site has no scripts/page-links.mjs"
 has   "S12 the spec is MISSING"                               "    MISSING: the site has no tests/orphans.spec.ts"
 has   "S12 the spec's import of the module is named"          "$(nf scripts/orphan-exempt.mjs)"
 if grep -F "MISSING: the site has no orphan-exempt.txt" "$T/out" | grep -q .; then printf 'FAIL S12 orphan-exempt.txt is listed as MISSING\n'; fails=$((fails+1)); else printf 'ok   S12 orphan-exempt.txt is not listed as MISSING\n'; fi
@@ -386,6 +390,8 @@ orphan_note "the spec's line" "  tests/orphans.spec.ts (site copy" \
   "you need no file"
 orphan_note "the script's line" "  templates/astro/scripts/check_internal_links.sh (site copy" \
   "copy it with scripts/orphan-exempt.mjs, which it runs"
+orphan_note "the reader's line" "  templates/astro/scripts/page-links.mjs (site copy" \
+  "copy it with scripts/check_internal_links.sh and scripts/check_external_links.sh"
 orphan_note "the module's line" "  templates/astro/scripts/orphan-exempt.mjs (site copy" \
   "copy it with tests/orphans.spec.ts"
 
