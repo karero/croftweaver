@@ -1,7 +1,7 @@
 # Skill plan: a start for owners who already have a website
 
-> **Status 2026-12-31: PLAN, not built.** The maintainer gave the go for the plan and its review
-> the same day; the build waits for a go on the reviewed plan. This plan answers the open row of
+> **Status 2026-12-31: built on branch `claude/existing-website-start-db21c7`, not merged.** The
+> table below says where it stands. This plan answers the row of
 > 2026-10-24 in `docs/BUGLOG.md` ("rebuild an existing website" as a choice at the very start;
 > "needs a decision on what the choice does before any text is written").
 
@@ -11,8 +11,8 @@ Update a row, with its evidence, as part of finishing the step.
 |---|---|---|
 | 0 Plan written | done | this file |
 | 1 PLAN gate and red team | done: 4 rounds, a full read and a red team, no BUG open; round 4's fixes not read by a reviewer | `docs/reviews/REVIEW-plan-2026-12-31-existing-website-start.md` |
-| 2 The maintainer's go on the reviewed plan | not started | |
-| 3 Texts and the test (tasks T1 to T9) | not started | |
+| 2 The maintainer's go on the reviewed plan | done 2026-12-31: "Build it", typed in the managing session | |
+| 3 Texts and the test (tasks T1 to T9) | done | commits `ec7c8eb2` (T9), `26231571` (T1 to T6, docs of T8), and the commit that holds this line (T7, the BUGLOG rows); `make test-wordpress-inventory`: 181 tests, OK |
 | 4 Cold runs (section "How it is tested") | not started | |
 | 5 DIFF gate, checks, merge | not started | |
 | 6 Release notes line | not started | |
