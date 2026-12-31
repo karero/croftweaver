@@ -1,6 +1,6 @@
 # DIFF review — `fix/044-overnight-kit` — four small 0.44 fixes
 
-Base `771cc663` · head reviewed `f7424643` · depth: High (the coverage check decides what a file list holds, and item 2 touched what a script may write) · verdict: CLEAN · authority used: commit, push — this session created the branch and the worktree
+Base `771cc663` · head reviewed `f7424643` · depth: High (the coverage check decides what a file list holds, and item 2 touched what a script may write) · verdict: CLEAN · authority used: WORKTREE-WRITE, BRANCH-COMMIT and POST AUTHORITY — atom A: this session created the worktree, the branch and the pull request; GATED-THIS-DIFF for (771cc663, f7424643)
 
 The brief had five items. Item 2 (`copy-skills.sh` refusing more linked folders) was built, reviewed twice and taken out: round 2 found another spelling past it, and the manager's rule set before that round was that this takes it out. Its BUGLOG row stays open.
 
@@ -40,3 +40,16 @@ The brief had five items. Item 2 (`copy-skills.sh` refusing more linked folders)
 | 29 | BUG | codex | confirmation | The row said `.claude/..` never lands inside the link's target | fixed: it says how the path resolves (measured for both kinds of target); second confirmation clean |
 
 No automated test holds the `GIT_DIR` unset; it was measured by hand, both ways. The older test scripts that run git without it have an open BUGLOG row. Playwright's UI mode was read in its code, not run.
+
+Waivers and deferrals: none signed by the owner. Finding 14 is deferred under the manager's rule, because the code it is about left this change; the owner has not been asked. Reproduced on the merge-base 771cc663, with `site/.claude` a link to `dot/claude`, run in `site/`:
+
+```
+$ copy-skills.sh .claude/../.claude/skills
+all 29 skills asked for are in .claude/../.claude/skills
+exit 0
+website-qa landed in dot/.claude: yes
+$ copy-skills.sh .claude/skills
+all 29 skills asked for are in .claude/skills
+```
+
+Notes: round 4 ran on the test-isolation kind (finding 22). The wording pass and both confirmations cover `docs/BUGLOG.md` table rows only, which is prose; Codex's chain is unbroken from round 1 to f7424643.
