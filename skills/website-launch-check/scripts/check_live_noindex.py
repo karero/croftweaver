@@ -6,8 +6,8 @@
 Reads the sitemap, then every address in it: the X-Robots-Tag headers and, for an HTML answer,
 the robots and googlebot meta tags. Exit 1: at least one page says noindex or none (each named).
 Exit 2: none found, but something was not read ("not checked" lines say what). Exit 0: every
-listed page was read and none says it. It judges what it is served, by Google's words only.
-Standard library only.
+listed page was read and none says it. It judges what it is served, for Google: a rule naming
+another crawler does not count. A space separates rules as a comma does. Standard library only.
 """
 import html.parser
 import http.client
@@ -36,7 +36,7 @@ def blocks(text):
 
 
 def header_blocks(value):
-    """An X-Robots-Tag value: `name:` names the crawler for that rule and the ones after it."""
+    """An X-Robots-Tag value. `name:` names a crawler, read here as covering the rules after it too."""
     agent = None
     for part in VALUE_RULES.sub(" ", value.lower()).split(","):
         named = AGENT.match(part)
@@ -59,8 +59,19 @@ class Metas(html.parser.HTMLParser):
             self.found.append((name, a.get("content", "")))
 
 
+def ascii_name(name):
+    """A domain with umlauts, in the form a build writes into its sitemap (xn--…)."""
+    try:
+        return name.encode("idna").decode("ascii")
+    except UnicodeError:
+        return name
+
+
 def site_of(url):
-    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    try:
+        host = ascii_name((urllib.parse.urlsplit(url).hostname or "").lower())
+    except ValueError:
+        return ""
     return host[4:] if host.startswith("www.") else host
 
 
@@ -89,7 +100,7 @@ def fetch(url, site):
     return headers, body
 
 
-def read_sitemap(url, site):
+def read_sitemap(url, site, unread):
     """Returns (is_index, addresses)."""
     body = fetch(url, site)[1]
     try:
@@ -102,13 +113,15 @@ def read_sitemap(url, site):
         raise NotRead(f"is not a sitemap (it starts with <{kind}>)")
     entry = "url" if kind == "urlset" else "sitemap"
     addresses = [(e.findtext(space + "loc") or "").strip() for e in root.findall(space + entry)]
+    if "" in addresses:
+        unread.append(f"{url} has {addresses.count('')} entry(s) with no address")
     return kind == "sitemapindex", [a for a in addresses if a]
 
 
 def listed_pages(origin, site, unread):
     for name in ("/sitemap-index.xml", "/sitemap.xml"):
         try:
-            is_index, addresses = read_sitemap(origin + name, site)
+            is_index, addresses = read_sitemap(origin + name, site, unread)
             break
         except NotRead as e:
             if e.status == 404 and name != "/sitemap.xml":
@@ -120,7 +133,7 @@ def listed_pages(origin, site, unread):
     pages = []
     for child in addresses:
         try:
-            nested, found = read_sitemap(child, site)
+            nested, found = read_sitemap(child, site, unread)
             if nested:
                 raise NotRead("is a sitemap index inside a sitemap index, which is not followed")
             pages += found
@@ -134,6 +147,8 @@ def reasons(headers, body):
     found = [f'header X-Robots-Tag "{v}"' for v in headers.get_all("X-Robots-Tag") or [] if header_blocks(v)]
     # A browser guesses at a page sent with no type, so its tags are read too.
     if headers.get("Content-Type") is None or headers.get_content_type() in ("text/html", "application/xhtml+xml"):
+        if b"\x00" in body:  # UTF-16 or UTF-32, where the tags would read as nothing
+            raise NotRead("is in a text encoding this check does not read (UTF-16 or UTF-32)")
         metas = Metas()
         metas.feed(body.decode("utf-8", errors="replace"))
         metas.close()
@@ -153,7 +168,7 @@ def main(argv):
         return 2
     unread, blocked, read = [], 0, 0
     site = site_of(argv[1])
-    pages = list(dict.fromkeys(listed_pages(f"{address.scheme}://{address.netloc}", site, unread)))
+    pages = list(dict.fromkeys(listed_pages(f"{address.scheme}://{ascii_name(address.netloc)}", site, unread)))
     for page in pages:
         try:
             found = reasons(*fetch(page, site))

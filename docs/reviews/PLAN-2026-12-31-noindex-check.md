@@ -1,5 +1,8 @@
 # Plan — refuse a `noindex` left on a page meant for search (kit 0.44)
 
+## Changed after DIFF round 1
+`HIDDEN_ON_PURPOSE` is cut, with the three comment rewrites: a hidden page kept in `PAGES` must also be in the sitemap, in `llms.txt` and linked from the site (the drift, llms and orphan tests), so the list asked an owner to advertise the page they were hiding. A hidden page stays out of `PAGES` and the sitemap, as the starter already says. Where the text below names the list, it no longer applies.
+
 ## Why
 A page given `noindex` by mistake goes live and stays out of search results, and nothing says so. Neither the starter's tests nor the launch check looks. BUGLOG row of 2026-12-31 (`website-launch-check` §8 and `tests/seo.spec.ts`).
 

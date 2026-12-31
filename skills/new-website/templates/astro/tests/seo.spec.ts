@@ -72,10 +72,6 @@ function blocksIndexing(content: string): boolean {
     .some((rule) => rule === 'noindex' || rule === 'none');
 }
 
-// Pages in PAGES that are meant to stay out of search results, written exactly as in PAGES.
-// Their other tests still run.
-const HIDDEN_ON_PURPOSE: string[] = [];
-
 test('noindex guard — a whole noindex or none rule blocks, a value does not', () => {
   for (const content of ['noindex, follow', 'NONE', 'follow, NoIndex', 'noindex nofollow', 'max-snippet: -1, none']) {
     expect(blocksIndexing(content), content).toBe(true);
@@ -85,12 +81,8 @@ test('noindex guard — a whole noindex or none rule blocks, a value does not', 
   }
 });
 
-test('noindex guard — HIDDEN_ON_PURPOSE names only pages in PAGES', () => {
-  expect(HIDDEN_ON_PURPOSE.filter((path) => !(PAGES as readonly string[]).includes(path))).toEqual([]);
-});
-
 // A noindex left on a page by mistake keeps it out of search results, and nothing on the page shows it.
-for (const path of PAGES.filter((p) => !HIDDEN_ON_PURPOSE.includes(p))) {
+for (const path of PAGES) {
   test(`seo — ${path} is not hidden from search`, async ({ page }) => {
     await page.goto(path);
     const rules = await page.$$eval('meta[name="robots" i], meta[name="googlebot" i]', (tags) =>
@@ -99,7 +91,8 @@ for (const path of PAGES.filter((p) => !HIDDEN_ON_PURPOSE.includes(p))) {
     expect(
       rules.filter(blocksIndexing),
       `${path} tells search engines to leave it out. Meant to be found: remove that rule. ` +
-        `Meant to be hidden: add '${path}' to HIDDEN_ON_PURPOSE in tests/seo.spec.ts.`,
+        'Meant to stay hidden: take it out of PAGES (tests/_helpers.ts) and out of the sitemap ' +
+        '(filter in astro.config.mjs).',
     ).toEqual([]);
   });
 }
@@ -204,9 +197,8 @@ test('every non-exempt page has a DISTINCT og:image card', async ({ page }) => {
 
 // Drift alarm: the sitemap is built from src/pages/**, PAGES is hand-maintained.
 // If they differ, a page was added without a PAGES entry — and EVERY suite
-// (a11y/seo/navigation/images/tone/email) would silently skip it. A noindex page: list it in
-// HIDDEN_ON_PURPOSE above to keep its other tests, or take it out of the sitemap (filter in
-// astro.config.mjs) AND out of PAGES.
+// (a11y/seo/navigation/images/tone/email) would silently skip it. noindex pages:
+// exclude them from the sitemap (filter in astro.config.mjs) AND from PAGES.
 test('sitemap matches PAGES (drift alarm)', async ({ request, baseURL }) => {
   const idx = await request.get(`${baseURL}/sitemap-index.xml`);
   expect(idx.status(), 'sitemap-index.xml should exist (@astrojs/sitemap)').toBe(200);

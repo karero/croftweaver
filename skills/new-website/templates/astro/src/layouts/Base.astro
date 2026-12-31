@@ -94,9 +94,9 @@ const webPageSchema = {
   inLanguage: lang,
 };
 const allSchemas = [orgSchema, websiteSchema, webPageSchema, ...schemas].filter(Boolean);
-// noindex pages: either keep the route in tests/_helpers.ts PAGES and list it in
-// HIDDEN_ON_PURPOSE (tests/seo.spec.ts), so its other tests still run, or take it out of
-// PAGES AND of the sitemap (filter in astro.config.mjs): the drift test compares the two.
+// noindex pages: ALSO exclude the route from the sitemap (filter in astro.config.mjs)
+// and from tests/_helpers.ts PAGES — a sitemap listing a noindex URL sends crawlers
+// contradictory signals, and the drift test in seo.spec.ts compares the two.
 const robots = noindex
   ? 'noindex, follow'
   : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';

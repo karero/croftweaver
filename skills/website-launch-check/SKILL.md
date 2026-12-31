@@ -332,9 +332,10 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/check_live_noindex.py" https://<live addres
 It reads every address in the live sitemap: the `X-Robots-Tag` headers, where a header set by
 `public/_headers`, a Worker or Cloudflare shows, and the `robots` and `googlebot` meta tags. A ✗
 line (exit 1) is a 🔴 for that page, unless the owner says it is meant to stay out of search:
-"owner's choice, <date>". Exit 2, and every "not checked" line whatever the exit, is 🟡 "not
-checked: <its reason>". It judges what it is served, by Google's rules only. Baseline and
-pre-launch runs: "not checked yet: not deployed".
+"owner's choice, <date>" (such a page also belongs out of the sitemap). Exit 2, and every "not
+checked" line whatever the exit, is 🟡 "not checked: <its reason>". It judges what it is served,
+so right after a publish run it again a minute later. It judges for Google: a rule naming another
+crawler does not count. Baseline and pre-launch runs: "not checked yet: not deployed".
 
 **The favicon on the live host.** The build refuses Astro's default icon, but a site made before
 the guard, or one whose build ran without it, may still serve it, so read the live files. Download

@@ -16,6 +16,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE.parent / "check_live_noindex.py"
 FIX = HERE / "fixtures" / "noindex"
+sys.path.insert(0, str(HERE.parent))
+import check_live_noindex as noindex  # noqa: E402
 
 INDEX = (FIX / "sitemap-index.xml").read_text(encoding="utf-8")
 URLSET = (FIX / "sitemap-0.xml").read_text(encoding="utf-8")
@@ -166,6 +168,55 @@ class Run(unittest.TestCase):
         tag = with_tag('<meta name="robots" content="noindex">')
         self.assert_blocked({"/privacy": (200, [], tag[2])}, 'meta robots "noindex"')
 
+    def test_a_page_in_utf_16_is_not_a_clean_one(self):
+        tagged = with_tag('<meta name="robots" content="noindex">')[2]
+        code, out, address = self.run_check({"/privacy": page("".join(c + "\x00" for c in tagged))})
+        self.assertEqual(code, 2, out)
+        self.assertIn(f"not checked: {address}/privacy is in a text encoding", out)
+
+    def rerun(self, site):
+        done = subprocess.run([sys.executable, str(SCRIPT), site.address],
+                              capture_output=True, text=True, timeout=60)
+        return done.returncode, done.stdout
+
+    def test_an_entry_with_no_address_is_said(self):
+        site = Site()
+        self.addCleanup(site.close)
+        for entry in ("", "  "):
+            with self.subTest(entry=entry):
+                site.routes["/sitemap-0.xml"] = urlset(site.address + "/privacy", entry)
+                code, out = self.rerun(site)
+                self.assertEqual(code, 2, out)
+                self.assertIn("/sitemap-0.xml has 1 entry(s) with no address", out)
+                self.assertIn("1 of 1 listed pages read", out)
+
+    def test_a_redirect_to_another_site_is_not_judged(self):
+        site = Site()
+        self.addCleanup(site.close)
+        other = site.address.replace("127.0.0.1", "localhost")
+        site.routes["/privacy"] = (301, [("Location", other + "/")], "")
+        code, out = self.rerun(site)
+        self.assertEqual(code, 2, out)
+        self.assertIn(f"/privacy redirects to another site, {other}/", out)
+
+    def test_an_umlaut_domain_is_the_one_its_sitemap_names(self):
+        code, out, _ = self.run_check(address="https://m\u00fcller.invalid")
+        self.assertEqual(code, 2, out)
+        self.assertIn("https://xn--mller-kva.invalid/sitemap-index.xml could not be fetched", out)
+        for one, other in (("https://m\u00fcller.invalid/", "https://www.xn--mller-kva.invalid/a"),
+                           ("https://www.example.com", "https://example.com/a")):
+            with self.subTest(one=one):
+                self.assertEqual(noindex.site_of(one), noindex.site_of(other))
+
+    def test_the_first_of_two_same_attributes_counts(self):
+        self.assert_blocked({"/privacy": with_tag('<meta name="robots" content="noindex" content="index">')},
+                            'meta robots "noindex"')
+
+    def test_tags_in_a_file_that_is_no_page_do_not_count(self):
+        text = (200, [("Content-Type", "text/plain")], '<meta name="robots" content="noindex">')
+        code, out, _ = self.run_check({"/privacy": text})
+        self.assertEqual(code, 0, out)
+
     def test_blocked_and_unread_are_both_named(self):
         code, out, address = self.run_check({
             "/privacy": page(headers=[("X-Robots-Tag", "noindex")]), "/legal-notice": page(status=500)})
@@ -201,7 +252,7 @@ class Run(unittest.TestCase):
 
     def test_addresses_on_another_site_are_not_followed(self):
         # A sitemap still naming the placeholder domain must not pass for this site.
-        for address in ("https://elsewhere.invalid/", "file:///etc/hosts"):
+        for address in ("https://elsewhere.invalid/", "file:///etc/hosts", "https://[abc"):
             with self.subTest(address=address):
                 code, out, _ = self.run_check({"/sitemap-0.xml": urlset(address)})
                 self.assertEqual(code, 2, out)
