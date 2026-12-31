@@ -2,7 +2,8 @@
 # Warn-only outgoing-link liveness check. Fetches every external link in the built
 # site and prints a grouped report. It NEVER fails the build over what it finds (exits 0) — link
 # rot depends on third-party uptime and bot policies, which must not gate a deploy. It exits 1 when
-# it cannot audit: no git repository, two different site: hosts, or no built page.
+# it cannot audit: no git repository, two different site: hosts, no built page, a failed mktemp, or a
+# missing scripts/page-links.mjs, node or node-html-parser.
 # The hard gate is tests/links.spec.ts (offline, blocks known-dead domains). This is
 # the network-dependent complement, the script form of the `outgoing-link-audit`
 # skill, used for the pre-launch warning and the monthly scheduled run.
@@ -13,6 +14,16 @@
 # Outside a git repository `cd ""` would carry on wherever it was started (bash 3.2) or fail (bash 5).
 TOP="$(git rev-parse --show-toplevel)" && cd "$TOP" \
   || { echo "✗ not inside a git repository — cannot find the site. Run this from the site's folder (git init it first)." >&2; exit 1; }
+
+# The pages' links are read by node. Check before any build: an existing dist/ is never rebuilt.
+if [ ! -f scripts/page-links.mjs ]; then
+  echo "✗ scripts/page-links.mjs is missing. Take scripts/check_internal_links.sh, scripts/check_external_links.sh and scripts/page-links.mjs together." >&2
+  exit 1
+fi
+if ! command -v node >/dev/null; then
+  echo "✗ node is not on PATH. check_external_links.sh needs node to read the links." >&2
+  exit 1
+fi
 
 if [ ! -d dist ] && ! npm run build >/dev/null 2>&1; then
   echo "✗ build failed — cannot audit links against a missing/partial dist/. Fix the build (npm run build), then re-run." >&2
@@ -40,15 +51,17 @@ UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15"
 
 # Distinct external destinations from ANCHORS only (matches tests/links.spec.ts's
 # a[href] scope — excludes <link rel="dns-prefetch"> resource hints, which 404 on the
-# bare host but aren't navigable links). Decode &#x26; and &amp; to &, drop our own domain
-# (hosts compared as lower-case plain strings, as in check_internal_links.sh).
+# bare host but aren't navigable links). Drop our own domain (hosts compared as
+# lower-case plain strings, as in check_internal_links.sh).
+HREFS=""
+trap 'rm -f "$HREFS"' EXIT
+HREFS=$(mktemp) || { echo "✗ mktemp failed — cannot audit links without a temporary file." >&2; exit 1; }
+find dist -name '*.html' | node scripts/page-links.mjs >"$HREFS" || exit 1
 URLS=()
 while IFS= read -r line; do URLS+=("$line"); done < <(
-  grep -rhoE '<a [^>]*href="https?://[^"]+"' dist --include='*.html' \
-    | grep -oE 'href="https?://[^"]+"' \
-    | sed -E 's/^href="//; s/"$//' \
+  cut -f2- "$HREFS" \
+    | grep -E '^https?://.' \
     | SITE_HOST="$SITE_HOST" awk '{ h = $0; sub(/^[^:]*:\/\//, "", h); sub(/[\/?#].*/, "", h); h = tolower(h); sub(/^www\./, "", h); if (h ~ /^\[/) sub(/\].*/, "]", h); else sub(/:.*/, "", h); if (h != ENVIRON["SITE_HOST"]) print }' \
-    | sed -E 's/&#x26;/\&/g; s/&amp;/\&/g' \
     | sort -u
 )
 if [ "${1:-}" = --count ]; then echo "${#URLS[@]}"; exit 0; fi

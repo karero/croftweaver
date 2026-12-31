@@ -78,6 +78,7 @@ EXEMPT=(
   "skills/independent-review/scripts/independent_review.sh|run_agy does not check mktemp (docs/BUGLOG.md)"
   "skills/new-website/scripts/copy-skills.sh|set -e ends it on a failed mktemp"
   "skills/new-website/templates/astro/scripts/check_internal_links.sh|makes files, not a folder, and runs from a site's folder with its dist/: its own cases are below the SCRIPTS loop"
+  "skills/new-website/templates/astro/scripts/check_external_links.sh|makes a file, not a folder, and runs from a site's folder with its dist/: its own case is below the SCRIPTS loop"
   "skills/new-website/templates/astro/scripts/ship.sh|the probe here runs outside a git repo, where its first git call whose failure stops the run (git rev-parse --abbrev-ref HEAD) fails, exit 128, before any mktemp; tests/check_ship_push.sh fails each of its mktemp calls in turn (case S15)"
   "skills/new-website/templates/astro/tests/check_analytics_gate.sh|set -e ends it on a failed mktemp"
   "skills/new-website/templates/astro/tests/check_deploy.sh|set -e ends it on a failed mktemp"
@@ -209,19 +210,25 @@ for s in "${SCRIPTS[@]}"; do
   fi
 done
 
-# The starter's check_internal_links.sh makes two temp FILES, not a folder, and runs from a
+# The starter's check_internal_links.sh makes three temp FILES, not a folder, and runs from a
 # site's folder with its dist/, so the probe above cannot test it. It runs here the way a site runs it
 # (bash from the site's repo, built dist/ present). Control: with a working mktemp it finds the
 # 2 pages and 2 links the fixture holds, so the failures below are not a broken fixture. Then
-# mktemp fails on its 1st call, and on its 2nd (the 1st file is made and must be removed):
+# mktemp fails on its 1st, 2nd and 3rd call (the files already made must be removed):
 # each must exit non-zero with the message last and print no audit, where the old script
-# printed "0 pages, 0 internal links" and exited 0.
+# printed "0 pages, 0 internal links" and exited 0. check_external_links.sh makes one file.
 if command -v git >/dev/null 2>&1; then
   LS="$ROOT/skills/new-website/templates/astro/scripts/check_internal_links.sh"
   S="$T/links-site"
   mkdir -p "$S/dist" "$S/scripts" "$T/links-tmp" \
     && git init -q "$S" \
     && cp "$ROOT/skills/new-website/templates/astro/scripts/orphan-exempt.mjs" "$S/scripts/" \
+    && printf "%s\n" \
+      "// Stands in for page-links.mjs, which needs node-html-parser: this test is not about reading links." \
+      "import { readFileSync } from 'node:fs';" \
+      "for (const f of readFileSync(0, 'utf8').split('\\n').filter(Boolean))" \
+      "  for (const m of readFileSync(f, 'utf8').matchAll(/<a href=\"([^\"]*)\"/g)) process.stdout.write(f + '\\t' + m[1] + '\\n');" \
+      >"$S/scripts/page-links.mjs" \
     && printf '<a href="/about">About</a>\n' >"$S/dist/index.html" \
     && printf '<a href="/">Home</a>\n' >"$S/dist/about.html" \
     || { echo "FAIL — could not build the internal-links fixture."; exit 1; }
@@ -248,7 +255,7 @@ STUB
       || fail "check_internal_links.sh: control run exited $l_rc and left [$l_left]" ;;
     *) fail "check_internal_links.sh: control run did not find 2 pages and 2 links: $l_out" ;;
   esac
-  for nth in 1 2; do
+  for nth in 1 2 3; do
     lprobe "$nth"
     case "$l_out" in *"0 pages"*|*"# Internal link audit"*) l_audit=yes ;; *) l_audit=no ;; esac
     if [ "$l_rc" -eq 0 ]; then fail "check_internal_links.sh: mktemp failing from call $nth, it exited 0"
@@ -261,8 +268,30 @@ STUB
       esac
     fi
   done
+
+  # The external check, counting only (no link is fetched): one page links outward.
+  printf '<a href="https://a.invalid/x">x</a>\n' >>"$S/dist/index.html"
+  LS="$ROOT/skills/new-website/templates/astro/scripts/check_external_links.sh"
+  l_count() {
+    rm -f "$T/count" "$T/links-tmp"/*
+    l_out="$(cd "$S" && REAL_MKTEMP="$REAL_MK" STUB_COUNT="$T/count" STUB_FAIL_FROM="$1" \
+      PATH="$T/stub2:$PATH" TMPDIR="$T/links-tmp" $TO bash "$LS" --count 2>&1 </dev/null)"; l_rc=$?
+    l_left="$(ls -A "$T/links-tmp")"
+  }
+  l_count 99
+  if [ "$l_rc" -eq 0 ] && [ "$l_out" = 1 ] && [ -z "$l_left" ]; then
+    echo "ok   check_external_links.sh: counts the fixture's 1 link, leaves no temp file"
+  else
+    fail "check_external_links.sh: control run exited $l_rc, printed [$l_out], left [$l_left]"
+  fi
+  l_count 1
+  case "$l_rc:${l_out##*$'\n'}" in
+    0:*) fail "check_external_links.sh: mktemp failing, it exited 0" ;;
+    *"mktemp failed"*) echo "ok   check_external_links.sh: mktemp failing stops it with an error" ;;
+    *) fail "check_external_links.sh: mktemp failing, its last line is not the 'mktemp failed' message: ${l_out##*$'\n'}" ;;
+  esac
 else
-  skipped=$((skipped+1)); echo "skip check_internal_links.sh: git is not installed"
+  skipped=$((skipped+1)); echo "skip check_internal_links.sh and check_external_links.sh: git is not installed"
 fi
 
 if [ "$skipped" -gt 0 ] && [ "${REQUIRE_EVERY_SCRIPT:-}" = 1 ]; then

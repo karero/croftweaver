@@ -9,14 +9,23 @@
 # fetches has & where the HTML has &amp;.
 #
 # The internal-link report is run on built pages too: a page orphan-exempt.txt names is not an
-# orphan, an unlisted one still is, and a bad line in the file stops the run.
+# orphan, an unlisted one still is, and a bad line in the file stops the run. Both reports must
+# read a link however it is written, and stop when they cannot read links at all.
+#
+# The cases that read links need the starter's node-html-parser: `npm ci` in
+# skills/new-website/templates/astro, or LINK_PARSER_NODE_MODULES=<a node_modules that holds it>.
+# Without it they are skipped, and with REQUIRE_LINK_PARSER=1 (CI) that is a failure.
 #
 # Usage: bash scripts/test_link_reports.sh
 set -u
 command -v git >/dev/null 2>&1 || { echo "FAIL test_link_reports.sh needs git"; exit 1; }
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 ROOT="$(dirname -- "$HERE")"
-LS="$ROOT/skills/new-website/templates/astro/scripts/check_external_links.sh"
+ASTRO="$ROOT/skills/new-website/templates/astro"
+LS="$ASTRO/scripts/check_external_links.sh"
+IL="$ASTRO/scripts/check_internal_links.sh"
+NM="${LINK_PARSER_NODE_MODULES:-$ASTRO/node_modules}"
+[ -f "$NM/node-html-parser/package.json" ] || NM=""
 T="$(mktemp -d "${TMPDIR:-/tmp}/link-reports-test.XXXXXX")" \
   || { echo "FAIL — could not create a temp dir."; exit 1; }
 trap 'rm -rf "$T"' EXIT
@@ -32,11 +41,14 @@ mkdir "$T/stub" \
   && chmod +x "$T/stub/npm" "$T/stub/curl" \
   || { echo "FAIL — could not build the stubs."; exit 1; }
 
-# site <name> — a fresh site repo; its path is in $S.
+# site <name> — a fresh site repo with the starter's link reader, and its parser if there is one;
+# its path is in $S.
 site() {
   S="$T/$1"
-  mkdir "$S" && git init -q "$S" \
+  mkdir "$S" "$S/scripts" && git init -q "$S" \
+    && cp "$ASTRO/scripts/page-links.mjs" "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/" \
     && printf "export default { site: 'https://example.com' };\n" >"$S/astro.config.mjs" \
+    && { [ -z "$NM" ] || ln -s "$NM" "$S/node_modules"; } \
     || { echo "FAIL — could not build the $1 fixture."; exit 1; }
 }
 # run — runs the script from $S; sets rc, out (stdout and stderr), urls (what curl was asked for).
@@ -65,6 +77,69 @@ if [ "$rc" -eq 1 ] && printf '%s' "$out" | grep -q 'holds no HTML page' \
   ok "a dist/ with no page: exit 1, says so, prints no report"
 else
   fail "a dist/ with no page: exit $rc, out: $out"
+fi
+
+# --- what the reports must not pass without checking -----------------------------------------
+# stops <label> <message> — runs both reports from $S; each must exit 1, say <message> and report nothing.
+stops() {
+  local label="$1" want="$2" sc o r
+  for sc in "$LS" "$IL"; do
+    o="$(cd "$S" && CURL_LOG="$T/curl.log" PATH="$T/stub:$PATH" GIT_CEILING_DIRECTORIES="$T" bash "$sc" 2>&1 </dev/null)"; r=$?
+    if [ "$r" -eq 1 ] && printf '%s' "$o" | grep -qF "$want" && ! printf '%s' "$o" | grep -q '^# '; then
+      ok "${sc##*/}: $label: exit 1, says so, prints no report"
+    else
+      fail "${sc##*/}: $label: exit $r, out: $o"
+    fi
+  done
+}
+
+# Outside a git repository: the old `cd "$(git rev-parse …)" || exit 0` passed or ran wherever it was.
+site nogit
+rm -rf "$S/.git"
+mkdir "$S/dist"
+printf '<a href="https://a.invalid/p">a</a>\n' >"$S/dist/index.html"
+stops "no git repository" 'not inside a git repository'
+
+# Two different hosts that are not on comment lines: which one is the site's cannot be told.
+site twohosts
+printf "/*\nsite: 'https://old.example',\n*/\nexport default { site: 'https://example.com' };\n" >"$S/astro.config.mjs"
+mkdir "$S/dist"
+printf '<a href="https://example.com/about">a</a>\n' >"$S/dist/index.html"
+stops "two different site: hosts" 'more than one site: address'
+# The link reader is missing (a site that took only one script): both stop and name it.
+site noreader
+rm "$S/scripts/page-links.mjs"
+mkdir "$S/dist" && printf '<a href="https://a.invalid/p">a</a>\n' >"$S/dist/index.html"
+stops "no scripts/page-links.mjs" 'scripts/page-links.mjs is missing'
+
+# The parser is missing: stop, never a count of 0 or an audit with no links.
+site noparser
+rm -f "$S/node_modules"
+mkdir "$S/dist" && printf '<a href="https://a.invalid/p">a</a>\n' >"$S/dist/index.html"
+stops "node-html-parser is not installed" 'node-html-parser cannot be loaded'
+out="$(cd "$S" && PATH="$T/stub:$PATH" bash "$LS" --count 2>/dev/null </dev/null)"; rc=$?
+if [ "$rc" -eq 1 ] && [ -z "$out" ]; then ok "--count without the parser: exit 1, prints no number"; else fail "--count without the parser: exit $rc, out: $out"; fi
+
+# No node on PATH (an existing dist/ never builds, so nothing else would notice): both stop and say so.
+# Each script runs by its absolute bash, with a PATH holding git and nothing else.
+site nonode
+mkdir "$S/dist" && printf '<a href="https://a.invalid/p">a</a>\n' >"$S/dist/index.html"
+mkdir "$T/gitonly" && ln -s "$(command -v git)" "$T/gitonly/git"
+for sc in "$LS" "$IL"; do
+  out="$(cd "$S" && PATH="$T/gitonly" /bin/bash "$sc" 2>&1 </dev/null)"; rc=$?
+  if [ "$rc" -eq 1 ] && printf '%s' "$out" | grep -qF 'node is not on PATH' && ! printf '%s' "$out" | grep -q '^# '; then
+    ok "${sc##*/}: no node on PATH stops with a message, before any report"
+  else
+    fail "${sc##*/}: no node: exit $rc, out: $out"
+  fi
+done
+
+if [ -z "$NM" ]; then
+  echo "skip: the cases that read links, no node-html-parser (see this file's header)."
+  [ "${REQUIRE_LINK_PARSER:-}" != 1 ] || fail "REQUIRE_LINK_PARSER=1 and no node-html-parser in $ASTRO/node_modules or LINK_PARSER_NODE_MODULES"
+  if [ "$fails" -ne 0 ]; then echo "$fails check(s) FAILED"; exit 1; fi
+  echo "all checks passed, but the link-reading cases were skipped"
+  exit 0
 fi
 
 # A real dist/: the link is fetched with & for &amp;, and the run still exits 0.
@@ -109,7 +184,7 @@ fi
 # Expected by hand: the two a.invalid links; not the own link, not the dns-prefetch.
 site count
 printf "// site: 'https://old.example'\nexport default { site: 'https://example.com' };\n" >"$S/astro.config.mjs"
-mkdir "$S/dist" "$S/scripts"
+mkdir "$S/dist"
 cp "$LS" "$S/scripts/"
 printf '<link rel="dns-prefetch" href="https://c.invalid">\n<a href="https://example.com/own">o</a>\n<a href="https://a.invalid/p">a</a>\n<a href="https://a.invalid/q">b</a>\n<a href="https://a.invalid/p">c</a>\n' >"$S/dist/index.html"
 step="$(grep -x 'bash scripts/check_external_links.sh --count' "$ROOT/skills/new-website/SKILL.md")"
@@ -132,8 +207,6 @@ if [ "$rc" -eq 0 ] && [ "$out" = 0 ]; then ok "a site that links only to itself 
 # which exempts nothing. The site holds the real starter's spec and orphan-exempt.mjs, as a site
 # built from the starter does.
 # Expected by hand: orphans = /lost only; 2 pages with >=2 inbound links; exempt pages and /404 in neither list.
-ASTRO="$ROOT/skills/new-website/templates/astro"
-IL="$ASTRO/scripts/check_internal_links.sh"
 # il — runs the report from $S; sets rc, out (stdout), ilerr (stderr) and orph (the ORPHANS section).
 il() {
   out="$(cd "$S" && bash "$IL" 2>"$T/il.err" </dev/null)"; rc=$?; ilerr="$(cat "$T/il.err")"
@@ -142,8 +215,7 @@ il() {
 # Both words of the old-form warning, so a quiet run can be told from a warned one.
 warned() { printf '%s' "$ilerr" | grep -q 'orphan-exempt.txt' && printf '%s' "$ilerr" | grep -q 'are not read'; }
 site intlinks
-mkdir -p "$S/dist" "$S/tests" "$S/scripts"
-cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
+mkdir -p "$S/dist" "$S/tests"
 cp "$ASTRO/tests/orphans.spec.ts" "$S/tests/"
 printf '<a href="/about">a</a><a href="/team">t</a>\n' >"$S/dist/index.html"
 printf '<a href="/team">t</a>\n' >"$S/dist/about.html"
@@ -162,8 +234,7 @@ fi
 
 # A whole address, not a prefix: /x is exempt, but /x/y (an unlinked page under it) is still an orphan.
 site prefix
-mkdir -p "$S/dist/x" "$S/scripts"
-cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
+mkdir -p "$S/dist/x"
 printf '<p>home</p>\n' >"$S/dist/index.html"; printf '<p>x</p>\n' >"$S/dist/x.html"; printf '<p>y</p>\n' >"$S/dist/x/y.html"
 printf '/x\n' >"$S/orphan-exempt.txt"
 il
@@ -240,16 +311,6 @@ else
 fi
 mv "$T/orphan-exempt.mjs.held" "$S/scripts/orphan-exempt.mjs"
 
-# No node on PATH (an existing dist/ never builds, so nothing else would notice): stops and says so.
-# The script runs by its absolute bash, with a PATH holding git and nothing else.
-mkdir "$T/gitonly" && ln -s "$(command -v git)" "$T/gitonly/git"
-out="$(cd "$S" && PATH="$T/gitonly" /bin/bash "$IL" 2>"$T/il.err" </dev/null)"; rc=$?; ilerr="$(cat "$T/il.err")"
-if [ "$rc" -eq 1 ] && printf '%s' "$ilerr" | grep -qF 'node is not on PATH' && ! printf '%s' "$out" | grep -q '^## ORPHANS'; then
-  ok "internal links: no node on PATH stops with a message, before any report"
-else
-  fail "internal links, no node: exit $rc, out: $out, stderr: $ilerr"
-fi
-
 # An exempt page that other pages do link to is a healthy page: it counts as OK.
 printf '/lp/spring\n' >"$S/orphan-exempt.txt"
 printf '<a href="/lp/spring">s</a>\n' >"$S/dist/about.html"; printf '<a href="/lp/spring">s</a><a href="/about">a</a>\n' >"$S/dist/team.html"
@@ -260,31 +321,10 @@ else
   fail "internal links, exempt page with inbound links: exit $rc, out: $out"
 fi
 
-# --- what the reports must not pass without checking -----------------------------------------
-# stops <label> <message> — runs both reports from $S; each must exit 1, say <message> and report nothing.
-stops() {
-  local label="$1" want="$2" sc o r
-  for sc in "$LS" "$IL"; do
-    o="$(cd "$S" && CURL_LOG="$T/curl.log" PATH="$T/stub:$PATH" GIT_CEILING_DIRECTORIES="$T" bash "$sc" 2>&1 </dev/null)"; r=$?
-    if [ "$r" -eq 1 ] && printf '%s' "$o" | grep -qF "$want" && ! printf '%s' "$o" | grep -q '^# '; then
-      ok "${sc##*/}: $label: exit 1, says so, prints no report"
-    else
-      fail "${sc##*/}: $label: exit $r, out: $o"
-    fi
-  done
-}
-
-# Outside a git repository: the old `cd "$(git rev-parse …)" || exit 0` passed or ran wherever it was.
-site nogit
-rm -rf "$S/.git"
-mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
-printf '<a href="https://a.invalid/p">a</a>\n' >"$S/dist/index.html"
-stops "no git repository" 'not inside a git repository'
-
 # A commented-out old address above the real one: the real one counts.
 site moved
 printf "export default {\n  // site: 'https://old.example',\n  site: 'https://example.com',\n};\n" >"$S/astro.config.mjs"
-mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
+mkdir "$S/dist"
 printf '<a href="https://example.com/about">a</a><a href="https://old.example/x">o</a>\n' >"$S/dist/index.html"
 printf '<p>x</p>\n' >"$S/dist/about.html"
 run
@@ -295,16 +335,56 @@ else
   fail "commented-out site:, curl was asked for [$urls], internal out: $out"
 fi
 
-# Two different hosts that are not on comment lines: which one is the site's cannot be told.
-site twohosts
-printf "/*\nsite: 'https://old.example',\n*/\nexport default { site: 'https://example.com' };\n" >"$S/astro.config.mjs"
-mkdir "$S/dist" "$S/scripts"; cp "$ASTRO/scripts/orphan-exempt.mjs" "$S/scripts/"
-printf '<a href="https://example.com/about">a</a>\n' >"$S/dist/index.html"
-stops "two different site: hosts" 'more than one site: address'
 # The same host twice is no ambiguity.
+site samehost
 printf "export default { site: 'https://example.com', x: { site: 'https://www.example.com/' } };\n" >"$S/astro.config.mjs"
+mkdir "$S/dist" && printf '<a href="https://example.com/about">a</a>\n' >"$S/dist/index.html"
 run
 if [ "$rc" -eq 0 ] && [ -z "$urls" ]; then ok "the same host twice (www too) is one site"; else fail "same host twice: exit $rc, asked [$urls], out: $out"; fi
+
+
+# --- however a link is written ----------------------------------------------------------------
+# Single quotes, no quotes, capitals (tag, attribute and scheme) and a line break inside the tag;
+# inside <pre>, an unclosed <a>, an SVG xlink:href. Not links: data-href, a comment, a script string,
+# an address quoted inside another attribute. Expected by hand: the eight a.invalid links, sorted.
+site forms
+mkdir "$S/dist"
+cat >"$S/dist/index.html" <<'HTML'
+<p><a href='https://a.invalid/1-single'>s</a> <a href=https://a.invalid/2-bare>b</a>
+<A HREF="HTTPS://a.invalid/3-caps">c</A> <a
+href="https://a.invalid/4-newline">n</a></p>
+<pre><a href="https://a.invalid/5-pre">p</a></pre>
+<div><a href="https://a.invalid/6-unclosed">u</div>
+<svg><a xlink:href="https://a.invalid/7-svg"><text>x</text></a></svg>
+<a data-href="https://b.invalid/data" href="https://a.invalid/8-real">d</a>
+<a data-href="https://b.invalid/only-data">e</a>
+<!-- <a href="https://b.invalid/comment">f</a> -->
+<script>var s = '<a href="https://b.invalid/script">';</script>
+<a title='href="https://b.invalid/title"'>g</a>
+HTML
+run
+want="$(printf 'https://a.invalid/%s\n' 1-single 2-bare 3-caps 4-newline 5-pre 6-unclosed 7-svg 8-real)"
+if [ "$rc" -eq 0 ] && [ "$urls" = "$want" ]; then
+  ok "external links: every way of writing a link is read; data-href, comments, script and attribute text are not"
+else
+  fail "external link forms: exit $rc, curl was asked for [$urls], out: $out"
+fi
+
+# The internal report reads the same forms: a page linked only by one of them is no orphan.
+site intforms
+mkdir "$S/dist"
+cat >"$S/dist/index.html" <<'HTML'
+<a href='/single'>s</a> <a href=/bare>b</a> <A HREF="/caps">c</A> <a href='HTTPS://Example.com/absolute'>a</a>
+<pre><a href="/in-pre">p</a></pre>
+<!-- <a href="/commented">f</a> --> <a data-href="/data">d</a>
+HTML
+for pg in single bare caps absolute in-pre commented data; do printf '<p>x</p>\n' >"$S/dist/$pg.html"; done
+il
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q 'ORPHANS.*(2)' && printf '%s' "$orph" | grep -q '^/commented$' && printf '%s' "$orph" | grep -q '^/data$'; then
+  ok "internal links: single-quoted, unquoted, capital, absolute and <pre> links count; a comment and data-href do not"
+else
+  fail "internal link forms: exit $rc, out: $out, stderr: $ilerr"
+fi
 
 if [ "$fails" -ne 0 ]; then echo "$fails check(s) FAILED"; exit 1; fi
 echo "all checks passed"

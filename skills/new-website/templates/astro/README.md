@@ -45,6 +45,7 @@ scripts/hooks/pre-push           # blocks a push when the site's checks fail
 scripts/wire-hooks.mjs           # run by "prepare" on every `npm install`, which fails without it: wires the pre-push hook
 scripts/verify.mjs               # `npm run verify`: CI's install, check, build and test in one command; the pre-push hook runs it
 scripts/orphan-exempt.mjs        # reads orphan-exempt.txt for tests/orphans.spec.ts and scripts/check_internal_links.sh
+scripts/page-links.mjs           # reads the links of the built pages for the two link reports
 scripts/make-icons.mjs           # setup runs it once (`--setup`): draws the site's first letter into the seven icon files, recorded in scripts/icons-made.json
 tests/_helpers.ts  tests/_browser-ready.ts  tests/{a11y,seo,navigation,anchors,orphans,images,icons,phone-images,tone,positioning,placeholders,privacy-host,email,links,llms-coverage,tables,served-build,workers-config,language-versions}.spec.ts
 tests/fixtures/               # captures of real tool output that a check reads (workers-builds-2026-11-08.txt, axe-core-4.14.0-playwright-4.14.0-incomplete.json)

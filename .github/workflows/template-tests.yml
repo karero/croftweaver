@@ -67,7 +67,7 @@ jobs:
             n=$((n + 1))
             case "$f" in
               # whats-new.sh: verify-windows runs the recovery command it prints.
-              skills/new-website/templates/astro/*|skills/new-website/templates/.gitignore|skills/new-website/scripts/tests/*|skills/website-scorecard/*|skills/website-contact-form/*|skills/website-hero-carousel/*|skills/website-brand-kit/*|skills/website-tagline/*|skills/website-motion/*|skills/keystatic-setup/*|scripts/whats-new.sh|scripts/test_served_build.sh|scripts/test_keystatic_github.sh|scripts/tests/fixtures/keystatic-github/*|.github/workflows/template-tests.yml) run=true ;;
+              skills/new-website/templates/astro/*|skills/new-website/templates/.gitignore|skills/new-website/scripts/tests/*|skills/website-scorecard/*|skills/website-contact-form/*|skills/website-hero-carousel/*|skills/website-brand-kit/*|skills/website-tagline/*|skills/website-motion/*|skills/keystatic-setup/*|scripts/whats-new.sh|scripts/test_link_reports.sh|scripts/test_served_build.sh|scripts/test_keystatic_github.sh|scripts/tests/fixtures/keystatic-github/*|.github/workflows/template-tests.yml) run=true ;;
               \"*) run=true ;;
             esac
           done <<EOF
@@ -497,6 +497,12 @@ jobs:
       # build's id (dist/ only names the cause), which a normal run never shows.
       - name: The served-build spec fails on another build's id (scripts/test_served_build.sh)
         run: bash ../../../../scripts/test_served_build.sh
+      # The two link reports, with the starter's HTML parser. Without its packages, as in
+      # make check, the cases that read links are skipped; here that fails.
+      - name: The link reports read every form of a link (scripts/test_link_reports.sh)
+        env:
+          REQUIRE_LINK_PARSER: '1'
+        run: bash ../../../../scripts/test_link_reports.sh
 
   # "prepare" runs on every `npm install`, through the shell npm hands scripts to: by default
   # sh on Linux and macOS, cmd.exe on Windows. The line it used to be was sh syntax, and no
@@ -686,6 +692,15 @@ jobs:
           grep -q "verify: npm via npm_execpath (npm-cli.js)" verify2.log
           grep -q "verify: all green" verify2.log
           if grep -q "installing the exact packages" verify2.log; then echo "::error::the second run reinstalled"; exit 1; fi
+      # The link reports pipe find's paths into node, which Git Bash has to hand over.
+      - name: The link reports read the built pages in Git Bash
+        working-directory: ${{ runner.temp }}/site
+        shell: bash
+        run: |
+          out="$(bash scripts/check_internal_links.sh)"; printf '%s\n' "$out"
+          printf '%s\n' "$out" | grep -Eq '^# Internal link audit — [0-9]+ pages, [1-9][0-9]* internal links'
+          n="$(bash scripts/check_external_links.sh --count)"; echo "external links: $n"
+          case "$n" in ''|*[!0-9]*) echo "::error::--count did not print a number"; exit 1 ;; esac
       - name: The pre-push hook runs verify (a green push goes through, a red one is refused)
         working-directory: ${{ runner.temp }}/site
         shell: bash

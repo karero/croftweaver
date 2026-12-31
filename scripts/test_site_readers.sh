@@ -92,10 +92,18 @@ mkdir "$T/stub" \
   && printf '#!/bin/sh\nfor a in "$@"; do u="$a"; done\necho "$u" >>"$CURL_LOG"\nprintf "200 %%s" "$u"\n' >"$T/stub/curl" \
   && chmod +x "$T/stub/npm" "$T/stub/curl" \
   || { echo "FAIL — could not build the stubs."; exit 1; }
+# The link reader the two reports call. The real one is tested in test_link_reports.sh.
+cat >"$T/page-links.mjs" <<'JS'
+// Stands in for page-links.mjs, which needs node-html-parser: this test is not about reading links.
+import { readFileSync } from 'node:fs';
+for (const f of readFileSync(0, 'utf8').split('\n').filter(Boolean))
+  for (const m of readFileSync(f, 'utf8').matchAll(/<a href="([^"]*)"/g)) process.stdout.write(`${f}\t${m[1]}\n`);
+JS
 # site <name> <astro.config.mjs text> — a fresh site repo in $S.
 site() {
   S="$T/$1"
-  mkdir "$S" && git init -q "$S" && printf '%s\n' "$2" >"$S/astro.config.mjs" || { echo "FAIL — could not build the $1 fixture."; exit 1; }
+  mkdir "$S" "$S/scripts" && git init -q "$S" && printf '%s\n' "$2" >"$S/astro.config.mjs" \
+    && cp "$T/page-links.mjs" "$S/scripts/" || { echo "FAIL — could not build the $1 fixture."; exit 1; }
 }
 # A key that only ends in `site:` comes first; the real key is second. Expected by hand: the site is example.com.
 # Another decoy sits before them: a key that follows a letter above ASCII, which the C locale must not take for `site:`.
@@ -119,7 +127,7 @@ done
 
 # Internal report: an absolute link to the site's own host counts as a link to that page.
 site intern "$CONF"
-mkdir "$S/dist" "$S/tests" "$S/scripts"
+mkdir "$S/dist" "$S/tests"
 cp "$SC/orphan-exempt.mjs" "$S/scripts/"   # the report reads orphan-exempt.txt through it
 printf '<a href="https://example.com/about">a</a>\n' >"$S/dist/index.html"
 printf '<p>x</p>\n' >"$S/dist/about.html"

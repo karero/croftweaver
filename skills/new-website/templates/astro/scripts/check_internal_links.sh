@@ -4,8 +4,8 @@
 # browsing humans) or THIN (a single inbound link, usually just the nav/footer, no
 # contextual in-body link). It never fails on link FINDINGS (orphan/thin pages → exit 0); it
 # exits non-zero when it cannot audit: no git repository, two different site: hosts, a broken
-# auto-build, a failed mktemp, a missing scripts/orphan-exempt.mjs or node, or a bad line in
-# orphan-exempt.txt.
+# auto-build, a failed mktemp, a missing scripts/orphan-exempt.mjs, scripts/page-links.mjs, node
+# or node-html-parser, or a bad line in orphan-exempt.txt.
 # It's the judgment-side sweep, the script form of the `internal-link-audit` skill.
 #
 # The HARD gate is tests/orphans.spec.ts (offline, in CI): it fails if any page is
@@ -18,10 +18,14 @@
 TOP="$(git rev-parse --show-toplevel)" && cd "$TOP" \
   || { echo "✗ not inside a git repository — cannot find the site. Run this from the site's folder (git init it first)." >&2; exit 1; }
 
-# orphan-exempt.txt is read by node, through the module the spec uses too. Check both first, before
+# orphan-exempt.txt and the pages' links are read by node, through two modules. Check them first, before
 # any build: an existing dist/ is never rebuilt, so nothing else would show that node is missing.
 if [ ! -f scripts/orphan-exempt.mjs ]; then
   echo "✗ scripts/orphan-exempt.mjs is missing. Take scripts/check_internal_links.sh, scripts/orphan-exempt.mjs and tests/orphans.spec.ts together." >&2
+  exit 1
+fi
+if [ ! -f scripts/page-links.mjs ]; then
+  echo "✗ scripts/page-links.mjs is missing. Take scripts/check_internal_links.sh, scripts/check_external_links.sh and scripts/page-links.mjs together." >&2
   exit 1
 fi
 if ! command -v node >/dev/null; then
@@ -90,21 +94,22 @@ normalize() {
 }
 
 # A failed mktemp must stop the run: with no file the audit would print "0 pages" and exit 0.
-LINKS=""; PAGESF=""
-trap 'rm -f "$LINKS" "$PAGESF"' EXIT
+LINKS=""; PAGESF=""; HREFS=""
+trap 'rm -f "$LINKS" "$PAGESF" "$HREFS"' EXIT
 LINKS=$(mktemp) || { echo "✗ mktemp failed — cannot audit links without a temporary file." >&2; exit 1; }
 PAGESF=$(mktemp) || { echo "✗ mktemp failed — cannot audit links without a temporary file." >&2; exit 1; }
+HREFS=$(mktemp) || { echo "✗ mktemp failed — cannot audit links without a temporary file." >&2; exit 1; }
 
-# One pass over the built HTML: record every page, and every "target<TAB>source" edge.
+# Record every page, then every "target<TAB>source" edge from the links page-links.mjs reads.
 for f in $(find dist -name '*.html' 2>/dev/null); do
-  src=$(file_to_path "$f")
-  echo "$src" >> "$PAGESF"
-  grep -oE '<a [^>]*href="[^"]+"' "$f" 2>/dev/null \
-    | grep -oE 'href="[^"]+"' | sed -E 's/^href="//; s/"$//; s/&#x26;/\&/g; s/&amp;/\&/g' \
-    | while IFS= read -r href; do
-        tgt=$(normalize "$href") && printf '%s\t%s\n' "$tgt" "$src"
-      done >> "$LINKS"
+  file_to_path "$f" >> "$PAGESF"
 done
+find dist -name '*.html' 2>/dev/null | node scripts/page-links.mjs >"$HREFS" || exit 1
+last=""; src=""
+while IFS="$(printf '\t')" read -r f href; do
+  [ "$f" = "$last" ] || { last="$f"; src=$(file_to_path "$f"); }
+  tgt=$(normalize "$href") && printf '%s\t%s\n' "$tgt" "$src"
+done <"$HREFS" >>"$LINKS"
 
 NPAGES=$(sort -u "$PAGESF" | grep -c .)
 NLINKS=$(grep -c . "$LINKS")
