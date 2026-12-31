@@ -36,15 +36,18 @@ def blocks(text):
 
 
 def header_blocks(value):
-    """An X-Robots-Tag value. `name:` names a crawler, read here as covering the rules after it too."""
-    agent = None
+    """An X-Robots-Tag value: True if it says noindex or none to every crawler or to googlebot.
+    None if it says so only after another crawler's name and a comma: unclear whom that means."""
+    agent, unclear = None, False
     for part in VALUE_RULES.sub(" ", value.lower()).split(","):
         named = AGENT.match(part)
         if named:
             agent, part = named.group(1), named.group(2)
-        if agent in (None, "googlebot") and blocks(part):
-            return True
-    return False
+        if blocks(part):
+            if agent in (None, "googlebot"):
+                return True
+            unclear = unclear or not named
+    return None if unclear else False
 
 
 class Metas(html.parser.HTMLParser):
@@ -59,17 +62,9 @@ class Metas(html.parser.HTMLParser):
             self.found.append((name, a.get("content", "")))
 
 
-def ascii_name(name):
-    """A domain with umlauts, in the form a build writes into its sitemap (xn--…)."""
-    try:
-        return name.encode("idna").decode("ascii")
-    except UnicodeError:
-        return name
-
-
 def site_of(url):
     try:
-        host = ascii_name((urllib.parse.urlsplit(url).hostname or "").lower())
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
     except ValueError:
         return ""
     return host[4:] if host.startswith("www.") else host
@@ -144,15 +139,21 @@ def listed_pages(origin, site, unread):
 
 def reasons(headers, body):
     """Why a page is kept out of search, as a list; empty when it is not."""
-    found = [f'header X-Robots-Tag "{v}"' for v in headers.get_all("X-Robots-Tag") or [] if header_blocks(v)]
+    values = headers.get_all("X-Robots-Tag") or []
+    found = [f'header X-Robots-Tag "{v}"' for v in values if header_blocks(v)]
     # A browser guesses at a page sent with no type, so its tags are read too.
     if headers.get("Content-Type") is None or headers.get_content_type() in ("text/html", "application/xhtml+xml"):
         if b"\x00" in body:  # UTF-16 or UTF-32, where the tags would read as nothing
-            raise NotRead("is in a text encoding this check does not read (UTF-16 or UTF-32)")
-        metas = Metas()
-        metas.feed(body.decode("utf-8", errors="replace"))
-        metas.close()
-        found += [f'meta {name} "{content}"' for name, content in metas.found if blocks(content)]
+            if not found:
+                raise NotRead("is in a text encoding this check does not read (UTF-16 or UTF-32)")
+        else:
+            metas = Metas()
+            metas.feed(body.decode("utf-8", errors="replace"))
+            metas.close()
+            found += [f'meta {name} "{content}"' for name, content in metas.found if blocks(content)]
+    unclear = [v for v in values if header_blocks(v) is None]
+    if unclear and not found:
+        raise NotRead(f'has X-Robots-Tag "{unclear[0]}": it is unclear whether that noindex is meant for Google too')
     return found
 
 
@@ -166,9 +167,12 @@ def main(argv):
     if address.scheme not in ("http", "https") or not address.hostname:
         print(f"not checked: the address {argv[1]!r} is not an http(s) address")
         return 2
+    if not address.hostname.isascii():
+        print(f"not checked: {argv[1]!r} has letters outside a-z; give the domain in its xn-- form")
+        return 2
     unread, blocked, read = [], 0, 0
     site = site_of(argv[1])
-    pages = list(dict.fromkeys(listed_pages(f"{address.scheme}://{ascii_name(address.netloc)}", site, unread)))
+    pages = list(dict.fromkeys(listed_pages(f"{address.scheme}://{address.netloc}", site, unread)))
     for page in pages:
         try:
             found = reasons(*fetch(page, site))

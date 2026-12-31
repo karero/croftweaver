@@ -323,7 +323,7 @@ build before. Run it again a minute later before acting on a ✗.** Measured 202
 guide.croftweaver.com (Workers static assets) answers `HIT` for both, so on Workers a fresh query
 is no proof of a fresh page.
 
-**Pages kept out of search.** Run, with the live address:
+**Pages kept out of search.** Run, with the live address (a domain with umlauts in its `xn--` form):
 
 ```
 python3 "${CLAUDE_SKILL_DIR}/scripts/check_live_noindex.py" https://<live address>

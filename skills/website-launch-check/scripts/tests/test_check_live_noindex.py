@@ -199,14 +199,28 @@ class Run(unittest.TestCase):
         self.assertEqual(code, 2, out)
         self.assertIn(f"/privacy redirects to another site, {other}/", out)
 
-    def test_an_umlaut_domain_is_the_one_its_sitemap_names(self):
-        code, out, _ = self.run_check(address="https://m\u00fcller.invalid")
+    def test_a_domain_with_umlauts_is_asked_for_in_its_ascii_form(self):
+        # Python would turn one such name (with a sharp s) into another domain.
+        for address in ("https://m\u00fcller.invalid", "https://fa\u00df.invalid"):
+            with self.subTest(address=address):
+                code, out, _ = self.run_check(address=address)
+                self.assertEqual(code, 2, out)
+                self.assertIn("give the domain in its xn-- form", out)
+                self.assertNotIn("sitemap", out)
+
+    def test_www_is_the_same_site(self):
+        self.assertEqual(noindex.site_of("https://www.example.com/"), noindex.site_of("https://example.com/a"))
+
+    def test_an_unreadable_page_still_shows_its_header(self):
+        tagged = "".join(c + "\x00" for c in PAGE)
+        self.assert_blocked({"/privacy": page(tagged, headers=[("X-Robots-Tag", "noindex")])},
+                            'header X-Robots-Tag "noindex"')
+
+    def test_a_rule_after_another_crawlers_name_and_a_comma_is_not_a_clean_one(self):
+        code, out, address = self.run_check(
+            {"/privacy": page(headers=[("X-Robots-Tag", "otherbot: nofollow, noindex")])})
         self.assertEqual(code, 2, out)
-        self.assertIn("https://xn--mller-kva.invalid/sitemap-index.xml could not be fetched", out)
-        for one, other in (("https://m\u00fcller.invalid/", "https://www.xn--mller-kva.invalid/a"),
-                           ("https://www.example.com", "https://example.com/a")):
-            with self.subTest(one=one):
-                self.assertEqual(noindex.site_of(one), noindex.site_of(other))
+        self.assertIn(f"not checked: {address}/privacy has X-Robots-Tag", out)
 
     def test_the_first_of_two_same_attributes_counts(self):
         self.assert_blocked({"/privacy": with_tag('<meta name="robots" content="noindex" content="index">')},
