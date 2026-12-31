@@ -188,7 +188,10 @@ Astro 7.5.3, `@keystatic/astro` 6.0.0, `@keystatic/core` 0.6.10, `@astrojs/cloud
 14.4.11, Wrangler 4.177.0. A save on `main` was live about a minute later, and so was a
 merged `edit/` branch after its merge. That was one test site, one public repository on a
 personal account, and one GitHub account, the owner's: no second editor's login, and no
-refusal of one, was tested.
+refusal of one, was tested. The rule against framing ran on Cloudflare on 2026-12-31, on a
+throwaway site with made-up secrets: the admin, the login's redirect and logout carried it,
+the last two with their cookies, and `/` kept the site's own policy. No GitHub App and no
+sign-in was tried there.
 
 1. **Adapter, one exact version:** `npm install --save-exact @astrojs/cloudflare@14.4.11`.
    Not `npx astro add cloudflare`: that installed v15 (released 2026-12-11), which replaces
@@ -297,10 +300,11 @@ refusal of one, was tested.
    ```bash
    curl -s -o /dev/null -D - -H 'Sec-Fetch-Mode: navigate' https://<site>/keystatic
    ```
-   It must show `200` and a `content-security-policy` line that holds `frame-ancestors 'none'`.
-   `X-Frame-Options` alone proves nothing: the site's own 404 page has it too. The extra header
-   makes `curl` ask as a browser does; without it, a site that lacks step 4's
-   `run_worker_first` line answers `curl` with the admin and a browser with a 404.
+   It must show `200` and the line `content-security-policy: frame-ancestors 'none'`, with
+   nothing else on it. Neither `X-Frame-Options` nor the words `frame-ancestors 'none'` alone
+   prove anything: the site's own 404 page has both. The extra request header makes `curl` ask
+   as a browser does; without it, a site that lacks step 4's `run_worker_first` line answers
+   `curl` with the admin and a browser with a 404.
 
 **When an editor leaves**, remove them from the repository's collaborators. That is the step
 that counts. If they left in anger, also roll the Worker's build token and secrets.
