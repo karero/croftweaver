@@ -2,16 +2,15 @@
 name: wordpress-inspector
 description: >
   Count what a live WordPress site holds before anyone promises to move it, write the new
-  site's redirects, and check them after the move. Read-only toward the site: no login, no
-  backup. scripts/wp_inventory.py counts each content type the REST API lists, where the
-  sitemap disagrees, page builders and forms, and whether the count is complete.
-  scripts/make_redirects.py turns its address list and the owner's decisions into
-  public/_redirects lines. scripts/check_move.py asks the new site for each old address and
-  names those missing, sent home or not where the decisions say. Stdlib Python. Trigger
-  phrases: "how big is this WordPress site", "count the pages", "WordPress migration
-  estimate", "what plugins does this site use", "write the redirects", "redirect map for the
-  move", "did every page make the move", "check the redirects after the move", "are any old
-  addresses broken".
+  site's redirects, and check them after the move. The address list and checks work for any
+  site with a sitemap. Read-only toward the site: no login, no backup. wp_inventory.py counts
+  each content type the REST API lists, where the sitemap disagrees, page builders, forms and
+  whether the count is complete. make_redirects.py turns its address list and the owner's
+  decisions into public/_redirects lines. check_move.py asks the new site for each old address
+  and names those missing, sent home or not where the decisions say. Trigger phrases: "how big
+  is this WordPress site", "count the pages", "WordPress migration estimate", "what plugins
+  does this site use", "write the redirects", "redirect map for the move", "did every page
+  make the move", "check the redirects after the move", "are any old addresses broken".
 ---
 
 # WordPress inspector: count the site before you promise to move it
@@ -28,8 +27,31 @@ reports and files on your own computer only.
 - Before quoting or planning a move from WordPress to a new site.
 - To check a crawler's copy against the truth.
 - To learn what a site is built with: page builder, forms, plugins that keep their own data.
+- To list the old addresses of a site that is being replaced, whatever it is made with (below).
 
 Run it only on a site you own or are asked to look at.
+
+## On a site that is not WordPress
+
+The address list, the decisions sheet, the redirects and the move check work on any site with
+a sitemap. The content counts do not: they come from WordPress's REST API.
+
+- **The count ends with exit 1.** A missing REST API makes it "incomplete". Run it as
+  `… || [ $? -eq 1 ]` so the owner sees no red error. A crash ends with 1 too, so the result
+  counts only when the output has the line that starts `INCOMPLETE:` (or `complete:`); the
+  script prints it after all three files are written.
+- **What that gap means.** A missing REST API is expected only when the owner has said which
+  system the site runs on, it is not WordPress, and `inventory.json` shows no trace of
+  WordPress (generator, themes, plugins). An empty field alone proves nothing: the script can
+  miss the traces. "I don't know" leaves the gap open. Judge every other gap as "Read the
+  result" says.
+- **A sitemap misses pages.** A builder's site can have pages, `noindex` ones too, that only a
+  link or the old system knows. Ask the owner for its own page list, read the home page and menu,
+  and add what is missing to `urls.csv` by hand. With no sitemap at all, the script ends
+  with `neither a WordPress REST API nor a sitemap was found`: use the owner's page list, a text
+  file with one address per line.
+- **A second count into the same folder overwrites `urls.csv`**, and with it the rows added by
+  hand. Use a new folder.
 
 ## Run it
 
@@ -144,6 +166,11 @@ match; a deep page pointed at the home page, which check_move would report as se
 address it cannot read; a decision for an address the list lacks (add it to `urls.csv` first).
 A page with two different decisions, a loop, or more than the 2,000 lines Cloudflare reads
 writes nothing at all.
+
+It writes exact-address lines only. A wildcard line somebody adds by hand must go **last** in
+`_redirects`: measured on Cloudflare's local server (2026-12-31, Wrangler 4.177.0, not on a
+deployed site), with one first only 100 of 151 rules were applied, last all 151. Running the
+script again with `--replace` deletes it, so add it again.
 
 Exit code 0 means the file was written and every address has a decision; 1 that it was written
 with findings, undecided pages among them, so a move can go ahead in steps; 2 that nothing was

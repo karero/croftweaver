@@ -11,7 +11,11 @@ Take the list from the first source that exists, and say in the comparison which
 1. `wordpress-inspector`'s inventory (`urls.csv`, in the folder where the owner ran it, outside
    the site's repository). Read `inventory.json` first: when it says `"complete": false`, the
    map covers the known addresses only, and the verdict says so with the reasons it gives
-   (`incomplete_because`).
+   (`incomplete_because`). One reason is left out, a missing REST API, only when the move record
+   in the README ("Moving from the old site") names a system other than WordPress and
+   `inventory.json` shows no trace of WordPress (generator, themes, plugins). Judge every other gap
+   as `wordpress-inspector`, "Read the result", says. The record also names the folder the
+   inventory is in.
 2. The old site's `sitemap.xml` (or its sitemap index). Reading the old site's own existing
    addresses before the switch is fine.
 3. A list the owner gives.
@@ -66,7 +70,7 @@ names another party's addresses. In a public site repository, ask before committ
 
 ## After the switch
 
-At the live re-check, for a WordPress move, point the owner at `wordpress-inspector`'s
+At the live re-check, for a move, point the owner at `wordpress-inspector`'s
 `scripts/check_move.py --moves`, which asks the new site for every old address and checks each
 ends where the decisions say. A site's bundled skills do not include `wordpress-inspector`;
 where it is not installed, say it comes from Croftweaver.

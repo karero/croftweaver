@@ -51,7 +51,7 @@ still open:
 | `testimonials` | `src/data/testimonials.ts` (from `website-testimonials`); ask if the site has none |
 | `analytics` | `USE_ANALYTICS` and the README (Q5) |
 | `report_language` | the owner's language (§1) |
-| `replaces` | ask once: does this site replace one that is live now? Its address, or `null` |
+| `replaces` | the README's `replaces:` line (`none`, with or without a note after it, is `null`); ask only when the README has no such line: does this site replace one that is live now? Its address, or `null` |
 
 ```json
 {
@@ -68,6 +68,10 @@ still open:
 ```
 
 On later runs, name the saved settings in one line and ask once whether any changed.
+
+**The move record.** Where the README has a section "Moving from the old site" (`new-website`
+keeps it for a site that replaces an old one), read it. At the pre-launch run, each of its steps
+1 to 6 still open is a before-launch item (🔴), named by its step.
 
 ## 1. Language
 
@@ -293,7 +297,7 @@ on the live pages and the consent question, measure the live domain's speed as `
 does (the assistant runs Lighthouse; its fallbacks are PageSpeed Insights, then the owner), and
 fill the comparison's new-site row. Then read the Cloudflare zone settings (§3). The speed and
 comparison parts may be skipped; the zone read may not, since for a new domain nothing else
-reads it. For a WordPress move,
+reads it. For a move,
 point at `wordpress-inspector`'s `scripts/check_move.py --moves` where that skill is installed;
 a site's bundled skills do not include it, so otherwise say it comes from Croftweaver.
 
@@ -362,8 +366,8 @@ addresses) or todos that name people.
   (§2).
 - `website-review`: the two-pass review at the end of a build.
 - `website-testimonials`: the consent rule for named quotes.
-- `wordpress-inspector`: the inventory, the redirects and the move check for a WordPress
-  relaunch.
+- `wordpress-inspector`: the inventory, the redirects and the move check for a relaunch (the
+  content counts need WordPress; the address list and checks work on any site with a sitemap).
 - `outgoing-link-audit` and `internal-link-audit`: link liveness and orphan pages.
 - `seo-audit` and `website-seo-geo`: deeper SEO and the AI-search contract.
 - `search-console-insights`: the `analytics/` folder, including `eeat.md`.

@@ -11,7 +11,8 @@ description: >
   Astro → GitHub → Cloudflare Workers. Use at the very start of any new site.
   Trigger phrases: "new website", "start a new site", "scaffold a website",
   "spin up a site", "build a new website", "set up a new web project",
-  "website starter", "which stack for this site".
+  "website starter", "which stack for this site", "rebuild my website", "I already have
+  a website".
 ---
 
 # New website — orchestrator
@@ -106,9 +107,27 @@ pattern such as `astro.config.*`), and `cat` on the whole `SKILL.md`. Ask your q
 as plain chat messages, not in a pick-list box, which a new owner may not see. The
 owner's first minutes should show no red and no frozen screen.
 
-Default house stack: **Astro (static) → GitHub → Cloudflare Workers**. Six questions
-decide everything downstream — ask them in order, offer the examples so a
-non-expert can answer, and record the answers in the project `README.md`.
+Default house stack: **Astro (static) → GitHub → Cloudflare Workers**. There is one
+opening question, then six that decide everything downstream — ask them in order, offer the
+examples so a non-expert can answer, and record the answers in the project `README.md`.
+
+**The opening question, before question 1.** It decides not the stack but whether this new
+site replaces an old one:
+
+> Before we start: do you already have a website that this new one will replace? If so, what
+> is its address?
+
+| Answer | What happens |
+|---|---|
+| **No** | Record `replaces: none` with the interview answers. Go to question 1. Say nothing more about it. |
+| **There is one, and it stays** (a second site, a subdomain) | The same as no. |
+| **Yes, at this address** | Record `replaces: <address>`. Read `references/EXISTING_SITE.md` and say its message. Then question 1. |
+| **Yes, but only checks are wanted, not a new site** | Stop, and point to https://croftweaver.com/established-sites. |
+
+If the owner's first message already answers it ("rebuild my Wix site example.com"), don't ask:
+repeat the address and go on as for a yes. After a yes, nine more steps fall due along the
+pipeline, all in `references/EXISTING_SITE.md`; before any answer about cancelling the old plan,
+domain or mail, read its step 9.
 
 1. **Pages + content types — what does the sitemap look like?**
    *Decides: plain pages vs Content Collections.*
@@ -277,7 +296,8 @@ non-expert can answer, and record the answers in the project `README.md`.
    *Decides: the publish workflow — a safety-vs-simplicity trade-off. **Offer both, explain
    them, let the owner choose**; recommend two-stage. Record the choice in the README.*
    - New domain or subdomain of an existing site? (Affects canonical URLs and whether
-     existing SEO authority carries over.) DNS moves to Cloudflare.
+     existing SEO authority carries over.) DNS moves to Cloudflare. Skip this point where
+     the answers to the message of `references/EXISTING_SITE.md` already settled it.
    - **Two-stage — recommended (default).** `main` is an **unlisted, noindexed preview**
      (a Worker's Preview link, which Cloudflare noindexes: public-by-URL, not access-controlled); `production` is
      the **live** site. The owner pushes to `main`, checks
@@ -299,12 +319,13 @@ Plain hand-written HTML (static `.html` files, no build step) is a legacy anti-p
 
 | # | Step | Skill / source |
 |---|---|---|
+| any | Only when the new site replaces an old one (§1's opening question): nine steps along the pipeline, the first four right after the interview | `references/EXISTING_SITE.md` |
 | 1 | Insights: ICP, voice-of-customer, competitor scan | `customer-research` |
 | 2 | Positioning: what you offer, for whom, market category → `POSITIONING.md` (Dunford) | **`website-positioning`** |
 | 2a | Optional: the home page as the customer's story → `STORY.md` (offered once, §2a; positioning stays the source of truth) | `website-story` |
 | 2b | Optional: colours and a logo (asked once, §2b; her choices are made here, the install waits for the green baseline of §3 step 5) | `website-brand-kit` |
-| 3 | Tone of Voice, EEAT, page inventory → `CONTENT_GUIDE.md` + `BRAND.md` (its palette and logo come from step 2b, where the owner brought or chose them) | **`website-content-guide`** |
-| 4 | Pages, clean URLs, nav, internal links | `site-architecture` |
+| 3 | Tone of Voice, EEAT, page inventory → `CONTENT_GUIDE.md` + `BRAND.md` (its palette and logo come from step 2b, where the owner brought or chose them). Replacing an old site: steps 1 to 4 of `references/EXISTING_SITE.md` come first | **`website-content-guide`** |
+| 4 | Pages, clean URLs, nav, internal links. Replacing an old site: fill the new paths of moved pages into `moves.csv` | `site-architecture` |
 | 5 | Decision interview + scaffold the repo | **this skill** §1, §3 |
 | 5a | Baseline launch check on the green scaffold (after the brand-kit intake, where there is one): the settings in `docs/launch/config.json` and the first punch list, "Baseline, not a launch verdict" | **`website-launch-check`** |
 | 6 | Build: mobile graphics, dark mode, theme tokens | **`website-design-system`** |
@@ -316,10 +337,10 @@ Plain hand-written HTML (static `.html` files, no build step) is a legacy anti-p
 | 9 | **Double-Knuth review** (correctness + cross-file consistency) | **`website-review`** |
 | 10 | Outgoing-link liveness sweep — **only if the site links out** (see §3a) | **`outgoing-link-audit`** |
 | 10b | Internal-link sweep — orphaned + thin pages (run if the site grew past a handful of pages) | **`internal-link-audit`** |
-| 10c | Launch check: the verdict before launch (🟢 / 🟡 / 🔴), and for a site that replaces an older one the current-vs-new comparison with its redirect map; §4 starts after 🟢, or a 🟡 the owner accepts | **`website-launch-check`** |
+| 10c | Launch check: the verdict before launch (🟢 / 🟡 / 🔴), and for a site that replaces an older one (first step 6 of `references/EXISTING_SITE.md`: write the redirects) the current-vs-new comparison with its redirect map; §4 starts after 🟢, or a 🟡 the owner accepts | **`website-launch-check`** |
 | 11 | Launch & handoff: schema/sitemap/robots, deploy, hand over | **this skill** §4 |
 | 12 | Post-launch: register with Google Search Console + Bing, submit sitemap, enable IndexNow | **`search-console-setup`** |
-| 12a | Once launch day's work is done: the live re-check (HTTPS, the 404 status, the Cloudflare zone settings and setup tokens read in the dashboard; optionally speed on the live domain as `website-qa` §2 measures it and the new site's row of the comparison) | **`website-launch-check`** |
+| 12a | Once launch day's work is done: the live re-check (HTTPS, the 404 status, the Cloudflare zone settings and setup tokens read in the dashboard; optionally speed on the live domain as `website-qa` §2 measures it and the new site's row of the comparison). Replacing an old site: then step 9 of `references/EXISTING_SITE.md` | **`website-launch-check`** |
 | 13 | Post-launch: claim Google Business Profile + Bing Places, verify `sameAs` profiles resolve — **only if the site is a claimable entity** (see §4a) | **`business-listings-setup`** |
 | 14 | Post-launch: ask once for a "Built with Croftweaver" credit in the footer — a request, never a condition (see §4b) | **this skill** §4b |
 
@@ -403,7 +424,8 @@ enforces it for members.
 Assemble the project at `<site>/` so it travels without any global setup. `<site>` is a new
 folder inside the owner's websites folder, which is the folder this session was opened in
 (never that folder itself). Before step 0, unless the owner has already confirmed it in this
-session, look at the folder you are in. If it is hidden (a part of its path starts with a
+session (for a site that replaces an old one, step 1 of `references/EXISTING_SITE.md` did),
+look at the folder you are in. If it is hidden (a part of its path starts with a
 dot, such as `~/.gemini/…`) or is a tool's own scratch or temp folder, don't ask about it:
 the owner could not find the site there. Ask them to make a folder they can see, for
 example `Websites` in their Documents folder, and to tell you its name. Otherwise say which
@@ -615,12 +637,15 @@ and once `<site>` exists, tell the owner its full path (the output of `pwd` insi
    `website-tagline` copies it from its own `templates/tagline.md`. If the owner answered §2b: write her answers into the project
    README beside the decision-interview answers, and, where she chose or brought a palette, fill `BRAND.md`'s
    colour tables with it (`website-brand-kit` §5a says what goes where). These documents
-   are all that step 2b writes before the tests are green.
+   are all that step 2b writes before the tests are green. For a site that replaces an old one,
+   also move the move record into the project README and add its line to §1 of `AGENTS.md`
+   (`references/EXISTING_SITE.md`, "The move record").
 5. **Confirm green:** `npm run build && npm test` (the overlay passes its whole suite,
    `tests/*.spec.ts`, out of the box). Then build pages
    test-first: add the route to `tests/_helpers.ts` `PAGES` *before* writing the
    page (suite goes red), build until green, commit. New features get their test
-   first too — `website-qa` §1b maps feature → test.
+   first too — `website-qa` §1b maps feature → test. Replacing an old site: a page is done
+   only once it is compared with its original (step 5 of `references/EXISTING_SITE.md`).
    **Tell the owner about the generator tag, once,** after this first green run, unless the
    project README already has a "generator tag:" line. The starter writes
    `<meta name="generator" content="Croftweaver">` into every page (`GENERATOR_TAG` in
@@ -748,6 +773,9 @@ hold Search Console Request Indexing until then.
       `AGENTS.md` §5 says (the site carries it; the text is not repeated here), and in the
       same message ask whether the business is based in Germany. The
       Legal Notice and the privacy page carry a draft notice until the owner has answered.
+- [ ] **A site that replaces an old one** (`references/EXISTING_SITE.md`): after the first
+      deploy, every old address checked on a Preview link (step 7) before the domain moves;
+      on launch day the DNS by the checklist (step 8).
 - [ ] Deployed to Cloudflare, as a Worker, per the chosen **publish model** (§1 Q6).
       **Two-stage:** create the live branch (`git checkout -b production && git push -u
       origin production && git checkout main` — end back on `main`), then in Cloudflare set

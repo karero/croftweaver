@@ -69,7 +69,8 @@ stack, without a rebuild: the checks and measurements. They are Search Console i
 weekly AI check, the SEO audit, the positioning check, and the facts check. Three limits:
 the ready-made test suite and the two link audits need the Croftweaver starter, the facts
 check does not run a page's JavaScript, and there is no automatic import of an existing site
-yet. See [Croftweaver for established sites](https://croftweaver.com/established-sites).
+yet. Replacing it with a new site? Say so at the start, and the assistant leads you through the
+move. See [Croftweaver for established sites](https://croftweaver.com/established-sites).
 
 ## Who maintains it
 
@@ -523,7 +524,8 @@ skills/            the suite skills (canonical)
                    figure and retired phrase out; plus the positioning check, each
                    page against the term it owns per audience; runs weekly beside
                    the AI check)
-  wordpress-inspector (read-only, any live WordPress site: counts each content type the
+  wordpress-inspector (read-only; the address list, redirects and checks work for any site
+                   with a sitemap. For a WordPress site it also counts each content type the
                    site's REST API lists (WordPress's internal ones left out, media as
                    one number), the sitemap's addresses and where the two
                    disagree, shows signs of a page builder and forms, and says when

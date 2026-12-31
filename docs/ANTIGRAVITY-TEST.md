@@ -55,7 +55,8 @@ echo "$SKILLS_ROOT"                   # expect: .../.gemini/config/skills
 
 ### 4. Trigger the orchestrator
 In your websites folder (for example `Documents/Websites`; it doesn't need to be empty), say `new website` (or "I want to build a new website").
-**Expected:** the stack-decision interview starts.
+**Expected:** the stack-decision interview starts, with its opening question first: whether
+you already have a website that this one will replace.
 
 ### 5. Scaffold copies resolve
 Let the orchestrator run the scaffold (steps 0–3). Watch the `cp "$SKILLS_ROOT"/…`
